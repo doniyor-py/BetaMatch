@@ -4,9 +4,10 @@ from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, stat
 from pydantic import BaseModel, StringConstraints
 
 from app.connections import ConnectionManager
-from app.rooms import Room, RoomFull, RoomManager
+from app.rooms import Player, Room, RoomFull, RoomManager
 
 MAX_NAME_LENGTH = 20
+MAX_CHAT_LENGTH = 200
 # WebSocket close codes 4000-4999 are free for apps to use. These mirror HTTP 404/403.
 CLOSE_ROOM_NOT_FOUND = 4004
 CLOSE_NOT_IN_ROOM = 4003
@@ -82,6 +83,15 @@ def presence_message(room: Room) -> dict[str, Any]:
     }
 
 
+async def relay_chat(room: Room, sender: Player, text: Any) -> None:
+    if not isinstance(text, str) or not text.strip():
+        return
+    await connections.broadcast(
+        room.code,
+        {"type": "chat", "from": sender.name, "text": text.strip()[:MAX_CHAT_LENGTH]},
+    )
+
+
 async def reject(websocket: WebSocket, close_code: int) -> None:
     # Accept first, then close: a socket closed before it's accepted reaches the
     # browser as a generic failure, without our close code.
@@ -106,7 +116,11 @@ async def room_socket(websocket: WebSocket, code: str, player_id: str) -> None:
         await connections.broadcast(room.code, presence_message(room))
         while True:
             message = await websocket.receive_json()
-            # TODO: game messages go here.
+            if not isinstance(message, dict):
+                continue
+            if message.get("type") == "chat":
+                await relay_chat(room, player, message.get("text"))
+            # TODO: game messages go here. Other types are ignored for now.
     except WebSocketDisconnect:
         pass
     finally:
