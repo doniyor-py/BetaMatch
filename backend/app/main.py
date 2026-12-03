@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel, StringConstraints
 
-from app.rooms import Room, RoomManager
+from app.rooms import Room, RoomFull, RoomManager
 
 MAX_NAME_LENGTH = 20
 
@@ -52,3 +52,13 @@ def create_room(body: NameRequest) -> PlayerTicket:
 def get_room(code: str) -> RoomInfo:
     room = find_room_or_404(code)
     return RoomInfo(code=room.code, players=[p.name for p in room.players])
+
+
+@app.post("/rooms/{code}/join")
+def join_room(code: str, body: NameRequest) -> PlayerTicket:
+    room = find_room_or_404(code)
+    try:
+        player = room.add_player(body.name)
+    except RoomFull:
+        raise HTTPException(status.HTTP_409_CONFLICT, detail="Room is full")
+    return PlayerTicket(code=room.code, player_id=player.id)
