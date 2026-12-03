@@ -5,6 +5,7 @@ tested without the web layer. main.py translates HTTP requests into calls here.
 """
 
 import secrets
+import threading
 import uuid
 from dataclasses import dataclass, field
 
@@ -28,17 +29,24 @@ class Player:
 class Room:
     code: str
     players: list[Player] = field(default_factory=list)
+    _lock: threading.Lock = field(
+        default_factory=threading.Lock, init=False, repr=False, compare=False
+    )
 
     @property
     def is_full(self) -> bool:
         return len(self.players) >= MAX_PLAYERS
 
     def add_player(self, name: str) -> Player:
-        if self.is_full:
-            raise RoomFull(f"Room {self.code} already has {MAX_PLAYERS} players")
-        player = Player(name=name)
-        self.players.append(player)
-        return player
+        # FastAPI runs plain `def` endpoints in a thread pool, so two joins can
+        # run at the same time. The lock makes "check if full, then add" one
+        # step, so both can't pass the check before either is added.
+        with self._lock:
+            if self.is_full:
+                raise RoomFull(f"Room {self.code} already has {MAX_PLAYERS} players")
+            player = Player(name=name)
+            self.players.append(player)
+            return player
 
 
 class RoomManager:
