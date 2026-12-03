@@ -1,8 +1,10 @@
+import asyncio
 from contextlib import contextmanager
 
 import pytest
 from fastapi import WebSocketDisconnect
 
+from app.connections import ConnectionManager
 from app.main import MAX_CHAT_LENGTH
 
 
@@ -107,3 +109,33 @@ def test_unknown_room_is_rejected(client):
     _, ann_id, _ = make_room(client)
 
     assert close_code_for(client, f"/ws/ZZZZZZ/{ann_id}") == 4004
+
+
+class FakeSocket:
+    """Stands in for a WebSocket. A closed one fails on send, like a dropped player."""
+
+    def __init__(self, closed=False):
+        self.closed = closed
+        self.sent = []
+
+    async def accept(self):
+        pass
+
+    async def send_json(self, message):
+        if self.closed:
+            raise WebSocketDisconnect(code=1006)
+        self.sent.append(message)
+
+
+def test_broadcast_skips_a_socket_that_already_closed():
+    connections = ConnectionManager()
+    dropped, still_here = FakeSocket(closed=True), FakeSocket()
+
+    async def scenario():
+        await connections.connect("ROOM01", "dropped", dropped)
+        await connections.connect("ROOM01", "still-here", still_here)
+        await connections.broadcast("ROOM01", {"type": "chat", "text": "hi"})
+
+    asyncio.run(scenario())
+
+    assert still_here.sent == [{"type": "chat", "text": "hi"}]
