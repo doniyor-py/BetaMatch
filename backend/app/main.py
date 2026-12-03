@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, status
 from pydantic import BaseModel, StringConstraints
@@ -74,6 +74,14 @@ def join_room(code: str, body: NameRequest) -> PlayerTicket:
     return PlayerTicket(code=room.code, player_id=player.id)
 
 
+def presence_message(room: Room) -> dict[str, Any]:
+    online = connections.connected_ids(room.code)
+    return {
+        "type": "presence",
+        "players": [{"name": p.name, "online": p.id in online} for p in room.players],
+    }
+
+
 async def reject(websocket: WebSocket, close_code: int) -> None:
     # Accept first, then close: a socket closed before it's accepted reaches the
     # browser as a generic failure, without our close code.
@@ -95,6 +103,7 @@ async def room_socket(websocket: WebSocket, code: str, player_id: str) -> None:
     # Use room.code, not the URL's code, so "abc234" and "ABC234" share a room.
     await connections.connect(room.code, player.id, websocket)
     try:
+        await connections.broadcast(room.code, presence_message(room))
         while True:
             message = await websocket.receive_json()
             # TODO: game messages go here.
@@ -102,3 +111,4 @@ async def room_socket(websocket: WebSocket, code: str, player_id: str) -> None:
         pass
     finally:
         connections.disconnect(room.code, player.id, websocket)
+        await connections.broadcast(room.code, presence_message(room))
