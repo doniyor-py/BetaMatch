@@ -28,6 +28,7 @@ class PlayerTicket(BaseModel):
 class RoomInfo(BaseModel):
     code: str
     players: list[str]
+    is_full: bool
 
 
 def find_room_or_404(code: str) -> Room:
@@ -51,7 +52,11 @@ def create_room(body: NameRequest) -> PlayerTicket:
 @app.get("/rooms/{code}")
 def get_room(code: str) -> RoomInfo:
     room = find_room_or_404(code)
-    return RoomInfo(code=room.code, players=[p.name for p in room.players])
+    return RoomInfo(
+        code=room.code,
+        players=[p.name for p in room.players],
+        is_full=room.is_full,
+    )
 
 
 @app.post("/rooms/{code}/join")
