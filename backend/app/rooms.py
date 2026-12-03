@@ -8,9 +8,14 @@ import secrets
 import uuid
 from dataclasses import dataclass, field
 
+MAX_PLAYERS = 2
 CODE_LENGTH = 6
 # No 0/O or 1/I, so codes are easy to read aloud and type.
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+class RoomFull(Exception):
+    """Raised when a player tries to join a room that already has MAX_PLAYERS."""
 
 
 @dataclass
@@ -24,7 +29,13 @@ class Room:
     code: str
     players: list[Player] = field(default_factory=list)
 
+    @property
+    def is_full(self) -> bool:
+        return len(self.players) >= MAX_PLAYERS
+
     def add_player(self, name: str) -> Player:
+        if self.is_full:
+            raise RoomFull(f"Room {self.code} already has {MAX_PLAYERS} players")
         player = Player(name=name)
         self.players.append(player)
         return player
