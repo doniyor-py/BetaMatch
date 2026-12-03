@@ -60,3 +60,28 @@ def test_lowercase_code_works(client):
     assert join.json()["code"] == room["code"]
     assert lookup.status_code == 200
     assert lookup.json()["code"] == room["code"]
+
+
+def test_third_player_is_rejected(client):
+    room = create_room(client, "Ann")
+    client.post(f"/rooms/{room['code']}/join", json={"name": "Ben"})
+
+    response = client.post(f"/rooms/{room['code']}/join", json={"name": "Cat"})
+
+    assert response.status_code == 409
+    assert response.json() == {"detail": "Room is full"}
+    assert client.get(f"/rooms/{room['code']}").json()["players"] == ["Ann", "Ben"]
+
+
+def test_get_unknown_room_returns_404(client):
+    response = client.get("/rooms/ZZZZZZ")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Room not found"}
+
+
+def test_join_unknown_room_returns_404(client):
+    response = client.post("/rooms/ZZZZZZ/join", json={"name": "Ben"})
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Room not found"}
