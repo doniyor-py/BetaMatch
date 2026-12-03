@@ -1,5 +1,8 @@
 from contextlib import contextmanager
 
+import pytest
+from fastapi import WebSocketDisconnect
+
 from app.main import MAX_CHAT_LENGTH
 
 
@@ -84,3 +87,23 @@ def test_other_message_types_are_ignored(client):
 
         # The guess produced nothing, so the next message Ben sees is the chat.
         assert ben.receive_json() == {"type": "chat", "from": "Ann", "text": "still here"}
+
+
+def close_code_for(client, url):
+    """Connect to url and return the close code the server ends it with."""
+    with client.websocket_connect(url) as ws:
+        with pytest.raises(WebSocketDisconnect) as closed:
+            ws.receive_json()
+    return closed.value.code
+
+
+def test_unknown_player_id_is_rejected(client):
+    code, _, _ = make_room(client)
+
+    assert close_code_for(client, f"/ws/{code}/not-a-player") == 4003
+
+
+def test_unknown_room_is_rejected(client):
+    _, ann_id, _ = make_room(client)
+
+    assert close_code_for(client, f"/ws/ZZZZZZ/{ann_id}") == 4004
