@@ -1,4 +1,13 @@
+import pytest
+
+from app.main import MAX_NAME_LENGTH
 from app.rooms import CODE_ALPHABET, CODE_LENGTH
+
+BAD_NAMES = pytest.mark.parametrize(
+    "name",
+    ["", "   ", "x" * (MAX_NAME_LENGTH + 1)],
+    ids=["empty", "only-spaces", "too-long"],
+)
 
 
 def create_room(client, name="Ann"):
@@ -85,3 +94,26 @@ def test_join_unknown_room_returns_404(client):
 
     assert response.status_code == 404
     assert response.json() == {"detail": "Room not found"}
+
+
+@BAD_NAMES
+def test_create_room_rejects_bad_name(client, name):
+    response = client.post("/rooms", json={"name": name})
+
+    assert response.status_code == 422
+
+
+@BAD_NAMES
+def test_join_rejects_bad_name(client, name):
+    room = create_room(client, "Ann")
+
+    response = client.post(f"/rooms/{room['code']}/join", json={"name": name})
+
+    assert response.status_code == 422
+    assert client.get(f"/rooms/{room['code']}").json()["players"] == ["Ann"]
+
+
+def test_name_at_max_length_is_accepted(client):
+    response = client.post("/rooms", json={"name": "x" * MAX_NAME_LENGTH})
+
+    assert response.status_code == 201
