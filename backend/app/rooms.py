@@ -37,6 +37,9 @@ class Room:
     def is_full(self) -> bool:
         return len(self.players) >= MAX_PLAYERS
 
+    def get_player(self, player_id: str) -> Player | None:
+        return next((p for p in self.players if p.id == player_id), None)
+
     def add_player(self, name: str) -> Player:
         # FastAPI runs plain `def` endpoints in a thread pool, so two joins can
         # run at the same time. The lock makes "check if full, then add" one
