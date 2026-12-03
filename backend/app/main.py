@@ -1,14 +1,19 @@
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, status
 from pydantic import BaseModel, StringConstraints
 
+from app.connections import ConnectionManager
 from app.rooms import Room, RoomFull, RoomManager
 
 MAX_NAME_LENGTH = 20
+# WebSocket close codes 4000-4999 are free for apps to use. These mirror HTTP 404/403.
+CLOSE_ROOM_NOT_FOUND = 4004
+CLOSE_NOT_IN_ROOM = 4003
 
 app = FastAPI(title="BetaMatch API")
 manager = RoomManager()
+connections = ConnectionManager()
 
 # Leading/trailing spaces are stripped first, so "   " counts as empty.
 PlayerName = Annotated[
@@ -67,3 +72,33 @@ def join_room(code: str, body: NameRequest) -> PlayerTicket:
     except RoomFull:
         raise HTTPException(status.HTTP_409_CONFLICT, detail="Room is full")
     return PlayerTicket(code=room.code, player_id=player.id)
+
+
+async def reject(websocket: WebSocket, close_code: int) -> None:
+    # Accept first, then close: a socket closed before it's accepted reaches the
+    # browser as a generic failure, without our close code.
+    await websocket.accept()
+    await websocket.close(code=close_code)
+
+
+@app.websocket("/ws/{code}/{player_id}")
+async def room_socket(websocket: WebSocket, code: str, player_id: str) -> None:
+    room = manager.get_room(code)
+    if room is None:
+        await reject(websocket, CLOSE_ROOM_NOT_FOUND)
+        return
+    player = room.get_player(player_id)
+    if player is None:
+        await reject(websocket, CLOSE_NOT_IN_ROOM)
+        return
+
+    # Use room.code, not the URL's code, so "abc234" and "ABC234" share a room.
+    await connections.connect(room.code, player.id, websocket)
+    try:
+        while True:
+            message = await websocket.receive_json()
+            # TODO: game messages go here.
+    except WebSocketDisconnect:
+        pass
+    finally:
+        connections.disconnect(room.code, player.id, websocket)
