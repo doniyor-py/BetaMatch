@@ -1,0 +1,53 @@
+"""In-memory game rooms.
+
+Plain Python on purpose: no FastAPI imports, so this logic can be used and
+tested without the web layer. main.py translates HTTP requests into calls here.
+"""
+
+import secrets
+import uuid
+from dataclasses import dataclass, field
+
+CODE_LENGTH = 6
+# No 0/O or 1/I, so codes are easy to read aloud and type.
+CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+@dataclass
+class Player:
+    name: str
+    id: str = field(default_factory=lambda: uuid.uuid4().hex)
+
+
+@dataclass
+class Room:
+    code: str
+    players: list[Player] = field(default_factory=list)
+
+    def add_player(self, name: str) -> Player:
+        player = Player(name=name)
+        self.players.append(player)
+        return player
+
+
+class RoomManager:
+    """Creates rooms and finds them by code. Rooms live only in memory."""
+
+    def __init__(self) -> None:
+        self._rooms: dict[str, Room] = {}
+
+    def create_room(self, host_name: str) -> tuple[Room, Player]:
+        room = Room(code=self._new_code())
+        host = room.add_player(host_name)
+        self._rooms[room.code] = room
+        return room, host
+
+    def get_room(self, code: str) -> Room | None:
+        # Codes are stored uppercase, so "abc234" finds "ABC234".
+        return self._rooms.get(code.upper())
+
+    def _new_code(self) -> str:
+        while True:
+            code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LENGTH))
+            if code not in self._rooms:
+                return code
