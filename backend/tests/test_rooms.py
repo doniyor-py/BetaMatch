@@ -31,3 +31,32 @@ def test_get_room(client):
 
     assert response.status_code == 200
     assert response.json() == {"code": room["code"], "players": ["Ann"], "is_full": False}
+
+
+def test_second_player_can_join(client):
+    room = create_room(client, "Ann")
+
+    response = client.post(f"/rooms/{room['code']}/join", json={"name": "Ben"})
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["code"] == room["code"]
+    assert body["player_id"] != room["player_id"]
+    assert client.get(f"/rooms/{room['code']}").json() == {
+        "code": room["code"],
+        "players": ["Ann", "Ben"],
+        "is_full": True,
+    }
+
+
+def test_lowercase_code_works(client):
+    room = create_room(client)
+    lowercase_code = room["code"].lower()
+
+    join = client.post(f"/rooms/{lowercase_code}/join", json={"name": "Ben"})
+    lookup = client.get(f"/rooms/{lowercase_code}")
+
+    assert join.status_code == 200
+    assert join.json()["code"] == room["code"]
+    assert lookup.status_code == 200
+    assert lookup.json()["code"] == room["code"]
