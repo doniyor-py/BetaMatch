@@ -1,7 +1,11 @@
+import threading
+import time
+
 import pytest
 
+from app import rooms
 from app.main import MAX_NAME_LENGTH
-from app.rooms import CODE_ALPHABET, CODE_LENGTH
+from app.rooms import CODE_ALPHABET, CODE_LENGTH, MAX_PLAYERS, Room, RoomFull
 
 BAD_NAMES = pytest.mark.parametrize(
     "name",
@@ -117,3 +121,30 @@ def test_name_at_max_length_is_accepted(client):
     response = client.post("/rooms", json={"name": "x" * MAX_NAME_LENGTH})
 
     assert response.status_code == 201
+
+
+def test_simultaneous_joins_never_overfill_a_room(monkeypatch):
+    room = Room(code="ABCDEF")
+    real_player = rooms.Player
+
+    def slow_player(name):
+        # Widen the gap between "is the room full?" and "add the player" so
+        # that, without a lock, every thread would get past the check.
+        time.sleep(0.05)
+        return real_player(name=name)
+
+    monkeypatch.setattr(rooms, "Player", slow_player)
+
+    def join(name):
+        try:
+            room.add_player(name)
+        except RoomFull:
+            pass
+
+    threads = [threading.Thread(target=join, args=(f"P{i}",)) for i in range(5)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert len(room.players) == MAX_PLAYERS
