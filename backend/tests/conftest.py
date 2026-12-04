@@ -1,3 +1,11 @@
+import os
+from pathlib import Path
+
+# Serve a stand-in page instead of the real React build, so the tests don't
+# depend on whether `npm run build` has been run. Must be set before app.main
+# is imported, because main reads it once at import time.
+os.environ["BETAMATCH_FRONTEND_DIR"] = str(Path(__file__).parent / "frontend_stub")
+
 import pytest
 from fastapi.testclient import TestClient
 
