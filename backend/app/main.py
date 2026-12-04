@@ -1,3 +1,5 @@
+import os
+from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, status
@@ -15,10 +17,23 @@ GAME_MOVES = {"ask", "answer", "guess", "rematch"}
 # WebSocket close codes 4000-4999 are free for apps to use. These mirror HTTP 404/403.
 CLOSE_ROOM_NOT_FOUND = 4004
 CLOSE_NOT_IN_ROOM = 4003
+# Where `npm run build` puts the React app. BETAMATCH_FRONTEND_DIR overrides it:
+# the tests point it at a stand-in page, and a deploy may keep the build elsewhere.
+FRONTEND_DIR = Path(
+    os.environ.get(
+        "BETAMATCH_FRONTEND_DIR",
+        Path(__file__).resolve().parents[2] / "frontend" / "dist",
+    )
+)
 
 app = FastAPI(title="BetaMatch API")
 manager = RoomManager()
 connections = ConnectionManager()
+
+# Serve the built React app at "/". Frontend routes are low priority: the API
+# and socket routes below are always matched first. check_dir=False lets the
+# API start before the frontend is built; "/" answers 404 until it is.
+app.frontend("/", directory=FRONTEND_DIR, check_dir=False)
 
 # Leading/trailing spaces are stripped first, so "   " counts as empty.
 PlayerName = Annotated[
