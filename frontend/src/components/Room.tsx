@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { getCharacters } from "../api";
+import { tabTitle } from "../tabTitle";
 import type { Character, Ticket } from "../types";
 import { useRoomSocket } from "../useRoomSocket";
 import { Conversation } from "./Conversation";
@@ -52,6 +53,18 @@ export function Room({ ticket, onLeave }: Props) {
     const timer = setTimeout(dismissError, ERROR_VISIBLE_MS);
     return () => clearTimeout(timer);
   }, [error, dismissError]);
+
+  // Say in the tab's title when the game needs this player.
+  const opponentName = opponent?.name;
+  useEffect(() => {
+    document.title = tabTitle(room.game, opponentName);
+  }, [room.game, opponentName]);
+  // Back to the plain name when the player leaves the room.
+  useEffect(() => {
+    return () => {
+      document.title = tabTitle(null, undefined);
+    };
+  }, []);
 
   function leave() {
     if (window.confirm("Leave this room? You won't be able to come back to this game.")) {
