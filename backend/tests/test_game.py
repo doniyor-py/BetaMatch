@@ -100,3 +100,67 @@ def test_a_question_must_be_answered_by_the_other_player_first():
 def test_cannot_answer_when_nothing_was_asked():
     with pytest.raises(GameError, match="no question"):
         new_game().answer("ben", True)
+
+
+def test_right_guess_wins_and_reveals_both_characters():
+    game = new_game(turn="ann")
+
+    assert game.guess("ann", "lena") is True
+
+    ann_view, ben_view = game.view_for("ann"), game.view_for("ben")
+    assert (ann_view["phase"], ann_view["you_won"], ann_view["their_character"]) == (
+        "over",
+        True,
+        "lena",
+    )
+    assert (ben_view["you_won"], ben_view["their_character"]) == (False, "hiro")
+
+
+def test_wrong_guess_loses():
+    game = new_game(turn="ann")
+
+    assert game.guess("ann", "zuri") is False
+    assert game.winner == "ben"
+
+
+def test_guessing_an_unknown_character_is_rejected():
+    game = new_game(turn="ann")
+
+    with pytest.raises(GameError, match="Unknown character"):
+        game.guess("ann", "nobody")
+    assert game.phase is Phase.ASKING
+
+
+def test_no_moves_after_the_game_is_over():
+    game = new_game(turn="ann")
+    game.guess("ann", "lena")
+
+    with pytest.raises(GameError, match="over"):
+        game.ask("ben", "Hat?")
+    with pytest.raises(GameError, match="over"):
+        game.answer("ben", True)
+    with pytest.raises(GameError, match="over"):
+        game.guess("ben", "hiro")
+    assert game.winner == "ann"
+
+
+def test_rematch_only_after_the_game_ends():
+    with pytest.raises(GameError, match="Finish this game first"):
+        new_game().rematch()
+
+
+def test_rematch_starts_a_fresh_game_with_the_same_players():
+    game = new_game(turn="ann")
+    game.ask("ann", "Hat?")
+    game.answer("ben", False)
+    game.guess("ben", "hiro")
+
+    fresh = game.rematch(random.Random(1))
+
+    assert fresh.player_ids == ("ann", "ben")
+    assert (fresh.phase, fresh.question, fresh.history, fresh.winner) == (
+        Phase.ASKING,
+        None,
+        [],
+        None,
+    )
