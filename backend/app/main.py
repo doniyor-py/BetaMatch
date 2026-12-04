@@ -3,6 +3,7 @@ from typing import Annotated, Any
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, status
 from pydantic import BaseModel, StringConstraints
 
+from app.characters import CHARACTERS, Character
 from app.connections import ConnectionManager
 from app.rooms import Player, Room, RoomFull, RoomManager
 
@@ -47,6 +48,11 @@ def find_room_or_404(code: str) -> Room:
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/characters")
+def list_characters() -> list[Character]:
+    return list(CHARACTERS)
 
 
 @app.post("/rooms", status_code=status.HTTP_201_CREATED)
