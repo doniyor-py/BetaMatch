@@ -7,6 +7,7 @@ const game: GameView = {
   phase: "asking",
   your_turn: true,
   your_character: "hiro",
+  they_chose: true,
   question: null,
   history: [],
   their_character: null,

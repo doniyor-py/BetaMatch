@@ -14,6 +14,7 @@ function view(changes: Partial<GameView> = {}): GameView {
     phase: "asking",
     your_turn: true,
     your_character: "hiro",
+    they_chose: true,
     question: null,
     history: [],
     their_character: null,
@@ -38,6 +39,21 @@ function renderPanel(game: GameView) {
 }
 
 describe("TurnPanel", () => {
+  it("asks the player to pick a character when the game starts", () => {
+    renderPanel(view({ phase: "choosing", your_turn: false, your_character: null, they_chose: true }));
+
+    expect(screen.getByRole("heading").textContent).toBe("Pick your character");
+    expect(screen.getByText(/Ben has already picked theirs/)).toBeTruthy();
+    expect(screen.queryByText("You're hiding")).toBeNull();
+  });
+
+  it("waits for the other player once this one has picked", () => {
+    renderPanel(view({ phase: "choosing", your_turn: false, they_chose: false }));
+
+    expect(screen.getByRole("heading").textContent).toBe("Waiting for Ben to pick…");
+    expect(screen.getByText("You're hiding").nextElementSibling?.textContent).toBe("Hiro");
+  });
+
   it("shows the player the character they're hiding", () => {
     renderPanel(view());
 

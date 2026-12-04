@@ -7,11 +7,12 @@ from app.game import Game, GameError, Phase
 
 
 def new_game(turn="ann"):
-    """A game with known secrets: Ann is hiding Hiro, Ben is hiding Lena."""
+    """A game past choosing: Ann is hiding Hiro, Ben is hiding Lena."""
     return Game(
         player_ids=("ann", "ben"),
         secrets={"ann": CHARACTERS_BY_ID["hiro"], "ben": CHARACTERS_BY_ID["lena"]},
         turn=turn,
+        phase=Phase.ASKING,
     )
 
 
@@ -42,13 +43,75 @@ def test_characters_endpoint_lists_the_deck(client):
     }
 
 
-def test_start_deals_secrets_and_picks_who_goes_first():
+def test_start_waits_for_both_players_to_choose():
     game = Game.start(["ann", "ben"], random.Random(1))
 
-    assert set(game.secrets) == {"ann", "ben"}
-    assert all(secret in CHARACTERS for secret in game.secrets.values())
+    assert game.secrets == {}
     assert game.turn in ("ann", "ben")
+    assert game.phase is Phase.CHOOSING
+
+
+def test_questions_start_once_both_players_have_chosen():
+    game = Game.start(["ann", "ben"], random.Random(1))
+
+    game.choose("ann", "hiro")
+    assert game.phase is Phase.CHOOSING
+    game.choose("ben", "lena")
+
     assert game.phase is Phase.ASKING
+    assert game.secrets == {"ann": CHARACTERS_BY_ID["hiro"], "ben": CHARACTERS_BY_ID["lena"]}
+
+
+def test_both_players_may_hide_the_same_character():
+    game = Game.start(["ann", "ben"], random.Random(1))
+
+    game.choose("ann", "hiro")
+    game.choose("ben", "hiro")
+
+    assert game.phase is Phase.ASKING
+
+
+def test_a_chosen_character_cannot_be_changed():
+    game = Game.start(["ann", "ben"], random.Random(1))
+    game.choose("ann", "hiro")
+
+    with pytest.raises(GameError, match="already chosen"):
+        game.choose("ann", "lena")
+    assert game.secrets == {"ann": CHARACTERS_BY_ID["hiro"]}
+
+
+def test_choosing_an_unknown_character_is_rejected():
+    game = Game.start(["ann", "ben"], random.Random(1))
+
+    with pytest.raises(GameError, match="Unknown character"):
+        game.choose("ann", "nobody")
+    assert game.secrets == {}
+
+
+def test_no_questions_or_guesses_while_choosing():
+    game = Game.start(["ann", "ben"], random.Random(1))
+
+    with pytest.raises(GameError, match="both players have chosen"):
+        game.ask(game.turn, "Hat?")
+    with pytest.raises(GameError, match="both players have chosen"):
+        game.guess(game.turn, "hiro")
+
+
+def test_no_choosing_once_questions_have_started():
+    with pytest.raises(GameError, match="already chosen"):
+        new_game().choose("ann", "zuri")
+
+
+def test_while_choosing_players_see_who_is_ready_but_not_what_they_chose():
+    game = Game.start(["ann", "ben"], random.Random(1))
+    game.choose("ann", "hiro")
+
+    ann_view, ben_view = game.view_for("ann"), game.view_for("ben")
+
+    assert (ann_view["your_character"], ann_view["they_chose"]) == ("hiro", False)
+    assert (ben_view["your_character"], ben_view["they_chose"]) == (None, True)
+    assert "hiro" not in str(ben_view)
+    assert not ann_view["your_turn"] and not ben_view["your_turn"]
 
 
 def test_each_player_sees_only_their_own_character():
@@ -158,8 +221,9 @@ def test_rematch_starts_a_fresh_game_with_the_same_players():
     fresh = game.rematch(random.Random(1))
 
     assert fresh.player_ids == ("ann", "ben")
-    assert (fresh.phase, fresh.question, fresh.history, fresh.winner) == (
-        Phase.ASKING,
+    assert (fresh.phase, fresh.secrets, fresh.question, fresh.history, fresh.winner) == (
+        Phase.CHOOSING,
+        {},
         None,
         [],
         None,

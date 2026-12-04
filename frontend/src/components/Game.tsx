@@ -20,10 +20,16 @@ export function Game({ code, game, characters, opponent, error, send }: Props) {
   const [guessing, setGuessing] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
 
-  // Guess mode only makes sense on your own turn. If the turn moves on, leave it.
+  // A click on a card picks it while you choose your own character, or while
+  // you guess theirs. The rest of the time it flips the card.
+  const choosing = game.phase === "choosing" && game.your_character === null;
   const canGuess = game.phase === "asking" && game.your_turn;
+  // Guess mode only makes sense on your own turn. If the turn moves on, leave it.
   if (guessing && !canGuess) {
     setGuessing(false);
+  }
+  const picking = choosing || (guessing && canGuess);
+  if (picked && !picking) {
     setPicked(null);
   }
 
@@ -32,11 +38,15 @@ export function Game({ code, game, characters, opponent, error, send }: Props) {
     setPicked(null);
   }
 
-  function confirmGuess() {
-    if (picked) {
+  function confirmPick() {
+    if (!picked) return;
+    if (choosing) {
+      // Keep the card highlighted until the server confirms the choice.
+      send({ type: "choose", character_id: picked });
+    } else {
       send({ type: "guess", character_id: picked });
+      stopGuessing();
     }
-    stopGuessing();
   }
 
   const pickedName = picked ? byId.get(picked)?.name : null;
@@ -57,14 +67,25 @@ export function Game({ code, game, characters, opponent, error, send }: Props) {
         </p>
       )}
 
-      {guessing && (
-        <div className="guess-bar" role="status">
+      {choosing && pickedName && (
+        <div className="pick-bar" role="status">
+          <span>
+            Hide <strong>{pickedName}</strong>? {opponent} will try to guess who you picked.
+          </span>
+          <button type="button" className="primary" onClick={confirmPick}>
+            Hide {pickedName}
+          </button>
+        </div>
+      )}
+
+      {guessing && canGuess && (
+        <div className="pick-bar" role="status">
           {pickedName ? (
             <>
               <span>
                 Guess <strong>{pickedName}</strong>? A wrong guess loses the game.
               </span>
-              <button type="button" className="primary" onClick={confirmGuess}>
+              <button type="button" className="primary" onClick={confirmPick}>
                 Guess {pickedName}
               </button>
             </>
@@ -80,10 +101,10 @@ export function Game({ code, game, characters, opponent, error, send }: Props) {
       <Board
         characters={characters}
         flipped={flipped}
-        guessing={guessing}
+        picking={picking}
         picked={picked}
         revealed={game.their_character}
-        onCardClick={guessing ? setPicked : toggle}
+        onCardClick={picking ? setPicked : toggle}
       />
     </div>
   );

@@ -4,7 +4,6 @@ from contextlib import contextmanager
 import pytest
 from fastapi import WebSocketDisconnect
 
-from app.characters import CHARACTERS_BY_ID
 from app.connections import ConnectionManager
 from app.main import MAX_CHAT_LENGTH
 
@@ -147,30 +146,62 @@ def test_broadcast_skips_a_socket_that_already_closed():
 
 @contextmanager
 def game_started(client):
-    """Connect both players and read their opening messages. Yields
-    (asker, answerer, asker_game, answerer_game): the sockets ordered by who
-    got the first turn, since the server picks at random."""
+    """Connect both players, let Ann hide Hiro and Ben hide Lena, and read the
+    messages on the way. Yields (asker, answerer, asker_game, answerer_game):
+    the sockets ordered by who got the first turn, since the server picks at
+    random."""
+    with both_connected(client) as (ann, ben):
+        ann.send_json({"type": "choose", "character_id": "hiro"})
+        ann.receive_json()  # Ann has chosen; still waiting for Ben
+        ben.receive_json()
+        ben.send_json({"type": "choose", "character_id": "lena"})
+        ann_game, ben_game = ann.receive_json(), ben.receive_json()
+        if ann_game["your_turn"]:
+            yield ann, ben, ann_game, ben_game
+        else:
+            yield ben, ann, ben_game, ann_game
+
+
+def test_game_starts_with_both_players_choosing(client):
     code, ann_id, ben_id = make_room(client)
     with client.websocket_connect(f"/ws/{code}/{ann_id}") as ann:
         ann.receive_json()
         with client.websocket_connect(f"/ws/{code}/{ben_id}") as ben:
             ann.receive_json()  # presence: both online
             ben.receive_json()
-            ann_game, ben_game = ann.receive_json(), ben.receive_json()
-            if ann_game["your_turn"]:
-                yield ann, ben, ann_game, ben_game
-            else:
-                yield ben, ann, ben_game, ann_game
+            openings = [ann.receive_json(), ben.receive_json()]
+
+    for game in openings:
+        assert game["type"] == "game"
+        assert (game["phase"], game["your_character"], game["your_turn"]) == (
+            "choosing",
+            None,
+            False,
+        )
 
 
-def test_game_starts_when_both_players_are_online(client):
+def test_questions_start_once_both_have_chosen(client):
     with game_started(client) as (_, _, asker_game, answerer_game):
         for game in (asker_game, answerer_game):
-            assert game["type"] == "game"
             assert game["phase"] == "asking"
-            assert game["your_character"] in CHARACTERS_BY_ID
             assert game["their_character"] is None
+        assert {asker_game["your_character"], answerer_game["your_character"]} == {
+            "hiro",
+            "lena",
+        }
         assert (asker_game["your_turn"], answerer_game["your_turn"]) == (True, False)
+
+
+def test_choosing_twice_sends_an_error(client):
+    with both_connected(client) as (ann, ben):
+        ann.send_json({"type": "choose", "character_id": "hiro"})
+        ann.receive_json()
+        ann.send_json({"type": "choose", "character_id": "lena"})
+
+        assert ann.receive_json() == {
+            "type": "error",
+            "message": "You've already chosen your character",
+        }
 
 
 def test_game_does_not_start_with_one_player_online(client):
@@ -249,6 +280,6 @@ def test_rematch_starts_a_new_game_for_both(client):
         answerer.send_json({"type": "rematch"})
         fresh = [asker.receive_json(), answerer.receive_json()]
 
-    assert [game["phase"] for game in fresh] == ["asking", "asking"]
+    assert [game["phase"] for game in fresh] == ["choosing", "choosing"]
+    assert [game["your_character"] for game in fresh] == [None, None]
     assert [game["history"] for game in fresh] == [[], []]
-    assert sorted(game["your_turn"] for game in fresh) == [False, True]

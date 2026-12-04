@@ -345,7 +345,7 @@ button.link:hover:not(:disabled) {
   text-decoration: line-through;
 }
 
-.board.guessing .face:not(.down) {
+.board.picking .face:not(.down) {
   border-color: var(--accent-soft);
 }
 
@@ -460,7 +460,7 @@ button.no {
   border-color: var(--no);
 }
 
-.guess-bar {
+.pick-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -471,7 +471,7 @@ button.no {
   background: var(--accent-soft);
 }
 
-.guess-bar span {
+.pick-bar span {
   flex: 1;
 }
 

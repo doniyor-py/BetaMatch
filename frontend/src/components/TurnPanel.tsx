@@ -16,7 +16,7 @@ interface Props {
 
 /** What this player can do right now. Every move goes to the server, which decides what happens. */
 export function TurnPanel(props: Props) {
-  const mine = props.characters.get(props.game.your_character);
+  const mine = props.game.your_character && props.characters.get(props.game.your_character);
 
   return (
     <section className="card turn" aria-live="polite">
@@ -37,6 +37,26 @@ export function TurnPanel(props: Props) {
 }
 
 function TurnBody({ game, opponent, characters, send, onStartGuess }: Props) {
+  if (game.phase === "choosing") {
+    if (!game.your_character) {
+      return (
+        <>
+          <h2>Pick your character</h2>
+          <p className="muted">
+            Click a face on the board to hide it. {opponent}{" "}
+            {game.they_chose ? "has already picked theirs." : "is picking theirs too."}
+          </p>
+        </>
+      );
+    }
+    return (
+      <>
+        <h2>Waiting for {opponent} to pick…</h2>
+        <p className="muted">Questions start as soon as they've chosen.</p>
+      </>
+    );
+  }
+
   if (game.phase === "over") {
     const theirs = game.their_character && characters.get(game.their_character);
     return (

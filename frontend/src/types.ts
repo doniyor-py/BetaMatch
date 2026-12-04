@@ -25,7 +25,7 @@ export interface PresencePlayer {
   online: boolean;
 }
 
-export type Phase = "asking" | "answering" | "over";
+export type Phase = "choosing" | "asking" | "answering" | "over";
 
 export interface AnsweredQuestion {
   you_asked: boolean;
@@ -37,7 +37,10 @@ export interface AnsweredQuestion {
 export interface GameView {
   phase: Phase;
   your_turn: boolean;
-  your_character: string;
+  /** null until this player has chosen. */
+  your_character: string | null;
+  /** Whether the other player has chosen their character (not which one). */
+  they_chose: boolean;
   question: string | null;
   history: AnsweredQuestion[];
   their_character: string | null;
@@ -52,6 +55,7 @@ export type ServerMessage =
 
 export type ClientMessage =
   | { type: "chat"; text: string }
+  | { type: "choose"; character_id: string }
   | { type: "ask"; text: string }
   | { type: "answer"; answer: boolean }
   | { type: "guess"; character_id: string }

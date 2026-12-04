@@ -13,7 +13,7 @@ from app.rooms import Player, Room, RoomFull, RoomManager, TooManyRooms
 MAX_NAME_LENGTH = 20
 MAX_CHAT_LENGTH = 200
 MAX_QUESTION_LENGTH = 200
-GAME_MOVES = {"ask", "answer", "guess", "rematch"}
+GAME_MOVES = {"choose", "ask", "answer", "guess", "rematch"}
 # WebSocket close codes 4000-4999 are free for apps to use. These mirror HTTP 404/403.
 CLOSE_ROOM_NOT_FOUND = 4004
 CLOSE_NOT_IN_ROOM = 4003
@@ -136,7 +136,9 @@ async def play_move(room: Room, player: Player, message: dict[str, Any]) -> None
     if game is None:
         raise GameError("The game starts when both players are online")
     move = message["type"]
-    if move == "ask":
+    if move == "choose":
+        game.choose(player.id, str(message.get("character_id")))
+    elif move == "ask":
         text = message.get("text")
         if not isinstance(text, str) or not text.strip():
             raise GameError("Type a question first")

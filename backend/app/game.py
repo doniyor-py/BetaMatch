@@ -1,4 +1,4 @@
-"""Rules for one match: secret characters, turns, questions and guesses.
+"""Rules for one match: choosing characters, turns, questions and guesses.
 
 Plain Python, no FastAPI: main.py turns socket messages into calls here.
 Each move checks it's allowed and raises GameError if it isn't.
@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, Self
 
-from app.characters import CHARACTERS, CHARACTERS_BY_ID, Character
+from app.characters import CHARACTERS_BY_ID, Character
 
 
 class GameError(Exception):
@@ -17,6 +17,7 @@ class GameError(Exception):
 
 
 class Phase(StrEnum):
+    CHOOSING = "choosing"  # each player picks the character they'll hide
     ASKING = "asking"  # the player whose turn it is may ask or guess
     ANSWERING = "answering"  # waiting for the other player to answer
     OVER = "over"
@@ -32,9 +33,10 @@ class AnsweredQuestion:
 @dataclass
 class Game:
     player_ids: tuple[str, str]
-    secrets: dict[str, Character]  # player_id -> the character they're hiding
     turn: str  # player_id of whoever is asking this turn
-    phase: Phase = Phase.ASKING
+    # player_id -> the character they're hiding. Filled in while choosing.
+    secrets: dict[str, Character] = field(default_factory=dict)
+    phase: Phase = Phase.CHOOSING
     question: str | None = None  # waiting for an answer
     history: list[AnsweredQuestion] = field(default_factory=list)
     winner: str | None = None
@@ -43,15 +45,25 @@ class Game:
     def start(cls, player_ids: list[str], rng: random.Random | None = None) -> Self:
         rng = rng or random.Random()
         first, second = player_ids
-        return cls(
-            player_ids=(first, second),
-            secrets={first: rng.choice(CHARACTERS), second: rng.choice(CHARACTERS)},
-            turn=rng.choice(player_ids),
-        )
+        # Who asks first is decided now, but only matters once both have chosen.
+        return cls(player_ids=(first, second), turn=rng.choice(player_ids))
 
     def opponent(self, player_id: str) -> str:
         first, second = self.player_ids
         return second if player_id == first else first
+
+    def choose(self, player_id: str, character_id: str) -> None:
+        self._check_not_over()
+        if self.phase is not Phase.CHOOSING:
+            raise GameError("Both characters are already chosen")
+        if player_id in self.secrets:
+            raise GameError("You've already chosen your character")
+        character = CHARACTERS_BY_ID.get(character_id)
+        if character is None:
+            raise GameError("Unknown character")
+        self.secrets[player_id] = character
+        if len(self.secrets) == len(self.player_ids):
+            self.phase = Phase.ASKING
 
     def ask(self, player_id: str, text: str) -> None:
         self._check_your_move(player_id)
@@ -89,10 +101,13 @@ class Game:
         """What one player may see. Their opponent's character stays hidden
         until the game is over."""
         over = self.phase is Phase.OVER
+        mine = self.secrets.get(player_id)
         return {
             "phase": self.phase.value,
-            "your_turn": self.turn == player_id,
-            "your_character": self.secrets[player_id].id,
+            # Nobody's turn yet while characters are being chosen.
+            "your_turn": self.turn == player_id and self.phase is not Phase.CHOOSING,
+            "your_character": mine.id if mine else None,
+            "they_chose": self.opponent(player_id) in self.secrets,
             "question": self.question,
             "history": [
                 {"you_asked": q.asker == player_id, "question": q.text, "answer": q.answer}
@@ -104,6 +119,8 @@ class Game:
 
     def _check_your_move(self, player_id: str) -> None:
         self._check_not_over()
+        if self.phase is Phase.CHOOSING:
+            raise GameError("Wait until both players have chosen a character")
         if player_id != self.turn:
             raise GameError("It's not your turn")
         if self.phase is Phase.ANSWERING:
