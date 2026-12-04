@@ -5,7 +5,7 @@ Each move checks it's allowed and raises GameError if it isn't.
 """
 
 import random
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, Self
 
@@ -22,12 +22,21 @@ class Phase(StrEnum):
     OVER = "over"
 
 
+@dataclass(frozen=True)
+class AnsweredQuestion:
+    asker: str  # player_id
+    text: str
+    answer: bool
+
+
 @dataclass
 class Game:
     player_ids: tuple[str, str]
     secrets: dict[str, Character]  # player_id -> the character they're hiding
     turn: str  # player_id of whoever is asking this turn
     phase: Phase = Phase.ASKING
+    question: str | None = None  # waiting for an answer
+    history: list[AnsweredQuestion] = field(default_factory=list)
 
     @classmethod
     def start(cls, player_ids: list[str], rng: random.Random | None = None) -> Self:
@@ -43,10 +52,42 @@ class Game:
         first, second = self.player_ids
         return second if player_id == first else first
 
+    def ask(self, player_id: str, text: str) -> None:
+        self._check_your_move(player_id)
+        self.question = text
+        self.phase = Phase.ANSWERING
+
+    def answer(self, player_id: str, yes: bool) -> None:
+        self._check_not_over()
+        if self.phase is not Phase.ANSWERING:
+            raise GameError("There's no question to answer")
+        if player_id == self.turn:
+            raise GameError("Wait for the other player to answer")
+        self.history.append(AnsweredQuestion(asker=self.turn, text=self.question, answer=yes))
+        self.question = None
+        self.phase = Phase.ASKING
+        self.turn = player_id  # whoever answered asks next
+
     def view_for(self, player_id: str) -> dict[str, Any]:
         """What one player may see. Their opponent's character stays hidden."""
         return {
             "phase": self.phase.value,
             "your_turn": self.turn == player_id,
             "your_character": self.secrets[player_id].id,
+            "question": self.question,
+            "history": [
+                {"you_asked": q.asker == player_id, "question": q.text, "answer": q.answer}
+                for q in self.history
+            ],
         }
+
+    def _check_your_move(self, player_id: str) -> None:
+        self._check_not_over()
+        if player_id != self.turn:
+            raise GameError("It's not your turn")
+        if self.phase is Phase.ANSWERING:
+            raise GameError("Wait for your question to be answered")
+
+    def _check_not_over(self) -> None:
+        if self.phase is Phase.OVER:
+            raise GameError("The game is over")
