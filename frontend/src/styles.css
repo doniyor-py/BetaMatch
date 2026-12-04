@@ -377,6 +377,45 @@ button.link:hover:not(:disabled) {
   .layout {
     grid-template-columns: 1fr;
   }
+
+  /* One column: put the conversation, where you ask and read answers, right
+     under the turn panel instead of below the whole board. "display: contents"
+     lets the game's parts and the conversation be ordered as siblings.
+     (".layout" in front so this beats the "display: grid" rule further down.) */
+  .layout .play,
+  .layout .game {
+    display: contents;
+  }
+
+  .turn {
+    order: 1;
+  }
+
+  .game > .error {
+    order: 2;
+  }
+
+  .side {
+    order: 3;
+  }
+
+  .pick-bar {
+    order: 4;
+  }
+
+  .board-hint {
+    order: 5;
+  }
+
+  .board {
+    order: 6;
+  }
+
+  /* Only as tall as its lines (up to a limit), so it doesn't push the board down. */
+  .layout .thread {
+    height: auto;
+    max-height: 220px;
+  }
 }
 
 .play,
@@ -493,7 +532,12 @@ button.no {
   border-color: var(--no);
 }
 
+/* Stays in view while you scroll the board, so the confirm button is never off screen. */
 .pick-bar {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 1;
+  box-shadow: var(--shadow);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
