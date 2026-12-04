@@ -351,7 +351,8 @@ button.link:hover:not(:disabled) {
 
 .card.picked {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  box-shadow: 0 0 0 3px var(--accent);
+  transform: translateY(-2px);
   opacity: 1;
   filter: none;
 }
@@ -361,4 +362,159 @@ button.link:hover:not(:disabled) {
   box-shadow: 0 0 0 4px #fde68a;
   opacity: 1;
   filter: none;
+}
+
+/* Game layout: play area on the left, history (and chat) on the right */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.play,
+.side,
+.game {
+  display: grid;
+  gap: 1rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/* Turn panel */
+
+.turn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.25rem;
+}
+
+.secret {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-right: 1.25rem;
+  border-right: 1px solid var(--line);
+}
+
+.secret .avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  background: #e6f0ee;
+}
+
+.secret .label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.turn-body {
+  flex: 1;
+  min-width: 240px;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.turn-body h2 {
+  font-size: 1.15rem;
+}
+
+.question {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.ask-row,
+.answer-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+button.yes,
+button.no {
+  min-width: 5.5rem;
+  color: #fff;
+}
+
+button.yes {
+  background: var(--yes);
+  border-color: var(--yes);
+}
+
+button.no {
+  background: var(--no);
+  border-color: var(--no);
+}
+
+.guess-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+
+.guess-bar span {
+  flex: 1;
+}
+
+/* History */
+
+.history h3 {
+  margin-bottom: 0.5rem;
+  font-size: 1rem;
+}
+
+.history ol {
+  display: grid;
+  gap: 0.45rem;
+  max-height: 280px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.history li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.history .who {
+  font-weight: 600;
+}
+
+.pill {
+  margin-left: auto;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.pill.yes {
+  background: var(--yes);
+}
+
+.pill.no {
+  background: var(--no);
 }

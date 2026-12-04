@@ -4,7 +4,10 @@ import { getCharacters } from "../api";
 import type { Character, Ticket } from "../types";
 import { useRoomSocket } from "../useRoomSocket";
 import { Game } from "./Game";
+import { History } from "./History";
 import { Waiting } from "./Waiting";
+
+const ERROR_VISIBLE_MS = 4000;
 
 /** The deck never changes during a game, so it's fetched once per room screen. */
 function useCharacters() {
@@ -40,6 +43,14 @@ export function Room({ ticket, onLeave }: Props) {
       onLeave("That room has closed (the server may have restarted). Start a new one!");
     }
   }, [room.status, onLeave]);
+
+  // Errors are short notes like "It's not your turn": let them fade away.
+  const { error, dismissError } = room;
+  useEffect(() => {
+    if (!error) return;
+    const timer = setTimeout(dismissError, ERROR_VISIBLE_MS);
+    return () => clearTimeout(timer);
+  }, [error, dismissError]);
 
   function leave() {
     if (window.confirm("Leave this room? You won't be able to come back to this game.")) {
@@ -85,11 +96,27 @@ export function Room({ ticket, onLeave }: Props) {
         </p>
       )}
 
-      {room.game && characters ? (
-        <Game code={ticket.code} game={room.game} characters={characters} />
-      ) : (
-        !room.game && <Waiting code={ticket.code} opponent={opponent} />
-      )}
+      <div className="layout">
+        <div className="play">
+          {room.game && characters ? (
+            <Game
+              code={ticket.code}
+              game={room.game}
+              characters={characters}
+              opponent={opponent?.name ?? "Your friend"}
+              error={room.error}
+              send={room.send}
+            />
+          ) : (
+            !room.game && <Waiting code={ticket.code} opponent={opponent} />
+          )}
+        </div>
+        <aside className="side">
+          {room.game && (
+            <History history={room.game.history} opponent={opponent?.name ?? "Your friend"} />
+          )}
+        </aside>
+      </div>
     </div>
   );
 }
