@@ -31,6 +31,8 @@ export interface AnsweredQuestion {
   you_asked: boolean;
   question: string;
   answer: boolean;
+  /** It named a character ("Is it Oskar?"), so the server answered it: a right guess wins. */
+  guess: boolean;
 }
 
 /** One player's view of the game. The other player's character stays null until it's over. */

@@ -83,7 +83,7 @@ export function Game({ code, game, characters, opponent, error, send }: Props) {
           {pickedName ? (
             <>
               <span>
-                Guess <strong>{pickedName}</strong>? A wrong guess loses the game.
+                Guess <strong>{pickedName}</strong>? If you're wrong, your turn ends.
               </span>
               <button type="button" className="primary" onClick={confirmPick}>
                 Guess {pickedName}

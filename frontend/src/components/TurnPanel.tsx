@@ -144,10 +144,11 @@ function AskForm({ send, onStartGuess }: Pick<Props, "send" | "onStartGuess">) {
         </button>
       </form>
       <p className="muted">
-        Think you know?{" "}
+        Think you know? Ask “Is it Oskar?”, or{" "}
         <button type="button" className="link" onClick={onStartGuess}>
           Make a guess
-        </button>
+        </button>{" "}
+        on the board. Right wins; wrong ends your turn.
       </p>
     </>
   );

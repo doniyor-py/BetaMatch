@@ -3,7 +3,7 @@ import random
 import pytest
 
 from app.characters import CHARACTERS, CHARACTERS_BY_ID
-from app.game import Game, GameError, Phase
+from app.game import Game, GameError, Phase, named_character
 
 
 def new_game(turn="ann"):
@@ -130,10 +130,10 @@ def test_answering_passes_the_turn_and_records_the_question():
 
     assert (game.turn, game.phase) == ("ben", Phase.ASKING)
     assert game.view_for("ann")["history"] == [
-        {"you_asked": True, "question": "Glasses?", "answer": True}
+        {"you_asked": True, "question": "Glasses?", "answer": True, "guess": False}
     ]
     assert game.view_for("ben")["history"] == [
-        {"you_asked": False, "question": "Glasses?", "answer": True}
+        {"you_asked": False, "question": "Glasses?", "answer": True, "guess": False}
     ]
 
 
@@ -179,11 +179,59 @@ def test_right_guess_wins_and_reveals_both_characters():
     assert (ben_view["you_won"], ben_view["their_character"]) == (False, "hiro")
 
 
-def test_wrong_guess_loses():
+def test_wrong_guess_passes_the_turn():
     game = new_game(turn="ann")
 
     assert game.guess("ann", "zuri") is False
-    assert game.winner == "ben"
+
+    assert (game.phase, game.turn, game.winner) == (Phase.ASKING, "ben", None)
+    assert game.view_for("ben")["history"] == [
+        {"you_asked": False, "question": "Is it Zuri?", "answer": False, "guess": True}
+    ]
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["Is it Lena?", "is it lena", "Lena?", "Is your character Lena?", "Are you Lena?!"],
+)
+def test_a_question_that_names_a_character_is_a_guess(question):
+    assert named_character(question).id == "lena"
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["Is it Lena or Hiro?", "Does your character have Lena's hair?", "Is it a man?", "Glasses?"],
+)
+def test_other_questions_are_not_guesses(question):
+    assert named_character(question) is None
+
+
+def test_asking_for_the_right_name_wins_without_an_answer():
+    game = new_game(turn="ann")
+
+    game.ask("ann", "Is it Lena?")
+
+    assert (game.phase, game.winner, game.question) == (Phase.OVER, "ann", None)
+    assert game.view_for("ann")["history"] == [
+        {"you_asked": True, "question": "Is it Lena?", "answer": True, "guess": True}
+    ]
+
+
+def test_asking_for_the_wrong_name_passes_the_turn_without_an_answer():
+    game = new_game(turn="ann")
+
+    game.ask("ann", "is it zuri")
+
+    assert (game.phase, game.turn, game.question) == (Phase.ASKING, "ben", None)
+    assert game.history[-1].answer is False
+
+
+def test_a_question_that_mentions_a_name_is_answered_as_usual():
+    game = new_game(turn="ann")
+
+    game.ask("ann", "Does your character have Lena's hair?")
+
+    assert (game.phase, game.question) == (Phase.ANSWERING, "Does your character have Lena's hair?")
 
 
 def test_guessing_an_unknown_character_is_rejected():

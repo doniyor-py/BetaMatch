@@ -5,15 +5,35 @@ Each move checks it's allowed and raises GameError if it isn't.
 """
 
 import random
+import re
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, Self
 
-from app.characters import CHARACTERS_BY_ID, Character
+from app.characters import CHARACTERS, CHARACTERS_BY_ID, Character
 
 
 class GameError(Exception):
     """A move that isn't allowed right now. The message is shown to the player."""
+
+
+CHARACTERS_BY_NAME = {c.name.lower(): c for c in CHARACTERS}
+
+# A question that only names a character, like "Is it Oskar?", "is your
+# character oskar" or just "Oskar?". Anything longer ("Does your character have
+# Oskar's hair?") stays a normal question for the other player to answer.
+_NAME_QUESTION = re.compile(
+    r"(?:(?:is\s+(?:it|that|this|he|she|they|(?:your|the)\s+(?:character|person|one|card))"
+    r"|are\s+you)\s+(?:called\s+|named\s+)?)?"
+    r"(?P<name>\w+)[\s?!.]*",
+    re.IGNORECASE,
+)
+
+
+def named_character(question: str) -> Character | None:
+    """The character a question asks about by name, if that's all it asks."""
+    match = _NAME_QUESTION.fullmatch(question.strip())
+    return CHARACTERS_BY_NAME.get(match["name"].lower()) if match else None
 
 
 class Phase(StrEnum):
@@ -28,6 +48,7 @@ class AnsweredQuestion:
     asker: str  # player_id
     text: str
     answer: bool
+    guess: bool = False  # named a character, so the server answered it
 
 
 @dataclass
@@ -67,6 +88,12 @@ class Game:
 
     def ask(self, player_id: str, text: str) -> None:
         self._check_your_move(player_id)
+        named = named_character(text)
+        if named is not None:
+            # Asking about one character by name is a guess. The server knows
+            # the answer, so nobody has to answer it, and nobody can get it wrong.
+            self._settle_guess(player_id, text, named)
+            return
         self.question = text
         self.phase = Phase.ANSWERING
 
@@ -82,14 +109,23 @@ class Game:
         self.turn = player_id  # whoever answered asks next
 
     def guess(self, player_id: str, character_id: str) -> bool:
+        """Guess by picking a card: the same as asking "Is it <name>?"."""
         self._check_your_move(player_id)
-        if character_id not in CHARACTERS_BY_ID:
+        character = CHARACTERS_BY_ID.get(character_id)
+        if character is None:
             raise GameError("Unknown character")
+        return self._settle_guess(player_id, f"Is it {character.name}?", character)
+
+    def _settle_guess(self, player_id: str, text: str, character: Character) -> bool:
         opponent = self.opponent(player_id)
-        correct = self.secrets[opponent].id == character_id
-        # A wrong guess loses straight away.
-        self.winner = player_id if correct else opponent
-        self.phase = Phase.OVER
+        correct = self.secrets[opponent].id == character.id
+        self.history.append(AnsweredQuestion(player_id, text, answer=correct, guess=True))
+        if correct:
+            self.winner = player_id
+            self.phase = Phase.OVER
+        else:
+            # A wrong guess costs the turn, like any question answered "no".
+            self.turn = opponent
         return correct
 
     def rematch(self, rng: random.Random | None = None) -> Self:
@@ -110,7 +146,12 @@ class Game:
             "they_chose": self.opponent(player_id) in self.secrets,
             "question": self.question,
             "history": [
-                {"you_asked": q.asker == player_id, "question": q.text, "answer": q.answer}
+                {
+                    "you_asked": q.asker == player_id,
+                    "question": q.text,
+                    "answer": q.answer,
+                    "guess": q.guess,
+                }
                 for q in self.history
             ],
             "their_character": self.secrets[self.opponent(player_id)].id if over else None,
