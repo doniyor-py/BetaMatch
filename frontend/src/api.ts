@@ -7,6 +7,7 @@ const FRIENDLY_MESSAGES: Record<number, string> = {
   404: "There's no room with that code.",
   409: "That room already has two players.",
   422: "Names must be 1 to 20 characters.",
+  503: "The server is full right now. Try again in a few minutes.",
 };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {

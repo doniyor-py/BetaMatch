@@ -1,0 +1,18 @@
+# Render Blueprint: how Render builds and runs BetaMatch.
+# In the Render dashboard: New > Blueprint, then pick this repository.
+services:
+  - type: web
+    name: betamatch
+    runtime: docker
+    plan: free
+    # Choose the region closest to your players before the first deploy:
+    # oregon, ohio, virginia, frankfurt or singapore.
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    # Render waits for this to answer before switching traffic to a new deploy.
+    healthCheckPath: /health
+    branch: main
+    # Redeploy whenever main gets a new commit, e.g. a merged pull request.
+    autoDeployTrigger: commit
+    # Never scale this past one instance: rooms live in the server's memory,
+    # so a second instance would not know about the first one's rooms.
