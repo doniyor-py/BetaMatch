@@ -578,3 +578,28 @@ button.no {
   flex: 1;
   min-width: 0;
 }
+
+/* Phones: four faces per row and a tighter frame, so the board needs less scrolling. */
+@media (max-width: 560px) {
+  .room {
+    padding: 0.75rem 0.75rem 1.5rem;
+  }
+
+  .board {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .face {
+    padding: 0.3rem 0.2rem 0.35rem;
+  }
+
+  .face-name {
+    font-size: 0.75rem;
+  }
+
+  .secret {
+    padding-right: 0;
+    border-right: none;
+  }
+}
