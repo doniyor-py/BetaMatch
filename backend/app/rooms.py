@@ -20,10 +20,17 @@ CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 # Rooms live in memory, so a public server has to forget them at some point:
 # a room nobody has been connected to for this long is removed.
 ABANDONED_AFTER_SECONDS = 30 * 60
+# A hard ceiling on top of that, so a flood of "create room" requests can't
+# use up the server's memory before the cleanup gets to them.
+MAX_ROOMS = 1000
 
 
 class RoomFull(Exception):
     """Raised when a player tries to join a room that already has MAX_PLAYERS."""
+
+
+class TooManyRooms(Exception):
+    """Raised when creating a room would go past MAX_ROOMS."""
 
 
 @dataclass
@@ -81,6 +88,8 @@ class RoomManager:
             # Creating rooms is the only way memory use grows, so cleaning up
             # here keeps it in check without a background task.
             self._remove_abandoned()
+            if len(self._rooms) >= MAX_ROOMS:
+                raise TooManyRooms(f"The server already holds {MAX_ROOMS} rooms")
             room = Room(code=self._new_code(), empty_since=self._clock())
             host = room.add_player(host_name)
             self._rooms[room.code] = room

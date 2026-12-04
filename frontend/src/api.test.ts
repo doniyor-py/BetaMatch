@@ -24,6 +24,14 @@ describe("createRoom", () => {
       expect.objectContaining({ method: "POST", body: JSON.stringify({ name: "Ann" }) }),
     );
   });
+
+  it("explains when the server has no room for another game", async () => {
+    serverRespondsWith(503, { detail: "from FastAPI" });
+
+    await expect(createRoom("Ann")).rejects.toThrow(
+      "The server is full right now. Try again in a few minutes.",
+    );
+  });
 });
 
 describe("joinRoom", () => {

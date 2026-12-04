@@ -1,7 +1,7 @@
 import pytest
 
-from app import main
-from app.rooms import ABANDONED_AFTER_SECONDS, RoomManager
+from app import main, rooms
+from app.rooms import ABANDONED_AFTER_SECONDS, RoomManager, TooManyRooms
 
 
 class FakeClock:
@@ -105,3 +105,33 @@ def test_room_is_removed_once_everyone_has_left_long_enough(client, app_clock):
     client.post("/rooms", json={"name": "Ben"})
 
     assert client.get(f"/rooms/{code}").status_code == 404
+
+
+def test_creating_past_the_room_limit_is_refused(manager, monkeypatch):
+    monkeypatch.setattr(rooms, "MAX_ROOMS", 2)
+    manager.create_room("Ann")
+    manager.create_room("Ben")
+
+    with pytest.raises(TooManyRooms):
+        manager.create_room("Cat")
+
+
+def test_cleanup_makes_space_under_the_room_limit(manager, clock, monkeypatch):
+    monkeypatch.setattr(rooms, "MAX_ROOMS", 1)
+    old, _ = manager.create_room("Ann")
+
+    clock.advance(ABANDONED_AFTER_SECONDS + 1)
+    new, _ = manager.create_room("Ben")
+
+    assert manager.get_room(old.code) is None
+    assert manager.get_room(new.code) is new
+
+
+def test_full_server_answers_503(client, monkeypatch):
+    monkeypatch.setattr(rooms, "MAX_ROOMS", 1)
+    client.post("/rooms", json={"name": "Ann"})
+
+    response = client.post("/rooms", json={"name": "Ben"})
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": "The server is full. Try again later."}

@@ -8,7 +8,7 @@ from pydantic import BaseModel, StringConstraints
 from app.characters import CHARACTERS, Character
 from app.connections import ConnectionManager
 from app.game import Game, GameError
-from app.rooms import Player, Room, RoomFull, RoomManager
+from app.rooms import Player, Room, RoomFull, RoomManager, TooManyRooms
 
 MAX_NAME_LENGTH = 20
 MAX_CHAT_LENGTH = 200
@@ -75,7 +75,14 @@ def list_characters() -> list[Character]:
 
 @app.post("/rooms", status_code=status.HTTP_201_CREATED)
 def create_room(body: NameRequest) -> PlayerTicket:
-    room, host = manager.create_room(body.name)
+    try:
+        room, host = manager.create_room(body.name)
+    except TooManyRooms:
+        # 503: the server can't take this request right now, but may later.
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The server is full. Try again later.",
+        )
     return PlayerTicket(code=room.code, player_id=host.id)
 
 
