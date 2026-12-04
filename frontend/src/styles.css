@@ -515,6 +515,16 @@ button.no {
   font-weight: 700;
 }
 
+/* Each player keeps one color everywhere: in the top bar and the conversation.
+   Blue and orange stay apart for most kinds of color blindness too. */
+.seat-0 {
+  color: #1d4ed8;
+}
+
+.seat-1 {
+  color: #c2410c;
+}
+
 /* A question: who asked and what on the left, the answer on the right. */
 .bubble.qa {
   display: grid;

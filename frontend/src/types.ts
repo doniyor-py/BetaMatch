@@ -12,12 +12,14 @@ export interface Character {
   beard: boolean;
 }
 
+/** 0 for the host, 1 for the player who joined: presence lists players in join order. */
+export type Seat = 0 | 1;
+
 /** What this browser tab needs to (re)connect as its player. */
 export interface Ticket {
   code: string;
   playerId: string;
-  /** 0 for the host, 1 for the player who joined: presence lists players in join order. */
-  seat: 0 | 1;
+  seat: Seat;
 }
 
 export interface PresencePlayer {
@@ -51,7 +53,7 @@ export interface GameView {
 
 export type ServerMessage =
   | { type: "presence"; players: PresencePlayer[] }
-  | { type: "chat"; from: string; text: string }
+  | { type: "chat"; from: string; seat: Seat; text: string }
   | ({ type: "game" } & GameView)
   | { type: "error"; message: string };
 

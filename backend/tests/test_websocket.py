@@ -73,9 +73,17 @@ def test_chat_reaches_the_other_player(client):
     with both_connected(client) as (ann, ben):
         ann.send_json({"type": "chat", "text": "Hi Ben!"})
 
-        assert ben.receive_json() == {"type": "chat", "from": "Ann", "text": "Hi Ben!"}
+        hi = {"type": "chat", "from": "Ann", "seat": 0, "text": "Hi Ben!"}
+        assert ben.receive_json() == hi
         # Broadcast goes to everyone, so the sender gets a copy too.
-        assert ann.receive_json() == {"type": "chat", "from": "Ann", "text": "Hi Ben!"}
+        assert ann.receive_json() == hi
+
+
+def test_chat_says_which_seat_it_came_from(client):
+    with both_connected(client) as (ann, ben):
+        ben.send_json({"type": "chat", "text": "Hi Ann!"})
+
+        assert ann.receive_json()["seat"] == 1
 
 
 def test_long_chat_is_cut_to_max_length(client):
@@ -91,7 +99,7 @@ def test_other_message_types_are_ignored(client):
         ann.send_json({"type": "chat", "text": "still here"})
 
         # The unknown message produced nothing, so the next message Ben sees is the chat.
-        assert ben.receive_json() == {"type": "chat", "from": "Ann", "text": "still here"}
+        assert ben.receive_json()["text"] == "still here"
 
 
 def close_code_for(client, url):

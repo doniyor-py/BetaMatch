@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import type { ThreadItem } from "../roomState";
-import type { ClientMessage, GameView } from "../types";
+import type { ClientMessage, GameView, Seat } from "../types";
 
 // Same limits as MAX_QUESTION_LENGTH and MAX_CHAT_LENGTH in main.py.
 const MAX_MESSAGE_LENGTH = 200;
@@ -10,14 +10,26 @@ interface Props {
   thread: ThreadItem[];
   game: GameView | null;
   myName: string;
+  mySeat: Seat;
   /** undefined until a friend has joined. */
   opponent: string | undefined;
   send: (message: ClientMessage) => void;
 }
 
+interface Speaker {
+  name: string;
+  seat: Seat;
+}
+
+/** A player's name in their own color, so names stand out from what they wrote. */
+function Who({ speaker }: { speaker: Speaker }) {
+  return <span className={`who seat-${speaker.seat}`}>{speaker.name}</span>;
+}
+
 /** Questions, answers and chat in one thread, with one box to write in. */
-export function Conversation({ thread, game, myName, opponent, send }: Props) {
-  const them = opponent ?? "your friend";
+export function Conversation({ thread, game, myName, mySeat, opponent, send }: Props) {
+  const me: Speaker = { name: myName, seat: mySeat };
+  const them: Speaker = { name: opponent ?? "your friend", seat: mySeat === 0 ? 1 : 0 };
   const listRef = useRef<HTMLOListElement>(null);
   const pending = game?.phase === "answering" ? game : null;
 
@@ -37,12 +49,12 @@ export function Conversation({ thread, game, myName, opponent, send }: Props) {
           <li className="muted">Questions, answers and chat all show up here. Say hi!</li>
         )}
         {thread.map((item) => (
-          <Line key={item.id} item={item} myName={myName} opponent={them} />
+          <Line key={item.id} item={item} me={me} them={them} />
         ))}
         {pending && (
           <li className={pending.your_turn ? "bubble qa mine" : "bubble qa"}>
             <span>
-              <span className="who">{pending.your_turn ? myName : them}</span> {pending.question}
+              <Who speaker={pending.your_turn ? me : them} /> {pending.question}
             </span>
             <span className="pill waiting">
               {pending.your_turn ? "Waiting…" : "Your answer?"}
@@ -52,20 +64,21 @@ export function Conversation({ thread, game, myName, opponent, send }: Props) {
       </ol>
       <Composer
         canAsk={game?.phase === "asking" && game.your_turn}
-        opponent={them}
+        opponent={them.name}
         send={send}
       />
     </section>
   );
 }
 
-function Line({ item, myName, opponent }: { item: ThreadItem; myName: string; opponent: string }) {
+function Line({ item, me, them }: { item: ThreadItem; me: Speaker; them: Speaker }) {
   switch (item.kind) {
     case "chat": {
-      const mine = item.from === myName;
+      // By seat, not name: both players may have typed the same name.
+      const mine = item.seat === me.seat;
       return (
         <li className={mine ? "bubble mine" : "bubble"}>
-          <span className="who">{item.from}</span> <span>{item.text}</span>
+          <Who speaker={{ name: item.from, seat: item.seat }} /> <span>{item.text}</span>
         </li>
       );
     }
@@ -74,7 +87,7 @@ function Line({ item, myName, opponent }: { item: ThreadItem; myName: string; op
       return (
         <li className={item.you_asked ? "bubble qa mine" : "bubble qa"}>
           <span>
-            <span className="who">{item.you_asked ? myName : opponent}</span> {item.question}
+            <Who speaker={item.you_asked ? me : them} /> {item.question}
           </span>
           <span className={item.answer ? "pill yes" : "pill no"}>{label}</span>
         </li>
@@ -83,7 +96,7 @@ function Line({ item, myName, opponent }: { item: ThreadItem; myName: string; op
     case "new_game":
       return <li className="marker">New game</li>;
     case "result":
-      return <li className="marker">{item.you_won ? "You won!" : `${opponent} won`}</li>;
+      return <li className="marker">{item.you_won ? "You won!" : `${them.name} won`}</li>;
   }
 }
 

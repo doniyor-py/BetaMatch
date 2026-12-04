@@ -160,7 +160,14 @@ async def relay_chat(room: Room, sender: Player, text: Any) -> None:
         return
     await connections.broadcast(
         room.code,
-        {"type": "chat", "from": sender.name, "text": text.strip()[:MAX_CHAT_LENGTH]},
+        {
+            "type": "chat",
+            "from": sender.name,
+            # The sender's seat (0 = host), so pages can color each player's
+            # name and tell lines apart even if both picked the same name.
+            "seat": room.players.index(sender),
+            "text": text.strip()[:MAX_CHAT_LENGTH],
+        },
     )
 
 

@@ -1,4 +1,4 @@
-import type { AnsweredQuestion, GameView, PresencePlayer, ServerMessage } from "./types";
+import type { AnsweredQuestion, GameView, PresencePlayer, Seat, ServerMessage } from "./types";
 
 /**
  * One line of the conversation: a chat message, an answered question, or a
@@ -6,7 +6,7 @@ import type { AnsweredQuestion, GameView, PresencePlayer, ServerMessage } from "
  * key lines even after old ones are dropped.
  */
 export type ThreadItem =
-  | { id: number; kind: "chat"; from: string; text: string }
+  | { id: number; kind: "chat"; from: string; seat: Seat; text: string }
   | ({ id: number; kind: "question" } & AnsweredQuestion)
   | { id: number; kind: "new_game" }
   | { id: number; kind: "result"; you_won: boolean };
@@ -58,7 +58,9 @@ export function roomReducer(state: RoomState, action: RoomAction): RoomState {
     case "chat":
       return {
         ...state,
-        thread: append(state.thread, [{ kind: "chat", from: action.from, text: action.text }]),
+        thread: append(state.thread, [
+          { kind: "chat", from: action.from, seat: action.seat, text: action.text },
+        ]),
       };
     case "game": {
       const previous = state.game;

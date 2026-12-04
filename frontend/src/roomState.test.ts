@@ -31,7 +31,7 @@ describe("roomReducer", () => {
   it("adds chat lines and keeps only the most recent ones", () => {
     let state = initialRoomState;
     for (let i = 0; i < MAX_THREAD_ITEMS + 5; i++) {
-      state = roomReducer(state, { type: "chat", from: "Ann", text: `line ${i}` });
+      state = roomReducer(state, { type: "chat", from: "Ann", seat: 0, text: `line ${i}` });
     }
 
     expect(state.thread).toHaveLength(MAX_THREAD_ITEMS);
@@ -39,6 +39,7 @@ describe("roomReducer", () => {
       id: MAX_THREAD_ITEMS + 5,
       kind: "chat",
       from: "Ann",
+      seat: 0,
       text: `line ${MAX_THREAD_ITEMS + 4}`,
     });
   });
@@ -46,11 +47,11 @@ describe("roomReducer", () => {
   it("puts answered questions in the thread once, between the chat around them", () => {
     const glasses = { you_asked: true, question: "Glasses?", answer: true, guess: false };
     let state = roomReducer(initialRoomState, { type: "game", ...game });
-    state = roomReducer(state, { type: "chat", from: "Ann", text: "hmm" });
+    state = roomReducer(state, { type: "chat", from: "Ann", seat: 0, text: "hmm" });
     state = roomReducer(state, { type: "game", ...game, history: [glasses] });
     // The same snapshot again, as after a reconnect, adds nothing.
     state = roomReducer(state, { type: "game", ...game, history: [glasses] });
-    state = roomReducer(state, { type: "chat", from: "Ben", text: "nice" });
+    state = roomReducer(state, { type: "chat", from: "Ben", seat: 1, text: "nice" });
 
     expect(kinds(state)).toEqual(["chat", "question", "chat"]);
     expect(state.thread[1]).toMatchObject({ kind: "question", question: "Glasses?", answer: true });

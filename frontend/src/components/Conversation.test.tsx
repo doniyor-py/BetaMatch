@@ -21,7 +21,9 @@ function view(changes: Partial<GameView> = {}): GameView {
 
 function renderConversation(game: GameView | null, thread: ThreadItem[] = []) {
   const send = vi.fn();
-  render(<Conversation thread={thread} game={game} myName="Ann" opponent="Ben" send={send} />);
+  render(
+    <Conversation thread={thread} game={game} myName="Ann" mySeat={0} opponent="Ben" send={send} />,
+  );
   return send;
 }
 
@@ -61,7 +63,7 @@ describe("Conversation", () => {
 
   it("shows questions with their answers next to the chat", () => {
     renderConversation(view(), [
-      { id: 1, kind: "chat", from: "Ben", text: "hi" },
+      { id: 1, kind: "chat", from: "Ben", seat: 1, text: "hi" },
       { id: 2, kind: "question", you_asked: true, question: "Glasses?", answer: false, guess: false },
       { id: 3, kind: "question", you_asked: false, question: "Is it Hiro?", answer: true, guess: true },
       { id: 4, kind: "result", you_won: false },
@@ -71,15 +73,25 @@ describe("Conversation", () => {
     expect(lines).toEqual(["Ben hi", "Ann Glasses?No", "Ben Is it Hiro?Right!", "Ben won"]);
   });
 
-  it("puts the player's own lines on their side", () => {
+  it("puts the player's own lines on their side, even if both have the same name", () => {
     renderConversation(view(), [
-      { id: 1, kind: "chat", from: "Ann", text: "hi" },
-      { id: 2, kind: "chat", from: "Ben", text: "hello" },
+      { id: 1, kind: "chat", from: "Ann", seat: 0, text: "hi" },
+      { id: 2, kind: "chat", from: "Ann", seat: 1, text: "hello" },
     ]);
 
     const [mine, theirs] = screen.getAllByRole("listitem");
     expect(mine.classList.contains("mine")).toBe(true);
     expect(theirs.classList.contains("mine")).toBe(false);
+  });
+
+  it("colors each name by the player's seat, apart from the message", () => {
+    renderConversation(view(), [
+      { id: 1, kind: "chat", from: "Ann", seat: 0, text: "hi" },
+      { id: 2, kind: "question", you_asked: false, question: "Hat?", answer: true, guess: false },
+    ]);
+
+    expect(screen.getByText("hi").previousElementSibling?.className).toBe("who seat-0");
+    expect(screen.getByText("Ben").className).toBe("who seat-1");
   });
 
   it("shows a question that is waiting for its answer", () => {

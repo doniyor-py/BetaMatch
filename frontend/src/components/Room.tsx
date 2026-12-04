@@ -68,7 +68,7 @@ export function Room({ ticket, onLeave }: Props) {
         </span>
         <ul className="players" aria-label="Players">
           {room.players.map((player, seat) => (
-            <li key={seat} className={player.online ? "online" : "offline"}>
+            <li key={seat} className={`seat-${seat} ${player.online ? "online" : "offline"}`}>
               {player.name}
               {seat === ticket.seat && " (you)"}
               <span className="sr-only">{player.online ? " online" : " offline"}</span>
@@ -117,6 +117,7 @@ export function Room({ ticket, onLeave }: Props) {
             thread={room.thread}
             game={room.game}
             myName={me?.name ?? "You"}
+            mySeat={ticket.seat}
             opponent={opponent?.name}
             send={room.send}
           />
