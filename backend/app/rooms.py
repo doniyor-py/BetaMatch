@@ -9,6 +9,8 @@ import threading
 import uuid
 from dataclasses import dataclass, field
 
+from app.game import Game
+
 MAX_PLAYERS = 2
 CODE_LENGTH = 6
 # No 0/O or 1/I, so codes are easy to read aloud and type.
@@ -32,6 +34,7 @@ class Room:
     _lock: threading.Lock = field(
         default_factory=threading.Lock, init=False, repr=False, compare=False
     )
+    game: Game | None = None  # None until both players are online
 
     @property
     def is_full(self) -> bool:
