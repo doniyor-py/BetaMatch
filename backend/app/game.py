@@ -80,6 +80,11 @@ class Game:
         self.phase = Phase.OVER
         return correct
 
+    def rematch(self, rng: random.Random | None = None) -> Self:
+        if self.phase is not Phase.OVER:
+            raise GameError("Finish this game first")
+        return type(self).start(list(self.player_ids), rng)
+
     def view_for(self, player_id: str) -> dict[str, Any]:
         """What one player may see. Their opponent's character stays hidden
         until the game is over."""
