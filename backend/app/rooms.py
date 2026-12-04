@@ -6,7 +6,9 @@ tested without the web layer. main.py translates HTTP requests into calls here.
 
 import secrets
 import threading
+import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from app.game import Game
@@ -15,6 +17,9 @@ MAX_PLAYERS = 2
 CODE_LENGTH = 6
 # No 0/O or 1/I, so codes are easy to read aloud and type.
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+# Rooms live in memory, so a public server has to forget them at some point:
+# a room nobody has been connected to for this long is removed.
+ABANDONED_AFTER_SECONDS = 30 * 60
 
 
 class RoomFull(Exception):
@@ -35,6 +40,9 @@ class Room:
         default_factory=threading.Lock, init=False, repr=False, compare=False
     )
     game: Game | None = None  # None until both players are online
+    # Clock time when the room last had nobody connected, or None while a
+    # player is connected. A new room counts as empty until its host connects.
+    empty_since: float | None = None
 
     @property
     def is_full(self) -> bool:
@@ -56,20 +64,49 @@ class Room:
 
 
 class RoomManager:
-    """Creates rooms and finds them by code. Rooms live only in memory."""
+    """Creates rooms, finds them by code and forgets abandoned ones.
+    Rooms live only in memory."""
 
-    def __init__(self) -> None:
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
         self._rooms: dict[str, Room] = {}
+        # Seconds from an arbitrary start. Tests pass a fake clock they can
+        # move forward instead of waiting half an hour.
+        self._clock = clock
+        # Like Room.add_player: creates run in FastAPI's thread pool, so the
+        # lock makes "clean up, then add" one step.
+        self._lock = threading.Lock()
 
     def create_room(self, host_name: str) -> tuple[Room, Player]:
-        room = Room(code=self._new_code())
-        host = room.add_player(host_name)
-        self._rooms[room.code] = room
-        return room, host
+        with self._lock:
+            # Creating rooms is the only way memory use grows, so cleaning up
+            # here keeps it in check without a background task.
+            self._remove_abandoned()
+            room = Room(code=self._new_code(), empty_since=self._clock())
+            host = room.add_player(host_name)
+            self._rooms[room.code] = room
+            return room, host
 
     def get_room(self, code: str) -> Room | None:
         # Codes are stored uppercase, so "abc234" finds "ABC234".
         return self._rooms.get(code.upper())
+
+    def mark_occupied(self, room: Room) -> None:
+        """A player connected, so the room is in use."""
+        room.empty_since = None
+
+    def mark_empty(self, room: Room) -> None:
+        """The last connected player left: the abandonment timer starts now."""
+        room.empty_since = self._clock()
+
+    def _remove_abandoned(self) -> None:
+        cutoff = self._clock() - ABANDONED_AFTER_SECONDS
+        abandoned = [
+            code
+            for code, room in self._rooms.items()
+            if room.empty_since is not None and room.empty_since < cutoff
+        ]
+        for code in abandoned:
+            del self._rooms[code]
 
     def _new_code(self) -> str:
         while True:

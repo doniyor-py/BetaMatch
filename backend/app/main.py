@@ -175,6 +175,7 @@ async def room_socket(websocket: WebSocket, code: str, player_id: str) -> None:
 
     # Use room.code, not the URL's code, so "abc234" and "ABC234" share a room.
     await connections.connect(room.code, player.id, websocket)
+    manager.mark_occupied(room)
     try:
         await connections.broadcast(room.code, presence_message(room))
         if room.game is None and everyone_online(room):
@@ -203,4 +204,6 @@ async def room_socket(websocket: WebSocket, code: str, player_id: str) -> None:
         pass
     finally:
         connections.disconnect(room.code, player.id, websocket)
+        if not connections.connected_ids(room.code):
+            manager.mark_empty(room)
         await connections.broadcast(room.code, presence_message(room))
