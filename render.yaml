@@ -5,9 +5,11 @@ services:
     name: betamatch
     runtime: docker
     plan: free
-    # Choose the region closest to your players before the first deploy:
-    # oregon, ohio, virginia, frankfurt or singapore.
-    region: oregon
+    # Frankfurt is closest to players in the UK and sits between the UK and
+    # Asia. Render can't move a service once it exists, so a different region
+    # means deleting the service and creating it again.
+    # Options: oregon, ohio, virginia, frankfurt or singapore.
+    region: frankfurt
     dockerfilePath: ./Dockerfile
     # Render waits for this to answer before switching traffic to a new deploy.
     healthCheckPath: /health
