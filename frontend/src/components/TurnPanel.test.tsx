@@ -60,21 +60,9 @@ describe("TurnPanel", () => {
     expect(screen.getByText("You're hiding").nextElementSibling?.textContent).toBe("Hiro");
   });
 
-  it("sends the current player's question", () => {
-    const { send } = renderPanel(view({ your_turn: true }));
-
-    fireEvent.change(screen.getByLabelText("Your question"), {
-      target: { value: "  Glasses?  " },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
-
-    expect(send).toHaveBeenCalledWith({ type: "ask", text: "Glasses?" });
-  });
-
-  it("doesn't offer to ask on the other player's turn", () => {
+  it("tells the player whose turn it is", () => {
     renderPanel(view({ your_turn: false }));
 
-    expect(screen.queryByLabelText("Your question")).toBeNull();
     expect(screen.getByRole("heading").textContent).toBe("Ben's turn");
   });
 

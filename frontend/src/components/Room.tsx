@@ -3,9 +3,8 @@ import { useEffect, useState } from "react";
 import { getCharacters } from "../api";
 import type { Character, Ticket } from "../types";
 import { useRoomSocket } from "../useRoomSocket";
-import { Chat } from "./Chat";
+import { Conversation } from "./Conversation";
 import { Game } from "./Game";
-import { History } from "./History";
 import { Waiting } from "./Waiting";
 
 const ERROR_VISIBLE_MS = 4000;
@@ -114,13 +113,12 @@ export function Room({ ticket, onLeave }: Props) {
           )}
         </div>
         <aside className="side">
-          {room.game && (
-            <History history={room.game.history} opponent={opponent?.name ?? "Your friend"} />
-          )}
-          <Chat
-            lines={room.chat}
-            myName={me?.name}
-            onSend={(text) => room.send({ type: "chat", text })}
+          <Conversation
+            thread={room.thread}
+            game={room.game}
+            myName={me?.name ?? "You"}
+            opponent={opponent?.name}
+            send={room.send}
           />
         </aside>
       </div>

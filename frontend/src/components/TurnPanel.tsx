@@ -1,9 +1,5 @@
-import { useState, type FormEvent } from "react";
-
 import type { Character, ClientMessage, GameView } from "../types";
 import { Avatar } from "./Avatar";
-
-const MAX_QUESTION_LENGTH = 200; // same as MAX_QUESTION_LENGTH in main.py
 
 interface Props {
   game: GameView;
@@ -111,40 +107,11 @@ function TurnBody({ game, opponent, characters, send, onStartGuess }: Props) {
     );
   }
 
-  return <AskForm send={send} onStartGuess={onStartGuess} />;
-}
-
-function AskForm({ send, onStartGuess }: Pick<Props, "send" | "onStartGuess">) {
-  const [question, setQuestion] = useState("");
-
-  function ask(event: FormEvent) {
-    event.preventDefault();
-    const text = question.trim();
-    if (text) {
-      send({ type: "ask", text });
-      setQuestion("");
-    }
-  }
-
   return (
     <>
       <h2>Your turn</h2>
-      <form className="ask-row" onSubmit={ask}>
-        <input
-          type="text"
-          value={question}
-          maxLength={MAX_QUESTION_LENGTH}
-          placeholder="Ask a yes/no question, e.g. Does your character wear glasses?"
-          aria-label="Your question"
-          autoFocus
-          onChange={(event) => setQuestion(event.target.value)}
-        />
-        <button type="submit" className="primary" disabled={!question.trim()}>
-          Ask
-        </button>
-      </form>
       <p className="muted">
-        Think you know? Ask “Is it Oskar?”, or{" "}
+        Ask a yes/no question in the conversation. Think you know? Ask “Is it Oskar?”, or{" "}
         <button type="button" className="link" onClick={onStartGuess}>
           Make a guess
         </button>{" "}
