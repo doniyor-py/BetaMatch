@@ -1,9 +1,10 @@
 # BetaMatch
 
-A real-time guessing game for two players. You each get a secret character from
-the same board of 24 original faces. Take turns asking yes/no questions, flip
-down the faces each answer rules out, and be the first to guess who the other
-player is hiding. A wrong guess loses.
+A real-time guessing game for two players. Each of you secretly picks a
+character from the same board of 24 original faces. Take turns asking yes/no
+questions, flip down the faces each answer rules out, and be the first to guess
+who the other player is hiding. To guess, ask "Is it Oskar?" or pick a face:
+a right guess wins, a wrong one ends your turn.
 
 ## How it's built
 
