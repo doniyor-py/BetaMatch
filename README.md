@@ -65,7 +65,40 @@ share; the page switches to a secure socket (`wss://`) by itself.
 cloudflared tunnel --url http://localhost:8000
 ```
 
-Rooms live in memory, so restarting the server ends every game.
+Rooms live in memory, so restarting the server ends every game. A room nobody
+has been connected to for 30 minutes is removed, and the server holds at most
+1000 rooms at once.
+
+## Deploy
+
+`Dockerfile` builds the frontend and runs FastAPI with it, and `render.yaml`
+describes the service for [Render](https://render.com)'s free plan.
+
+1. Sign in to Render with your GitHub account.
+2. Choose **New → Blueprint**, pick this repository, and confirm the
+   `betamatch` service. To host it closer to your players, change `region` in
+   `render.yaml` before this step.
+3. Wait for the first build. Render shows the app's address, something like
+   `https://betamatch.onrender.com`: that's the link to share.
+
+Every new commit on `main`, such as a merged pull request, deploys by itself.
+Nothing runs the tests first, so run them before you merge.
+
+On the free plan:
+
+- The server sleeps after 15 minutes with no visitors. The next visit wakes it,
+  which takes about a minute.
+- Sleeping, redeploying or a restart ends every game in progress. Players see a
+  notice and go back to the lobby.
+- Keep it to one instance: a second one wouldn't know the first one's rooms.
+
+The image runs on any host that runs containers. It listens on `$PORT`, or
+8000 if that isn't set:
+
+```bash
+docker build -t betamatch .
+docker run -p 8000:8000 betamatch
+```
 
 ## Tests
 
