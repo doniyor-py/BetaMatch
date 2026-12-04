@@ -110,7 +110,12 @@ function TurnBody({ game, opponent, characters, send, onStartGuess }: Props) {
     return (
       <>
         <h2>{opponent}'s turn</h2>
-        <p className="muted">They're thinking of a question…</p>
+        <LastMove game={game} opponent={opponent} />
+        <p className="muted">
+          {game.history.length > 0
+            ? "While they think, flip down the faces your answers ruled out."
+            : "They're thinking of a question…"}
+        </p>
       </>
     );
   }
@@ -118,6 +123,7 @@ function TurnBody({ game, opponent, characters, send, onStartGuess }: Props) {
   return (
     <>
       <h2>Your turn</h2>
+      <LastMove game={game} opponent={opponent} />
       <p className="muted">
         Ask a yes/no question in the conversation. Think you know? Ask “Is it Oskar?”, or{" "}
         <button type="button" className="link" onClick={onStartGuess}>
@@ -126,5 +132,31 @@ function TurnBody({ game, opponent, characters, send, onStartGuess }: Props) {
         on the board. Right wins; wrong ends your turn.
       </p>
     </>
+  );
+}
+
+/** One line about the move just made, so nobody has to look for it in the conversation. */
+function LastMove({ game, opponent }: Pick<Props, "game" | "opponent">) {
+  const last = game.history.at(-1);
+  if (!last) return null;
+  if (last.guess) {
+    // Only a wrong guess gets here: a right one ends the game.
+    return (
+      <p className="last-move">
+        {last.you_asked ? "Your guess" : `${opponent}'s guess`} “{last.question}” was wrong.
+      </p>
+    );
+  }
+  const answer = (
+    <span className={last.answer ? "pill yes" : "pill no"}>{last.answer ? "Yes" : "No"}</span>
+  );
+  return last.you_asked ? (
+    <p className="last-move">
+      {opponent} answered {answer} to “{last.question}”
+    </p>
+  ) : (
+    <p className="last-move">
+      You answered {answer} to “{last.question}”
+    </p>
   );
 }

@@ -60,6 +60,20 @@ describe("TurnPanel", () => {
     expect(screen.getByText("You're hiding").nextElementSibling?.textContent).toBe("Hiro");
   });
 
+  it("tells the asker what the answer was", () => {
+    const glasses = { you_asked: true, question: "Glasses?", answer: true, guess: false };
+    renderPanel(view({ your_turn: false, history: [glasses] }));
+
+    expect(screen.getByText(/Ben answered/).textContent).toBe("Ben answered Yes to “Glasses?”");
+  });
+
+  it("says when the other player's guess was wrong", () => {
+    const guess = { you_asked: false, question: "Is it Oskar?", answer: false, guess: true };
+    renderPanel(view({ your_turn: true, history: [guess] }));
+
+    expect(screen.getByText(/was wrong/).textContent).toBe("Ben's guess “Is it Oskar?” was wrong.");
+  });
+
   it("tells the player whose turn it is", () => {
     renderPanel(view({ your_turn: false }));
 
