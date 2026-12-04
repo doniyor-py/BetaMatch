@@ -5,6 +5,7 @@ from pydantic import BaseModel, StringConstraints
 
 from app.characters import CHARACTERS, Character
 from app.connections import ConnectionManager
+from app.game import Game
 from app.rooms import Player, Room, RoomFull, RoomManager
 
 MAX_NAME_LENGTH = 20
@@ -89,6 +90,21 @@ def presence_message(room: Room) -> dict[str, Any]:
     }
 
 
+def everyone_online(room: Room) -> bool:
+    online = connections.connected_ids(room.code)
+    return room.is_full and all(p.id in online for p in room.players)
+
+
+def game_message(game: Game, player_id: str) -> dict[str, Any]:
+    return {"type": "game", **game.view_for(player_id)}
+
+
+async def send_game_state(room: Room) -> None:
+    # Each player gets their own view, so secret characters stay private.
+    for p in room.players:
+        await connections.send_to(room.code, p.id, game_message(room.game, p.id))
+
+
 async def relay_chat(room: Room, sender: Player, text: Any) -> None:
     if not isinstance(text, str) or not text.strip():
         return
@@ -120,6 +136,12 @@ async def room_socket(websocket: WebSocket, code: str, player_id: str) -> None:
     await connections.connect(room.code, player.id, websocket)
     try:
         await connections.broadcast(room.code, presence_message(room))
+        if room.game is None and everyone_online(room):
+            room.game = Game.start([p.id for p in room.players])
+            await send_game_state(room)
+        elif room.game is not None:
+            # A player coming back (e.g. after a reload) gets the game where it was.
+            await connections.send_to(room.code, player.id, game_message(room.game, player.id))
         while True:
             message = await websocket.receive_json()
             if not isinstance(message, dict):

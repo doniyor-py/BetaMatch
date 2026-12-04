@@ -49,20 +49,23 @@ def test_player_leaving_shows_them_offline(client):
         ann.receive_json()
         with client.websocket_connect(f"/ws/{code}/{ben_id}") as ben:
             ben.receive_json()
-            ann.receive_json()
+            ann.receive_json()  # presence: both online
+            ann.receive_json()  # the game starts
         # Ben's socket closed when the inner "with" block ended.
         assert ann.receive_json() == presence(ann_online=True, ben_online=False)
 
 
 @contextmanager
 def both_connected(client):
-    """Connect Ann and Ben, read their presence updates, then hand over both sockets."""
+    """Connect Ann and Ben, read their presence and game-start messages,
+    then hand over both sockets."""
     code, ann_id, ben_id = make_room(client)
     with client.websocket_connect(f"/ws/{code}/{ann_id}") as ann:
         ann.receive_json()
         with client.websocket_connect(f"/ws/{code}/{ben_id}") as ben:
-            ben.receive_json()
-            ann.receive_json()
+            for socket in (ann, ben):
+                socket.receive_json()  # presence: both online
+                socket.receive_json()  # the game starts
             yield ann, ben
 
 
