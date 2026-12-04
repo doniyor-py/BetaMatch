@@ -53,6 +53,23 @@ describe("Game", () => {
     expect(screen.queryByRole("button", { name: "Hide Lena" })).toBeNull();
   });
 
+  it("counts the faces still up", () => {
+    renderGame(view({ your_turn: false }));
+
+    fireEvent.click(face("Hiro"));
+
+    expect(screen.getByText(/faces still up/).textContent).toMatch(/^1 of 2 faces still up/);
+  });
+
+  it("offers the last face still up as a guess", () => {
+    const send = renderGame(view());
+
+    fireEvent.click(face("Hiro"));
+    fireEvent.click(screen.getByRole("button", { name: "Guess Lena" }));
+
+    expect(send).toHaveBeenCalledWith({ type: "guess", character_id: "lena" });
+  });
+
   it("guesses the picked card in guess mode", () => {
     const send = renderGame(view());
 

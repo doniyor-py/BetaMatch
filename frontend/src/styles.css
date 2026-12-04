@@ -508,6 +508,18 @@ button.no {
   flex: 1;
 }
 
+.board-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  color: var(--muted);
+}
+
+.board-hint strong {
+  color: var(--ink);
+}
+
 /* Conversation: questions, answers and chat in one thread */
 
 .conversation {

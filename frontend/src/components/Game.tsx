@@ -50,6 +50,8 @@ export function Game({ code, game, characters, opponent, error, send }: Props) {
   }
 
   const pickedName = picked ? byId.get(picked)?.name : null;
+  const stillUp = characters.filter((character) => !flipped.has(character.id));
+  const lastOne = stillUp.length === 1 ? stillUp[0] : null;
 
   return (
     <div className="game">
@@ -96,6 +98,30 @@ export function Game({ code, game, characters, opponent, error, send }: Props) {
             Cancel
           </button>
         </div>
+      )}
+
+      {!picking && game.phase !== "over" && (
+        <p className="board-hint">
+          {lastOne && canGuess ? (
+            <>
+              <span>
+                Only <strong>{lastOne.name}</strong> is left.
+              </span>
+              <button
+                type="button"
+                className="primary"
+                onClick={() => send({ type: "guess", character_id: lastOne.id })}
+              >
+                Guess {lastOne.name}
+              </button>
+            </>
+          ) : (
+            <span>
+              <strong>{stillUp.length}</strong> of {characters.length} faces still up. Click a face
+              to flip it down once your answers rule it out.
+            </span>
+          )}
+        </p>
       )}
 
       <Board
