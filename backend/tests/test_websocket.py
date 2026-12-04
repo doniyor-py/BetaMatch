@@ -4,6 +4,7 @@ from contextlib import contextmanager
 import pytest
 from fastapi import WebSocketDisconnect
 
+from app.characters import CHARACTERS_BY_ID
 from app.connections import ConnectionManager
 from app.main import MAX_CHAT_LENGTH
 
@@ -142,3 +143,58 @@ def test_broadcast_skips_a_socket_that_already_closed():
     asyncio.run(scenario())
 
     assert still_here.sent == [{"type": "chat", "text": "hi"}]
+
+
+@contextmanager
+def game_started(client):
+    """Connect both players and read their opening messages. Yields
+    (asker, answerer, asker_game, answerer_game): the sockets ordered by who
+    got the first turn, since the server picks at random."""
+    code, ann_id, ben_id = make_room(client)
+    with client.websocket_connect(f"/ws/{code}/{ann_id}") as ann:
+        ann.receive_json()
+        with client.websocket_connect(f"/ws/{code}/{ben_id}") as ben:
+            ann.receive_json()  # presence: both online
+            ben.receive_json()
+            ann_game, ben_game = ann.receive_json(), ben.receive_json()
+            if ann_game["your_turn"]:
+                yield ann, ben, ann_game, ben_game
+            else:
+                yield ben, ann, ben_game, ann_game
+
+
+def test_game_starts_when_both_players_are_online(client):
+    with game_started(client) as (_, _, asker_game, answerer_game):
+        for game in (asker_game, answerer_game):
+            assert game["type"] == "game"
+            assert game["phase"] == "asking"
+            assert game["your_character"] in CHARACTERS_BY_ID
+            assert game["their_character"] is None
+        assert (asker_game["your_turn"], answerer_game["your_turn"]) == (True, False)
+
+
+def test_game_does_not_start_with_one_player_online(client):
+    code, ann_id, _ = make_room(client)
+
+    with client.websocket_connect(f"/ws/{code}/{ann_id}") as ann:
+        ann.receive_json()  # presence
+        ann.send_json({"type": "ask", "text": "Hat?"})
+
+        assert ann.receive_json() == {
+            "type": "error",
+            "message": "The game starts when both players are online",
+        }
+
+
+def test_player_who_reconnects_gets_the_game_back(client):
+    code, ann_id, ben_id = make_room(client)
+
+    with client.websocket_connect(f"/ws/{code}/{ann_id}") as ann:
+        ann.receive_json()
+        with client.websocket_connect(f"/ws/{code}/{ben_id}") as ben:
+            ben.receive_json()
+            ben_game = ben.receive_json()
+        # Ben's page reloads: he connects again.
+        with client.websocket_connect(f"/ws/{code}/{ben_id}") as ben:
+            assert ben.receive_json() == presence(ann_online=True, ben_online=True)
+            assert ben.receive_json() == ben_game
