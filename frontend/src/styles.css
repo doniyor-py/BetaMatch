@@ -290,3 +290,75 @@ button.link:hover:not(:disabled) {
   display: flex;
   gap: 0.5rem;
 }
+
+/* Board */
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  padding: 0.45rem 0.3rem 0.5rem;
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease,
+    filter 0.15s ease;
+}
+
+.card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--line);
+}
+
+.card .avatar {
+  width: 100%;
+  max-width: 88px;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: #e6f0ee;
+}
+
+.card-name {
+  font-size: 0.85rem;
+}
+
+.card.down {
+  opacity: 0.35;
+  filter: grayscale(1);
+  box-shadow: none;
+}
+
+.card.down .card-name {
+  text-decoration: line-through;
+}
+
+.board.guessing .card:not(.down) {
+  border-color: var(--accent-soft);
+}
+
+.card.picked {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  opacity: 1;
+  filter: none;
+}
+
+.card.revealed {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 4px #fde68a;
+  opacity: 1;
+  filter: none;
+}

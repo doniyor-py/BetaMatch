@@ -1,8 +1,29 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
-import type { Ticket } from "../types";
+import { getCharacters } from "../api";
+import type { Character, Ticket } from "../types";
 import { useRoomSocket } from "../useRoomSocket";
+import { Game } from "./Game";
 import { Waiting } from "./Waiting";
+
+/** The deck never changes during a game, so it's fetched once per room screen. */
+function useCharacters() {
+  const [characters, setCharacters] = useState<Character[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false; // ignore a reply that arrives after unmounting
+    getCharacters().then(
+      (deck) => !cancelled && setCharacters(deck),
+      () => !cancelled && setFailed(true),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return { characters, failed };
+}
 
 interface Props {
   ticket: Ticket;
@@ -11,6 +32,7 @@ interface Props {
 
 export function Room({ ticket, onLeave }: Props) {
   const room = useRoomSocket(ticket);
+  const { characters, failed } = useCharacters();
   const opponent = room.players[ticket.seat === 0 ? 1 : 0];
 
   useEffect(() => {
@@ -57,7 +79,17 @@ export function Room({ ticket, onLeave }: Props) {
         </p>
       )}
 
-      {room.game ? <p>The game has started.</p> : <Waiting code={ticket.code} opponent={opponent} />}
+      {failed && (
+        <p className="error" role="alert">
+          Couldn't load the characters. Reload the page to try again.
+        </p>
+      )}
+
+      {room.game && characters ? (
+        <Game code={ticket.code} game={room.game} characters={characters} />
+      ) : (
+        !room.game && <Waiting code={ticket.code} opponent={opponent} />
+      )}
     </div>
   );
 }
