@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, Self
 
-from app.characters import CHARACTERS, Character
+from app.characters import CHARACTERS, CHARACTERS_BY_ID, Character
 
 
 class GameError(Exception):
@@ -37,6 +37,7 @@ class Game:
     phase: Phase = Phase.ASKING
     question: str | None = None  # waiting for an answer
     history: list[AnsweredQuestion] = field(default_factory=list)
+    winner: str | None = None
 
     @classmethod
     def start(cls, player_ids: list[str], rng: random.Random | None = None) -> Self:
@@ -68,8 +69,21 @@ class Game:
         self.phase = Phase.ASKING
         self.turn = player_id  # whoever answered asks next
 
+    def guess(self, player_id: str, character_id: str) -> bool:
+        self._check_your_move(player_id)
+        if character_id not in CHARACTERS_BY_ID:
+            raise GameError("Unknown character")
+        opponent = self.opponent(player_id)
+        correct = self.secrets[opponent].id == character_id
+        # A wrong guess loses straight away.
+        self.winner = player_id if correct else opponent
+        self.phase = Phase.OVER
+        return correct
+
     def view_for(self, player_id: str) -> dict[str, Any]:
-        """What one player may see. Their opponent's character stays hidden."""
+        """What one player may see. Their opponent's character stays hidden
+        until the game is over."""
+        over = self.phase is Phase.OVER
         return {
             "phase": self.phase.value,
             "your_turn": self.turn == player_id,
@@ -79,6 +93,8 @@ class Game:
                 {"you_asked": q.asker == player_id, "question": q.text, "answer": q.answer}
                 for q in self.history
             ],
+            "their_character": self.secrets[self.opponent(player_id)].id if over else None,
+            "you_won": self.winner == player_id if over else None,
         }
 
     def _check_your_move(self, player_id: str) -> None:
