@@ -18,7 +18,7 @@ export function Board({ characters, flipped, guessing, picked, revealed, onCardC
       {characters.map((character) => {
         const down = flipped.has(character.id);
         const classes = [
-          "card",
+          "face",
           down && "down",
           picked === character.id && "picked",
           revealed === character.id && "revealed",
@@ -35,7 +35,7 @@ export function Board({ characters, flipped, guessing, picked, revealed, onCardC
               onClick={() => onCardClick(character.id)}
             >
               <Avatar character={character} decorative />
-              <span className="card-name">{character.name}</span>
+              <span className="face-name">{character.name}</span>
             </button>
           </li>
         );
