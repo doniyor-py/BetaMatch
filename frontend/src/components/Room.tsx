@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { getCharacters } from "../api";
 import type { Character, Ticket } from "../types";
 import { useRoomSocket } from "../useRoomSocket";
+import { Chat } from "./Chat";
 import { Game } from "./Game";
 import { History } from "./History";
 import { Waiting } from "./Waiting";
@@ -36,6 +37,7 @@ interface Props {
 export function Room({ ticket, onLeave }: Props) {
   const room = useRoomSocket(ticket);
   const { characters, failed } = useCharacters();
+  const me = room.players[ticket.seat];
   const opponent = room.players[ticket.seat === 0 ? 1 : 0];
 
   useEffect(() => {
@@ -115,6 +117,11 @@ export function Room({ ticket, onLeave }: Props) {
           {room.game && (
             <History history={room.game.history} opponent={opponent?.name ?? "Your friend"} />
           )}
+          <Chat
+            lines={room.chat}
+            myName={me?.name}
+            onSend={(text) => room.send({ type: "chat", text })}
+          />
         </aside>
       </div>
     </div>

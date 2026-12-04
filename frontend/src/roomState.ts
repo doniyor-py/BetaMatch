@@ -1,6 +1,8 @@
 import type { GameView, PresencePlayer, ServerMessage } from "./types";
 
 export interface ChatLine {
+  /** Counts up from 1, so React can key lines even after old ones are dropped. */
+  id: number;
   from: string;
   text: string;
 }
@@ -27,11 +29,10 @@ export function roomReducer(state: RoomState, action: RoomAction): RoomState {
   switch (action.type) {
     case "presence":
       return { ...state, players: action.players };
-    case "chat":
-      return {
-        ...state,
-        chat: [...state.chat, { from: action.from, text: action.text }].slice(-MAX_CHAT_LINES),
-      };
+    case "chat": {
+      const line = { id: (state.chat.at(-1)?.id ?? 0) + 1, from: action.from, text: action.text };
+      return { ...state, chat: [...state.chat, line].slice(-MAX_CHAT_LINES) };
+    }
     case "game":
       // A new snapshot means a move went through, so an old error is stale.
       return { ...state, game: action, error: null };

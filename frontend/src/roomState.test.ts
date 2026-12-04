@@ -32,7 +32,11 @@ describe("roomReducer", () => {
     }
 
     expect(state.chat).toHaveLength(MAX_CHAT_LINES);
-    expect(state.chat.at(-1)).toEqual({ from: "Ann", text: `line ${MAX_CHAT_LINES + 4}` });
+    expect(state.chat.at(-1)).toEqual({
+      id: MAX_CHAT_LINES + 5,
+      from: "Ann",
+      text: `line ${MAX_CHAT_LINES + 4}`,
+    });
   });
 
   it("stores the latest game snapshot and clears a stale error", () => {

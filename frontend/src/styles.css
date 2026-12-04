@@ -518,3 +518,63 @@ button.no {
 .pill.no {
   background: var(--no);
 }
+
+/* Chat */
+
+.chat {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.chat h3 {
+  font-size: 1rem;
+}
+
+.chat-lines {
+  display: grid;
+  align-content: start;
+  gap: 0.35rem;
+  height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.chat-lines li {
+  justify-self: start;
+  max-width: 90%;
+  padding: 0.35rem 0.6rem;
+  border-radius: 10px;
+  background: #f1efe9;
+  overflow-wrap: anywhere;
+}
+
+.chat-lines li.mine {
+  justify-self: end;
+  background: var(--accent-soft);
+}
+
+.chat-lines li.muted {
+  padding: 0;
+  background: none;
+}
+
+.chat-lines .who {
+  margin-right: 0.25rem;
+  font-weight: 600;
+}
+
+.chat-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* A text box next to a button takes whatever width the button leaves. */
+.ask-row input,
+.chat-row input,
+.copy-link input,
+.join-row input {
+  flex: 1;
+  min-width: 0;
+}
