@@ -345,7 +345,7 @@ button.link:hover:not(:disabled) {
   text-decoration: line-through;
 }
 
-.board.guessing .face:not(.down) {
+.board.picking .face:not(.down) {
   border-color: var(--accent-soft);
 }
 
@@ -376,6 +376,45 @@ button.link:hover:not(:disabled) {
 @media (max-width: 860px) {
   .layout {
     grid-template-columns: 1fr;
+  }
+
+  /* One column: put the conversation, where you ask and read answers, right
+     under the turn panel instead of below the whole board. "display: contents"
+     lets the game's parts and the conversation be ordered as siblings.
+     (".layout" in front so this beats the "display: grid" rule further down.) */
+  .layout .play,
+  .layout .game {
+    display: contents;
+  }
+
+  .turn {
+    order: 1;
+  }
+
+  .game > .error {
+    order: 2;
+  }
+
+  .side {
+    order: 3;
+  }
+
+  .pick-bar {
+    order: 4;
+  }
+
+  .board-hint {
+    order: 5;
+  }
+
+  .board {
+    order: 6;
+  }
+
+  /* Only as tall as its lines (up to a limit), so it doesn't push the board down. */
+  .layout .thread {
+    height: auto;
+    max-height: 220px;
   }
 }
 
@@ -433,12 +472,45 @@ button.link:hover:not(:disabled) {
   font-size: 1.15rem;
 }
 
+/* The end of a game: a big colored banner, so nobody misses who won. */
+.turn.won {
+  border: 2px solid var(--yes);
+  background: #dcfce7;
+}
+
+.turn.lost {
+  border: 2px solid #f59e0b;
+  background: #fef3c7;
+}
+
+.turn-body h2.result {
+  font-size: 1.8rem;
+}
+
+.reveal {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.reveal .avatar {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  background: #e6f0ee;
+}
+
+.turn.won .secret,
+.turn.lost .secret {
+  border-color: rgb(0 0 0 / 0.1);
+}
+
 .question {
   font-size: 1.1rem;
   font-weight: 600;
 }
 
-.ask-row,
 .answer-buttons {
   display: flex;
   gap: 0.5rem;
@@ -460,7 +532,12 @@ button.no {
   border-color: var(--no);
 }
 
-.guess-bar {
+/* Stays in view while you scroll the board, so the confirm button is never off screen. */
+.pick-bar {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 1;
+  box-shadow: var(--shadow);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -471,44 +548,99 @@ button.no {
   background: var(--accent-soft);
 }
 
-.guess-bar span {
+.pick-bar span {
   flex: 1;
 }
 
-/* History */
+.board-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  color: var(--muted);
+}
 
-.history h3 {
-  margin-bottom: 0.5rem;
+.board-hint strong {
+  color: var(--ink);
+}
+
+/* Conversation: questions, answers and chat in one thread */
+
+.conversation {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.conversation h3 {
   font-size: 1rem;
 }
 
-.history ol {
+.thread {
   display: grid;
-  gap: 0.45rem;
-  max-height: 280px;
+  align-content: start;
+  gap: 0.4rem;
+  height: 360px;
   margin: 0;
   padding: 0;
   overflow-y: auto;
   list-style: none;
 }
 
-.history li {
-  display: flex;
-  align-items: baseline;
-  gap: 0.5rem;
+.bubble {
+  justify-self: start;
+  max-width: 92%;
+  padding: 0.35rem 0.6rem;
+  border-radius: 10px;
+  background: #f1efe9;
+  overflow-wrap: anywhere;
 }
 
-.history .who {
-  font-weight: 600;
+.bubble.mine {
+  justify-self: end;
+  background: var(--accent-soft);
+}
+
+.bubble .who {
+  margin-right: 0.25rem;
+  font-weight: 700;
+}
+
+/* Each player keeps one color everywhere: in the top bar and the conversation.
+   Blue and orange stay apart for most kinds of color blindness too. */
+.seat-0 {
+  color: #1d4ed8;
+}
+
+.seat-1 {
+  color: #c2410c;
+}
+
+/* A question: who asked and what on the left, the answer on the right. */
+.bubble.qa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  border-left: 3px solid var(--line);
+}
+
+.marker {
+  justify-self: center;
+  padding: 0.1rem 0.75rem;
+  border-radius: 999px;
+  background: var(--line);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
 }
 
 .pill {
-  margin-left: auto;
   padding: 0.05rem 0.5rem;
   border-radius: 999px;
   color: #fff;
   font-size: 0.75rem;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .pill.yes {
@@ -519,60 +651,44 @@ button.no {
   background: var(--no);
 }
 
-/* Chat */
+.pill.waiting {
+  background: var(--muted);
+}
 
-.chat {
+.composer {
   display: grid;
-  gap: 0.6rem;
+  gap: 0.4rem;
 }
 
-.chat h3 {
-  font-size: 1rem;
-}
-
-.chat-lines {
-  display: grid;
-  align-content: start;
-  gap: 0.35rem;
-  height: 220px;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-}
-
-.chat-lines li {
-  justify-self: start;
-  max-width: 90%;
-  padding: 0.35rem 0.6rem;
-  border-radius: 10px;
-  background: #f1efe9;
-  overflow-wrap: anywhere;
-}
-
-.chat-lines li.mine {
-  justify-self: end;
-  background: var(--accent-soft);
-}
-
-.chat-lines li.muted {
-  padding: 0;
-  background: none;
-}
-
-.chat-lines .who {
-  margin-right: 0.25rem;
-  font-weight: 600;
-}
-
-.chat-row {
+.composer-row {
   display: flex;
   gap: 0.5rem;
 }
 
+/* On your turn the box asks a question: make that obvious. */
+.composer.asking input {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.mode {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.mode button {
+  padding: 0.2rem 0.7rem;
+  font-size: 0.85rem;
+}
+
+.mode button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
 /* A text box next to a button takes whatever width the button leaves. */
-.ask-row input,
-.chat-row input,
+.composer-row input,
 .copy-link input,
 .join-row input {
   flex: 1;

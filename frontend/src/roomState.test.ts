@@ -1,17 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { initialRoomState, MAX_CHAT_LINES, roomReducer, type RoomAction } from "./roomState";
+import { initialRoomState, MAX_THREAD_ITEMS, roomReducer, type RoomAction, type RoomState } from "./roomState";
 import type { GameView } from "./types";
 
 const game: GameView = {
   phase: "asking",
   your_turn: true,
   your_character: "hiro",
+  they_chose: true,
   question: null,
   history: [],
   their_character: null,
   you_won: null,
 };
+
+const kinds = (state: RoomState) => state.thread.map((item) => item.kind);
 
 describe("roomReducer", () => {
   it("replaces the player list on presence", () => {
@@ -27,16 +30,42 @@ describe("roomReducer", () => {
 
   it("adds chat lines and keeps only the most recent ones", () => {
     let state = initialRoomState;
-    for (let i = 0; i < MAX_CHAT_LINES + 5; i++) {
-      state = roomReducer(state, { type: "chat", from: "Ann", text: `line ${i}` });
+    for (let i = 0; i < MAX_THREAD_ITEMS + 5; i++) {
+      state = roomReducer(state, { type: "chat", from: "Ann", seat: 0, text: `line ${i}` });
     }
 
-    expect(state.chat).toHaveLength(MAX_CHAT_LINES);
-    expect(state.chat.at(-1)).toEqual({
-      id: MAX_CHAT_LINES + 5,
+    expect(state.thread).toHaveLength(MAX_THREAD_ITEMS);
+    expect(state.thread.at(-1)).toEqual({
+      id: MAX_THREAD_ITEMS + 5,
+      kind: "chat",
       from: "Ann",
-      text: `line ${MAX_CHAT_LINES + 4}`,
+      seat: 0,
+      text: `line ${MAX_THREAD_ITEMS + 4}`,
     });
+  });
+
+  it("puts answered questions in the thread once, between the chat around them", () => {
+    const glasses = { you_asked: true, question: "Glasses?", answer: true, guess: false };
+    let state = roomReducer(initialRoomState, { type: "game", ...game });
+    state = roomReducer(state, { type: "chat", from: "Ann", seat: 0, text: "hmm" });
+    state = roomReducer(state, { type: "game", ...game, history: [glasses] });
+    // The same snapshot again, as after a reconnect, adds nothing.
+    state = roomReducer(state, { type: "game", ...game, history: [glasses] });
+    state = roomReducer(state, { type: "chat", from: "Ben", seat: 1, text: "nice" });
+
+    expect(kinds(state)).toEqual(["chat", "question", "chat"]);
+    expect(state.thread[1]).toMatchObject({ kind: "question", question: "Glasses?", answer: true });
+  });
+
+  it("marks the end of a game and the start of the next one", () => {
+    const guess = { you_asked: true, question: "Is it Lena?", answer: true, guess: true };
+    let state = roomReducer(initialRoomState, { type: "game", ...game });
+    state = roomReducer(state, { type: "game", ...game, phase: "over", you_won: true, history: [guess] });
+    state = roomReducer(state, { type: "game", ...game, phase: "choosing", your_character: null });
+
+    expect(kinds(state)).toEqual(["question", "result", "new_game"]);
+    expect(state.thread[1]).toMatchObject({ kind: "result", you_won: true });
+    expect(state.questionsShown).toBe(0);
   });
 
   it("stores the latest game snapshot and clears a stale error", () => {

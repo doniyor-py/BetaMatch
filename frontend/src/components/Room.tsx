@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 
 import { getCharacters } from "../api";
+import { tabTitle } from "../tabTitle";
 import type { Character, Ticket } from "../types";
 import { useRoomSocket } from "../useRoomSocket";
-import { Chat } from "./Chat";
+import { Conversation } from "./Conversation";
 import { Game } from "./Game";
-import { History } from "./History";
 import { Waiting } from "./Waiting";
 
 const ERROR_VISIBLE_MS = 4000;
@@ -54,6 +54,18 @@ export function Room({ ticket, onLeave }: Props) {
     return () => clearTimeout(timer);
   }, [error, dismissError]);
 
+  // Say in the tab's title when the game needs this player.
+  const opponentName = opponent?.name;
+  useEffect(() => {
+    document.title = tabTitle(room.game, opponentName);
+  }, [room.game, opponentName]);
+  // Back to the plain name when the player leaves the room.
+  useEffect(() => {
+    return () => {
+      document.title = tabTitle(null, undefined);
+    };
+  }, []);
+
   function leave() {
     if (window.confirm("Leave this room? You won't be able to come back to this game.")) {
       onLeave();
@@ -69,7 +81,7 @@ export function Room({ ticket, onLeave }: Props) {
         </span>
         <ul className="players" aria-label="Players">
           {room.players.map((player, seat) => (
-            <li key={seat} className={player.online ? "online" : "offline"}>
+            <li key={seat} className={`seat-${seat} ${player.online ? "online" : "offline"}`}>
               {player.name}
               {seat === ticket.seat && " (you)"}
               <span className="sr-only">{player.online ? " online" : " offline"}</span>
@@ -114,13 +126,13 @@ export function Room({ ticket, onLeave }: Props) {
           )}
         </div>
         <aside className="side">
-          {room.game && (
-            <History history={room.game.history} opponent={opponent?.name ?? "Your friend"} />
-          )}
-          <Chat
-            lines={room.chat}
-            myName={me?.name}
-            onSend={(text) => room.send({ type: "chat", text })}
+          <Conversation
+            thread={room.thread}
+            game={room.game}
+            myName={me?.name ?? "You"}
+            mySeat={ticket.seat}
+            opponent={opponent?.name}
+            send={room.send}
           />
         </aside>
       </div>

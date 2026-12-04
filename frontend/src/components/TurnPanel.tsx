@@ -1,9 +1,5 @@
-import { useState, type FormEvent } from "react";
-
 import type { Character, ClientMessage, GameView } from "../types";
 import { Avatar } from "./Avatar";
-
-const MAX_QUESTION_LENGTH = 200; // same as MAX_QUESTION_LENGTH in main.py
 
 interface Props {
   game: GameView;
@@ -16,10 +12,12 @@ interface Props {
 
 /** What this player can do right now. Every move goes to the server, which decides what happens. */
 export function TurnPanel(props: Props) {
-  const mine = props.characters.get(props.game.your_character);
+  const { game } = props;
+  const mine = game.your_character && props.characters.get(game.your_character);
+  const ending = game.phase === "over" ? (game.you_won ? " won" : " lost") : "";
 
   return (
-    <section className="card turn" aria-live="polite">
+    <section className={`card turn${ending}`} aria-live="polite">
       {mine && (
         <div className="secret">
           <Avatar character={mine} />
@@ -37,15 +35,41 @@ export function TurnPanel(props: Props) {
 }
 
 function TurnBody({ game, opponent, characters, send, onStartGuess }: Props) {
+  if (game.phase === "choosing") {
+    if (!game.your_character) {
+      return (
+        <>
+          <h2>Pick your character</h2>
+          <p className="muted">
+            Click a face on the board to hide it. {opponent}{" "}
+            {game.they_chose ? "has already picked theirs." : "is picking theirs too."}
+          </p>
+        </>
+      );
+    }
+    return (
+      <>
+        <h2>Waiting for {opponent} to pick…</h2>
+        <p className="muted">Questions start as soon as they've chosen.</p>
+      </>
+    );
+  }
+
   if (game.phase === "over") {
     const theirs = game.their_character && characters.get(game.their_character);
     return (
       <>
-        <h2>{game.you_won ? "You won!" : `${opponent} won.`}</h2>
+        <h2 className="result">{game.you_won ? "You won!" : `${opponent} won!`}</h2>
         {theirs && (
-          <p>
-            {opponent} was hiding <strong>{theirs.name}</strong>.
-          </p>
+          <div className="reveal">
+            <Avatar character={theirs} decorative />
+            <p>
+              {game.you_won
+                ? `You guessed it: ${opponent} was hiding `
+                : `${opponent} guessed your character first. They were hiding `}
+              <strong>{theirs.name}</strong>.
+            </p>
+          </div>
         )}
         <div>
           <button type="button" className="primary" onClick={() => send({ type: "rematch" })}>
@@ -86,49 +110,53 @@ function TurnBody({ game, opponent, characters, send, onStartGuess }: Props) {
     return (
       <>
         <h2>{opponent}'s turn</h2>
-        <p className="muted">They're thinking of a question…</p>
+        <LastMove game={game} opponent={opponent} />
+        <p className="muted">
+          {game.history.length > 0
+            ? "While they think, flip down the faces your answers ruled out."
+            : "They're thinking of a question…"}
+        </p>
       </>
     );
-  }
-
-  return <AskForm send={send} onStartGuess={onStartGuess} />;
-}
-
-function AskForm({ send, onStartGuess }: Pick<Props, "send" | "onStartGuess">) {
-  const [question, setQuestion] = useState("");
-
-  function ask(event: FormEvent) {
-    event.preventDefault();
-    const text = question.trim();
-    if (text) {
-      send({ type: "ask", text });
-      setQuestion("");
-    }
   }
 
   return (
     <>
       <h2>Your turn</h2>
-      <form className="ask-row" onSubmit={ask}>
-        <input
-          type="text"
-          value={question}
-          maxLength={MAX_QUESTION_LENGTH}
-          placeholder="Ask a yes/no question, e.g. Does your character wear glasses?"
-          aria-label="Your question"
-          autoFocus
-          onChange={(event) => setQuestion(event.target.value)}
-        />
-        <button type="submit" className="primary" disabled={!question.trim()}>
-          Ask
-        </button>
-      </form>
+      <LastMove game={game} opponent={opponent} />
       <p className="muted">
-        Think you know?{" "}
+        Ask a yes/no question in the conversation. To guess, ask “Is it Oskar?” or{" "}
         <button type="button" className="link" onClick={onStartGuess}>
           Make a guess
         </button>
+        . A wrong guess ends your turn.
       </p>
     </>
+  );
+}
+
+/** One line about the move just made, so nobody has to look for it in the conversation. */
+function LastMove({ game, opponent }: Pick<Props, "game" | "opponent">) {
+  const last = game.history.at(-1);
+  if (!last) return null;
+  if (last.guess) {
+    // Only a wrong guess gets here: a right one ends the game.
+    return (
+      <p className="last-move">
+        {last.you_asked ? "Your guess" : `${opponent}'s guess`} “{last.question}” was wrong.
+      </p>
+    );
+  }
+  const answer = (
+    <span className={last.answer ? "pill yes" : "pill no"}>{last.answer ? "Yes" : "No"}</span>
+  );
+  return last.you_asked ? (
+    <p className="last-move">
+      {opponent} answered {answer} to “{last.question}”
+    </p>
+  ) : (
+    <p className="last-move">
+      You answered {answer} to “{last.question}”
+    </p>
   );
 }

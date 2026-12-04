@@ -14,6 +14,7 @@ function view(changes: Partial<GameView> = {}): GameView {
     phase: "asking",
     your_turn: true,
     your_character: "hiro",
+    they_chose: true,
     question: null,
     history: [],
     their_character: null,
@@ -38,27 +39,44 @@ function renderPanel(game: GameView) {
 }
 
 describe("TurnPanel", () => {
+  it("asks the player to pick a character when the game starts", () => {
+    renderPanel(view({ phase: "choosing", your_turn: false, your_character: null, they_chose: true }));
+
+    expect(screen.getByRole("heading").textContent).toBe("Pick your character");
+    expect(screen.getByText(/Ben has already picked theirs/)).toBeTruthy();
+    expect(screen.queryByText("You're hiding")).toBeNull();
+  });
+
+  it("waits for the other player once this one has picked", () => {
+    renderPanel(view({ phase: "choosing", your_turn: false, they_chose: false }));
+
+    expect(screen.getByRole("heading").textContent).toBe("Waiting for Ben to pick…");
+    expect(screen.getByText("You're hiding").nextElementSibling?.textContent).toBe("Hiro");
+  });
+
   it("shows the player the character they're hiding", () => {
     renderPanel(view());
 
     expect(screen.getByText("You're hiding").nextElementSibling?.textContent).toBe("Hiro");
   });
 
-  it("sends the current player's question", () => {
-    const { send } = renderPanel(view({ your_turn: true }));
+  it("tells the asker what the answer was", () => {
+    const glasses = { you_asked: true, question: "Glasses?", answer: true, guess: false };
+    renderPanel(view({ your_turn: false, history: [glasses] }));
 
-    fireEvent.change(screen.getByLabelText("Your question"), {
-      target: { value: "  Glasses?  " },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
-
-    expect(send).toHaveBeenCalledWith({ type: "ask", text: "Glasses?" });
+    expect(screen.getByText(/Ben answered/).textContent).toBe("Ben answered Yes to “Glasses?”");
   });
 
-  it("doesn't offer to ask on the other player's turn", () => {
+  it("says when the other player's guess was wrong", () => {
+    const guess = { you_asked: false, question: "Is it Oskar?", answer: false, guess: true };
+    renderPanel(view({ your_turn: true, history: [guess] }));
+
+    expect(screen.getByText(/was wrong/).textContent).toBe("Ben's guess “Is it Oskar?” was wrong.");
+  });
+
+  it("tells the player whose turn it is", () => {
     renderPanel(view({ your_turn: false }));
 
-    expect(screen.queryByLabelText("Your question")).toBeNull();
     expect(screen.getByRole("heading").textContent).toBe("Ben's turn");
   });
 
@@ -86,13 +104,22 @@ describe("TurnPanel", () => {
     expect(onStartGuess).toHaveBeenCalledOnce();
   });
 
+  it("announces a win", () => {
+    renderPanel(view({ phase: "over", their_character: "lena", you_won: true }));
+
+    expect(screen.getByRole("heading").textContent).toBe("You won!");
+    expect(screen.getByText(/You guessed it/).textContent).toBe(
+      "You guessed it: Ben was hiding Lena.",
+    );
+  });
+
   it("reveals the other character at the end and offers a rematch", () => {
     const { send } = renderPanel(
       view({ phase: "over", your_turn: false, their_character: "lena", you_won: false }),
     );
 
-    expect(screen.getByRole("heading").textContent).toBe("Ben won.");
-    expect(screen.getByText("Lena")).toBeTruthy();
+    expect(screen.getByRole("heading").textContent).toBe("Ben won!");
+    expect(screen.getByText(/Ben guessed your character first/).textContent).toContain("Lena");
     fireEvent.click(screen.getByRole("button", { name: "Play again" }));
 
     expect(send).toHaveBeenCalledWith({ type: "rematch" });
