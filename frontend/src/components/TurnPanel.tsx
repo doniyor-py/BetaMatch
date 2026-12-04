@@ -125,11 +125,11 @@ function TurnBody({ game, opponent, characters, send, onStartGuess }: Props) {
       <h2>Your turn</h2>
       <LastMove game={game} opponent={opponent} />
       <p className="muted">
-        Ask a yes/no question in the conversation. Think you know? Ask “Is it Oskar?”, or{" "}
+        Ask a yes/no question in the conversation. To guess, ask “Is it Oskar?” or{" "}
         <button type="button" className="link" onClick={onStartGuess}>
           Make a guess
-        </button>{" "}
-        on the board. Right wins; wrong ends your turn.
+        </button>
+        . A wrong guess ends your turn.
       </p>
     </>
   );

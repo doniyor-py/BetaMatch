@@ -154,7 +154,7 @@ function Composer({ canAsk, opponent, send }: ComposerProps) {
           type="text"
           value={text}
           maxLength={MAX_MESSAGE_LENGTH}
-          placeholder={asking ? "Ask a yes/no question, or “Is it Oskar?”" : `Message ${opponent}`}
+          placeholder={asking ? "Ask a yes/no question…" : `Message ${opponent}`}
           aria-label={asking ? "Your question" : "Chat message"}
           onChange={(event) => setText(event.target.value)}
         />
