@@ -87,10 +87,10 @@ def test_long_chat_is_cut_to_max_length(client):
 
 def test_other_message_types_are_ignored(client):
     with both_connected(client) as (ann, ben):
-        ann.send_json({"type": "guess", "name": "Bob"})
+        ann.send_json({"type": "dance"})
         ann.send_json({"type": "chat", "text": "still here"})
 
-        # The guess produced nothing, so the next message Ben sees is the chat.
+        # The unknown message produced nothing, so the next message Ben sees is the chat.
         assert ben.receive_json() == {"type": "chat", "from": "Ann", "text": "still here"}
 
 

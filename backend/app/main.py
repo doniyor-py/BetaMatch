@@ -5,11 +5,13 @@ from pydantic import BaseModel, StringConstraints
 
 from app.characters import CHARACTERS, Character
 from app.connections import ConnectionManager
-from app.game import Game
+from app.game import Game, GameError
 from app.rooms import Player, Room, RoomFull, RoomManager
 
 MAX_NAME_LENGTH = 20
 MAX_CHAT_LENGTH = 200
+MAX_QUESTION_LENGTH = 200
+GAME_MOVES = {"ask", "answer", "guess", "rematch"}
 # WebSocket close codes 4000-4999 are free for apps to use. These mirror HTTP 404/403.
 CLOSE_ROOM_NOT_FOUND = 4004
 CLOSE_NOT_IN_ROOM = 4003
@@ -105,6 +107,30 @@ async def send_game_state(room: Room) -> None:
         await connections.send_to(room.code, p.id, game_message(room.game, p.id))
 
 
+async def play_move(room: Room, player: Player, message: dict[str, Any]) -> None:
+    """Check the message's shape, apply the move, then send both players the
+    new state. Raises GameError if the move isn't allowed."""
+    game = room.game
+    if game is None:
+        raise GameError("The game starts when both players are online")
+    move = message["type"]
+    if move == "ask":
+        text = message.get("text")
+        if not isinstance(text, str) or not text.strip():
+            raise GameError("Type a question first")
+        game.ask(player.id, text.strip()[:MAX_QUESTION_LENGTH])
+    elif move == "answer":
+        answer = message.get("answer")
+        if not isinstance(answer, bool):
+            raise GameError("Answer yes or no")
+        game.answer(player.id, answer)
+    elif move == "guess":
+        game.guess(player.id, str(message.get("character_id")))
+    elif move == "rematch":
+        room.game = game.rematch()
+    await send_game_state(room)
+
+
 async def relay_chat(room: Room, sender: Player, text: Any) -> None:
     if not isinstance(text, str) or not text.strip():
         return
@@ -146,9 +172,18 @@ async def room_socket(websocket: WebSocket, code: str, player_id: str) -> None:
             message = await websocket.receive_json()
             if not isinstance(message, dict):
                 continue
-            if message.get("type") == "chat":
+            kind = message.get("type")
+            if kind == "chat":
                 await relay_chat(room, player, message.get("text"))
-            # TODO: game messages go here. Other types are ignored for now.
+            elif kind in GAME_MOVES:
+                try:
+                    await play_move(room, player, message)
+                except GameError as error:
+                    # Only the player who tried the move needs to know.
+                    await connections.send_to(
+                        room.code, player.id, {"type": "error", "message": str(error)}
+                    )
+            # Any other message type is ignored.
     except WebSocketDisconnect:
         pass
     finally:
