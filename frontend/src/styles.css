@@ -433,6 +433,40 @@ button.link:hover:not(:disabled) {
   font-size: 1.15rem;
 }
 
+/* The end of a game: a big colored banner, so nobody misses who won. */
+.turn.won {
+  border: 2px solid var(--yes);
+  background: #dcfce7;
+}
+
+.turn.lost {
+  border: 2px solid #f59e0b;
+  background: #fef3c7;
+}
+
+.turn-body h2.result {
+  font-size: 1.8rem;
+}
+
+.reveal {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.reveal .avatar {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  background: #e6f0ee;
+}
+
+.turn.won .secret,
+.turn.lost .secret {
+  border-color: rgb(0 0 0 / 0.1);
+}
+
 .question {
   font-size: 1.1rem;
   font-weight: 600;

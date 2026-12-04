@@ -12,10 +12,12 @@ interface Props {
 
 /** What this player can do right now. Every move goes to the server, which decides what happens. */
 export function TurnPanel(props: Props) {
-  const mine = props.game.your_character && props.characters.get(props.game.your_character);
+  const { game } = props;
+  const mine = game.your_character && props.characters.get(game.your_character);
+  const ending = game.phase === "over" ? (game.you_won ? " won" : " lost") : "";
 
   return (
-    <section className="card turn" aria-live="polite">
+    <section className={`card turn${ending}`} aria-live="polite">
       {mine && (
         <div className="secret">
           <Avatar character={mine} />
@@ -57,11 +59,17 @@ function TurnBody({ game, opponent, characters, send, onStartGuess }: Props) {
     const theirs = game.their_character && characters.get(game.their_character);
     return (
       <>
-        <h2>{game.you_won ? "You won!" : `${opponent} won.`}</h2>
+        <h2 className="result">{game.you_won ? "You won!" : `${opponent} won!`}</h2>
         {theirs && (
-          <p>
-            {opponent} was hiding <strong>{theirs.name}</strong>.
-          </p>
+          <div className="reveal">
+            <Avatar character={theirs} decorative />
+            <p>
+              {game.you_won
+                ? `You guessed it: ${opponent} was hiding `
+                : `${opponent} guessed your character first. They were hiding `}
+              <strong>{theirs.name}</strong>.
+            </p>
+          </div>
         )}
         <div>
           <button type="button" className="primary" onClick={() => send({ type: "rematch" })}>

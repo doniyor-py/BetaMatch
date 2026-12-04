@@ -90,13 +90,22 @@ describe("TurnPanel", () => {
     expect(onStartGuess).toHaveBeenCalledOnce();
   });
 
+  it("announces a win", () => {
+    renderPanel(view({ phase: "over", their_character: "lena", you_won: true }));
+
+    expect(screen.getByRole("heading").textContent).toBe("You won!");
+    expect(screen.getByText(/You guessed it/).textContent).toBe(
+      "You guessed it: Ben was hiding Lena.",
+    );
+  });
+
   it("reveals the other character at the end and offers a rematch", () => {
     const { send } = renderPanel(
       view({ phase: "over", your_turn: false, their_character: "lena", you_won: false }),
     );
 
-    expect(screen.getByRole("heading").textContent).toBe("Ben won.");
-    expect(screen.getByText("Lena")).toBeTruthy();
+    expect(screen.getByRole("heading").textContent).toBe("Ben won!");
+    expect(screen.getByText(/Ben guessed your character first/).textContent).toContain("Lena");
     fireEvent.click(screen.getByRole("button", { name: "Play again" }));
 
     expect(send).toHaveBeenCalledWith({ type: "rematch" });
