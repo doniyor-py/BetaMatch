@@ -11,6 +11,8 @@ const characters: Character[] = [
 
 function view(changes: Partial<GameView> = {}): GameView {
   return {
+    deck: "classic",
+    cards: characters,
     phase: "asking",
     your_turn: true,
     your_character: "hiro",

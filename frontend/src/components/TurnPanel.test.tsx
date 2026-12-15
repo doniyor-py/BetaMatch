@@ -11,6 +11,8 @@ const characters = new Map([hiro, lena].map((character) => [character.id, charac
 /** The view of a player hiding Hiro, with whatever this test changes. */
 function view(changes: Partial<GameView> = {}): GameView {
   return {
+    deck: "classic",
+    cards: [hiro, lena],
     phase: "asking",
     your_turn: true,
     your_character: "hiro",

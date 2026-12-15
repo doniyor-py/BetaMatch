@@ -4,6 +4,8 @@ import { initialRoomState, MAX_THREAD_ITEMS, roomReducer, type RoomAction, type 
 import type { GameView } from "./types";
 
 const game: GameView = {
+  deck: "classic",
+  cards: [],
   phase: "asking",
   your_turn: true,
   your_character: "hiro",

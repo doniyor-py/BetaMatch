@@ -3,6 +3,7 @@
 
 export type Hair = "black" | "brown" | "blond" | "red" | "grey" | "bald";
 
+/** A card of the classic deck: a face drawn from its traits. */
 export interface Character {
   id: string;
   name: string;
@@ -11,6 +12,28 @@ export interface Character {
   hat: boolean;
   beard: boolean;
 }
+
+export interface PhotoCredit {
+  author: string;
+  license: string;
+  /** Public domain photos have no licence page. */
+  license_url: string | null;
+  source: string;
+}
+
+/** A card of the famous deck: a real person with a credited photo. */
+export interface FamousPerson {
+  id: string;
+  name: string;
+  category: string;
+  image: string;
+  credit: PhotoCredit;
+}
+
+/** Any card. Only famous ones have an image, so `"image" in card` tells them apart. */
+export type Card = Character | FamousPerson;
+
+export type DeckName = "classic" | "famous";
 
 /** 0 for the host, 1 for the player who joined: presence lists players in join order. */
 export type Seat = 0 | 1;
@@ -39,6 +62,9 @@ export interface AnsweredQuestion {
 
 /** One player's view of the game. The other player's character stays null until it's over. */
 export interface GameView {
+  deck: DeckName;
+  /** The 24 cards of this game, the same for both players. */
+  cards: Card[];
   phase: Phase;
   your_turn: boolean;
   /** null until this player has chosen. */
