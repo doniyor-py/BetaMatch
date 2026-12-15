@@ -6,34 +6,56 @@ Each move checks it's allowed and raises GameError if it isn't.
 
 import random
 import re
-from dataclasses import dataclass, field
+import unicodedata
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 from typing import Any, Self
 
-from app.characters import CHARACTERS, CHARACTERS_BY_ID, Character
+from app.characters import CHARACTERS
+from app.decks import CLASSIC, Card, Deck
 
 
 class GameError(Exception):
     """A move that isn't allowed right now. The message is shown to the player."""
 
 
-CHARACTERS_BY_NAME = {c.name.lower(): c for c in CHARACTERS}
-
-# A question that only names a character, like "Is it Oskar?", "is your
-# character oskar" or just "Oskar?". Anything longer ("Does your character have
-# Oskar's hair?") stays a normal question for the other player to answer.
-_NAME_QUESTION = re.compile(
-    r"(?:(?:is\s+(?:it|that|this|he|she|they|(?:your|the)\s+(?:character|person|one|card))"
-    r"|are\s+you)\s+(?:called\s+|named\s+)?)?"
-    r"(?P<name>\w+)[\s?!.]*",
-    re.IGNORECASE,
+# How a question that only names a character can start: "Is it Oskar?", "is your
+# character oskar", or nothing at all, as in "Oskar?".
+_QUESTION_START = re.compile(
+    r"^(?:is (?:it|that|this|he|she|they|(?:your|the) (?:character|person|one|card))"
+    r"|are you) (?:called |named )?"
 )
+_NAME_SUFFIXES = {"jr", "sr", "ii", "iii"}
 
 
-def named_character(question: str) -> Character | None:
-    """The character a question asks about by name, if that's all it asks."""
-    match = _NAME_QUESTION.fullmatch(question.strip())
-    return CHARACTERS_BY_NAME.get(match["name"].lower()) if match else None
+def _plain(text: str) -> str:
+    """Lowercase, without accents, dots or extra spaces: "Mbappé" -> "mbappe"."""
+    # NFKD splits "é" into "e" + a combining accent, which is then left out.
+    decomposed = unicodedata.normalize("NFKD", text.casefold())
+    kept = (c for c in decomposed if c != "." and not unicodedata.combining(c))
+    return " ".join("".join(kept).split())
+
+
+def _name_words(name: str) -> list[str]:
+    words = _plain(name).split()
+    while len(words) > 1 and words[-1] in _NAME_SUFFIXES:
+        words.pop()
+    return words
+
+
+def named_character(question: str, cards: Sequence[Card] = CHARACTERS) -> Card | None:
+    """The card a question asks about by name, if that's all it asks.
+
+    A full name counts, and so does just its end: "Messi", "De Bruyne". Anything
+    longer ("Does your character have Oskar's hair?") stays a normal question
+    for the other player to answer, and so does a name that fits several cards.
+    """
+    asked = _name_words(_QUESTION_START.sub("", _plain(question).rstrip("?! ")))
+    if not asked:
+        return None
+    matches = [card for card in cards if _name_words(card.name)[-len(asked) :] == asked]
+    return matches[0] if len(matches) == 1 else None
 
 
 class Phase(StrEnum):
@@ -55,19 +77,28 @@ class AnsweredQuestion:
 class Game:
     player_ids: tuple[str, str]
     turn: str  # player_id of whoever is asking this turn
+    deck: Deck = CLASSIC  # remembered, so a rematch can draw from it again
+    cards: tuple[Card, ...] = CLASSIC.cards  # the ones both players see
     # player_id -> the character they're hiding. Filled in while choosing.
-    secrets: dict[str, Character] = field(default_factory=dict)
+    secrets: dict[str, Card] = field(default_factory=dict)
     phase: Phase = Phase.CHOOSING
     question: str | None = None  # waiting for an answer
     history: list[AnsweredQuestion] = field(default_factory=list)
     winner: str | None = None
 
     @classmethod
-    def start(cls, player_ids: list[str], rng: random.Random | None = None) -> Self:
+    def start(
+        cls, player_ids: list[str], rng: random.Random | None = None, deck: Deck = CLASSIC
+    ) -> Self:
         rng = rng or random.Random()
         first, second = player_ids
-        # Who asks first is decided now, but only matters once both have chosen.
-        return cls(player_ids=(first, second), turn=rng.choice(player_ids))
+        return cls(
+            player_ids=(first, second),
+            # Who asks first is decided now, but only matters once both have chosen.
+            turn=rng.choice(player_ids),
+            deck=deck,
+            cards=deck.draw(rng),
+        )
 
     def opponent(self, player_id: str) -> str:
         first, second = self.player_ids
@@ -79,16 +110,13 @@ class Game:
             raise GameError("Both characters are already chosen")
         if player_id in self.secrets:
             raise GameError("You've already chosen your character")
-        character = CHARACTERS_BY_ID.get(character_id)
-        if character is None:
-            raise GameError("Unknown character")
-        self.secrets[player_id] = character
+        self.secrets[player_id] = self._find_card(character_id)
         if len(self.secrets) == len(self.player_ids):
             self.phase = Phase.ASKING
 
     def ask(self, player_id: str, text: str) -> None:
         self._check_your_move(player_id)
-        named = named_character(text)
+        named = named_character(text, self.cards)
         if named is not None:
             # Asking about one character by name is a guess. The server knows
             # the answer, so nobody has to answer it, and nobody can get it wrong.
@@ -111,12 +139,10 @@ class Game:
     def guess(self, player_id: str, character_id: str) -> bool:
         """Guess by picking a card: the same as asking "Is it <name>?"."""
         self._check_your_move(player_id)
-        character = CHARACTERS_BY_ID.get(character_id)
-        if character is None:
-            raise GameError("Unknown character")
+        character = self._find_card(character_id)
         return self._settle_guess(player_id, f"Is it {character.name}?", character)
 
-    def _settle_guess(self, player_id: str, text: str, character: Character) -> bool:
+    def _settle_guess(self, player_id: str, text: str, character: Card) -> bool:
         opponent = self.opponent(player_id)
         correct = self.secrets[opponent].id == character.id
         self.history.append(AnsweredQuestion(player_id, text, answer=correct, guess=True))
@@ -131,7 +157,7 @@ class Game:
     def rematch(self, rng: random.Random | None = None) -> Self:
         if self.phase is not Phase.OVER:
             raise GameError("Finish this game first")
-        return type(self).start(list(self.player_ids), rng)
+        return type(self).start(list(self.player_ids), rng, self.deck)
 
     def view_for(self, player_id: str) -> dict[str, Any]:
         """What one player may see. Their opponent's character stays hidden
@@ -139,6 +165,9 @@ class Game:
         over = self.phase is Phase.OVER
         mine = self.secrets.get(player_id)
         return {
+            "deck": self.deck.name.value,
+            # Not a secret: both players see the same cards.
+            "cards": [asdict(card) for card in self.cards],
             "phase": self.phase.value,
             # Nobody's turn yet while characters are being chosen.
             "your_turn": self.turn == player_id and self.phase is not Phase.CHOOSING,
@@ -157,6 +186,13 @@ class Game:
             "their_character": self.secrets[self.opponent(player_id)].id if over else None,
             "you_won": self.winner == player_id if over else None,
         }
+
+    def _find_card(self, character_id: str) -> Card:
+        """Only this game's cards count, not everyone in the deck's pool."""
+        card = next((c for c in self.cards if c.id == character_id), None)
+        if card is None:
+            raise GameError("Unknown character")
+        return card
 
     def _check_your_move(self, player_id: str) -> None:
         self._check_not_over()

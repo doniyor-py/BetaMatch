@@ -11,6 +11,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from app.decks import CLASSIC, Deck
 from app.game import Game
 
 MAX_PLAYERS = 2
@@ -46,6 +47,7 @@ class Room:
     _lock: threading.Lock = field(
         default_factory=threading.Lock, init=False, repr=False, compare=False
     )
+    deck: Deck = CLASSIC  # chosen by the host, used for every game in the room
     game: Game | None = None  # None until both players are online
     # Clock time when the room last had nobody connected, or None while a
     # player is connected. A new room counts as empty until its host connects.
@@ -83,14 +85,14 @@ class RoomManager:
         # lock makes "clean up, then add" one step.
         self._lock = threading.Lock()
 
-    def create_room(self, host_name: str) -> tuple[Room, Player]:
+    def create_room(self, host_name: str, deck: Deck = CLASSIC) -> tuple[Room, Player]:
         with self._lock:
             # Creating rooms is the only way memory use grows, so cleaning up
             # here keeps it in check without a background task.
             self._remove_abandoned()
             if len(self._rooms) >= MAX_ROOMS:
                 raise TooManyRooms(f"The server already holds {MAX_ROOMS} rooms")
-            room = Room(code=self._new_code(), empty_since=self._clock())
+            room = Room(code=self._new_code(), deck=deck, empty_since=self._clock())
             host = room.add_player(host_name)
             self._rooms[room.code] = room
             return room, host
