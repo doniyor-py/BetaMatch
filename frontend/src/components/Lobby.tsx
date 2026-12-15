@@ -163,7 +163,7 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
         <li>Create a room and send the link to a friend.</li>
         <li>Take turns asking yes/no questions about each other's secret character.</li>
         <li>Flip down the faces each answer rules out.</li>
-        <li>Think you know? Make a guess, but a wrong guess loses.</li>
+        <li>Think you know? Make a guess, but a wrong guess ends your turn.</li>
       </ol>
 
       <PhotoCredits />
