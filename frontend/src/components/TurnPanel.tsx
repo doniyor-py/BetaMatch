@@ -119,12 +119,15 @@ function TurnBody({ game, opponent, send, onStartGuess }: Props) {
     );
   }
 
+  // Any name works as an example, as long as it's on the board.
+  const example = game.cards.find((card) => card.id !== game.your_character);
+
   return (
     <>
       <h2>Your turn</h2>
       <LastMove game={game} opponent={opponent} />
       <p className="muted">
-        Ask a yes/no question in the conversation. To guess, ask “Is it Oskar?” or{" "}
+        Ask a yes/no question in the conversation. To guess, ask “Is it {example?.name}?” or{" "}
         <button type="button" className="link" onClick={onStartGuess}>
           Make a guess
         </button>

@@ -56,7 +56,7 @@ export interface AnsweredQuestion {
   you_asked: boolean;
   question: string;
   answer: boolean;
-  /** It named a character ("Is it Oskar?"), so the server answered it: a right guess wins. */
+  /** It only named someone ("Is it <name>?"), so the server answered it: a right guess wins. */
   guess: boolean;
 }
 

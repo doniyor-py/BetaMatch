@@ -96,6 +96,15 @@ describe("TurnPanel", () => {
     expect(screen.queryByRole("button", { name: "Yes" })).toBeNull();
   });
 
+  it.each([
+    ["hiro", "Lena"],
+    ["lena", "Hiro"],
+  ])("suggests a name from this game, but not your own (hiding %s)", (mine, suggested) => {
+    renderPanel(view({ your_character: mine }));
+
+    expect(screen.getByText(/To guess, ask/).textContent).toContain(`“Is it ${suggested}?”`);
+  });
+
   it("starts guess mode when asked to", () => {
     const { onStartGuess } = renderPanel(view());
 
