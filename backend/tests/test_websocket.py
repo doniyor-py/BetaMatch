@@ -8,9 +8,9 @@ from app.connections import ConnectionManager
 from app.main import MAX_CHAT_LENGTH
 
 
-def make_room(client):
+def make_room(client, **options):
     """Create a room with Ann (host) and Ben. Returns (code, ann_id, ben_id)."""
-    ann = client.post("/rooms", json={"name": "Ann"}).json()
+    ann = client.post("/rooms", json={"name": "Ann", **options}).json()
     ben = client.post(f"/rooms/{ann['code']}/join", json={"name": "Ben"}).json()
     return ann["code"], ann["player_id"], ben["player_id"]
 
@@ -303,3 +303,37 @@ def test_rematch_starts_a_new_game_for_both(client):
     assert [game["phase"] for game in fresh] == ["choosing", "choosing"]
     assert [game["your_character"] for game in fresh] == [None, None]
     assert [game["history"] for game in fresh] == [[], []]
+
+
+def test_a_classic_game_sends_the_same_cards_as_the_characters_endpoint(client):
+    with game_started(client) as (_, _, asker_game, _):
+        assert asker_game["deck"] == "classic"
+        assert asker_game["cards"] == client.get("/characters").json()
+
+
+def test_a_famous_room_plays_and_replays_with_the_famous_deck(client):
+    code, ann_id, ben_id = make_room(client, deck="famous")
+    with client.websocket_connect(f"/ws/{code}/{ann_id}") as ann:
+        ann.receive_json()
+        with client.websocket_connect(f"/ws/{code}/{ben_id}") as ben:
+
+            def receive_both():
+                return ann.receive_json(), ben.receive_json()
+
+            receive_both()  # presence: both online
+            opening, _ = receive_both()
+            anns_card, bens_card = opening["cards"][:2]
+            ann.send_json({"type": "choose", "character_id": anns_card["id"]})
+            receive_both()
+            ben.send_json({"type": "choose", "character_id": bens_card["id"]})
+            ann_game, _ = receive_both()
+            asker, secret = (ann, bens_card) if ann_game["your_turn"] else (ben, anns_card)
+            asker.send_json({"type": "ask", "text": f"Is it {secret['name']}?"})
+            ending, _ = receive_both()
+            ben.send_json({"type": "rematch"})
+            rematch, _ = receive_both()
+
+    assert (opening["deck"], len(opening["cards"])) == ("famous", 24)
+    assert ending["phase"] == "over"
+    assert (rematch["deck"], len(rematch["cards"])) == ("famous", 24)
+    assert {c["id"] for c in rematch["cards"]} != {c["id"] for c in opening["cards"]}

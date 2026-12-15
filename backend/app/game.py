@@ -8,7 +8,7 @@ import random
 import re
 import unicodedata
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 from typing import Any, Self
 
@@ -165,6 +165,9 @@ class Game:
         over = self.phase is Phase.OVER
         mine = self.secrets.get(player_id)
         return {
+            "deck": self.deck.name.value,
+            # Not a secret: both players see the same cards.
+            "cards": [asdict(card) for card in self.cards],
             "phase": self.phase.value,
             # Nobody's turn yet while characters are being chosen.
             "your_turn": self.turn == player_id and self.phase is not Phase.CHOOSING,

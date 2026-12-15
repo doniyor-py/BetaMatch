@@ -103,6 +103,11 @@ def test_no_choosing_once_questions_have_started():
         new_game().choose("ann", "zuri")
 
 
+def without_cards(view):
+    """Everything in a view except the cards, which name all 24 characters."""
+    return {key: value for key, value in view.items() if key != "cards"}
+
+
 def test_while_choosing_players_see_who_is_ready_but_not_what_they_chose():
     game = Game.start(["ann", "ben"], random.Random(1))
     game.choose("ann", "hiro")
@@ -111,7 +116,7 @@ def test_while_choosing_players_see_who_is_ready_but_not_what_they_chose():
 
     assert (ann_view["your_character"], ann_view["they_chose"]) == ("hiro", False)
     assert (ben_view["your_character"], ben_view["they_chose"]) == (None, True)
-    assert "hiro" not in str(ben_view)
+    assert "hiro" not in str(without_cards(ben_view))
     assert not ann_view["your_turn"] and not ben_view["your_turn"]
 
 
@@ -120,7 +125,7 @@ def test_each_player_sees_only_their_own_character():
 
     assert view["your_character"] == "hiro"
     assert view["their_character"] is None
-    assert "lena" not in str(view)
+    assert "lena" not in str(without_cards(view))
 
 
 def test_answering_passes_the_turn_and_records_the_question():
@@ -475,3 +480,15 @@ def test_a_shared_last_name_waits_for_an_answer():
     game.ask("ann", "Is it Smith?")
 
     assert (game.phase, game.question) == (Phase.ANSWERING, "Is it Smith?")
+
+
+def test_both_players_see_the_deck_and_the_same_cards():
+    game, _ = famous_game()
+
+    ann_view, ben_view = game.view_for("ann"), game.view_for("ben")
+
+    assert ann_view["deck"] == "famous"
+    assert [card["id"] for card in ann_view["cards"]] == [card.id for card in game.cards]
+    assert ann_view["cards"] == ben_view["cards"]
+    assert set(ann_view["cards"][0]) == {"id", "name", "category", "image", "credit"}
+    assert set(ann_view["cards"][0]["credit"]) == {"author", "license", "license_url", "source"}
