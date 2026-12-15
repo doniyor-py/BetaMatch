@@ -7,7 +7,7 @@ from pydantic import BaseModel, StringConstraints
 
 from app.characters import CHARACTERS, Character
 from app.connections import ConnectionManager
-from app.decks import DECKS, DeckName
+from app.decks import DECKS, FAMOUS, DeckName, PhotoCredit
 from app.game import Game, GameError
 from app.rooms import Player, Room, RoomFull, RoomManager, TooManyRooms
 
@@ -62,6 +62,17 @@ class RoomInfo(BaseModel):
     deck: DeckName
 
 
+class DeckInfo(BaseModel):
+    name: DeckName
+    label: str
+    size: int  # everyone in the deck; a game uses 24 of them
+
+
+class CreditedPhoto(BaseModel):
+    name: str
+    credit: PhotoCredit
+
+
 def find_room_or_404(code: str) -> Room:
     room = manager.get_room(code)
     if room is None:
@@ -77,6 +88,19 @@ def health() -> dict[str, str]:
 @app.get("/characters")
 def list_characters() -> list[Character]:
     return list(CHARACTERS)
+
+
+@app.get("/decks")
+def list_decks() -> list[DeckInfo]:
+    return [
+        DeckInfo(name=deck.name, label=deck.label, size=len(deck.cards)) for deck in DECKS.values()
+    ]
+
+
+@app.get("/decks/famous/credits")
+def list_famous_credits() -> list[CreditedPhoto]:
+    # CC BY photos may only be used if the author, licence and source are shown.
+    return [CreditedPhoto(name=card.name, credit=card.credit) for card in FAMOUS.cards]
 
 
 @app.post("/rooms", status_code=status.HTTP_201_CREATED)

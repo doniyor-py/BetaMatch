@@ -53,3 +53,23 @@ def test_famous_draws_24_different_people_from_the_pool():
 def test_the_same_seed_draws_the_same_people():
     assert FAMOUS.draw(random.Random(1)) == FAMOUS.draw(random.Random(1))
     assert FAMOUS.draw(random.Random(1)) != FAMOUS.draw(random.Random(2))
+
+
+def test_decks_endpoint_lists_both_decks(client):
+    response = client.get("/decks")
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {"name": "classic", "label": "Classic", "size": 24},
+        {"name": "famous", "label": "Famous people", "size": len(FAMOUS.cards)},
+    ]
+
+
+def test_credits_endpoint_lists_every_photo_in_the_pool(client):
+    response = client.get("/decks/famous/credits")
+
+    assert response.status_code == 200
+    entries = json.loads(FAMOUS_JSON.read_text(encoding="utf-8"))
+    assert response.json() == [
+        {"name": entry["name"], "credit": entry["credit"]} for entry in entries
+    ]
