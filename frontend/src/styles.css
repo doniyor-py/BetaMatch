@@ -185,8 +185,9 @@ button:focus-visible {
 
 .deck-option {
   display: flex;
-  gap: 0.5rem;
-  padding: 0.6rem 0.7rem;
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding: 0.6rem 0.5rem;
   border: 2px solid var(--line);
   border-radius: 10px;
   line-height: 1.25;
@@ -197,6 +198,10 @@ button:focus-visible {
   flex: none;
   margin: 0.15rem 0 0;
   accent-color: var(--accent);
+}
+
+.deck-option strong {
+  font-size: 0.95rem;
 }
 
 .deck-option small {
