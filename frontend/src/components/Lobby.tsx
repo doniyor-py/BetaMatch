@@ -8,8 +8,8 @@ import { PhotoCredits } from "./PhotoCredits";
 const MAX_NAME_LENGTH = 20;
 const CODE_LENGTH = 6;
 const DECKS: { id: DeckName; label: string; hint: string }[] = [
-  { id: "classic", label: "Classic", hint: "24 drawn faces" },
-  { id: "famous", label: "Famous people", hint: "24 random photos" },
+  { id: "classic", label: "Classic", hint: "Drawn faces" },
+  { id: "famous", label: "Famous people", hint: "Real photos" },
 ];
 
 interface Props {
