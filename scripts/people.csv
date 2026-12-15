@@ -1,115 +1,115 @@
-name,category,enwiki
-Lionel Messi,sport,Lionel Messi
-Cristiano Ronaldo,sport,Cristiano Ronaldo
-Kylian Mbappé,sport,Kylian Mbappé
-Erling Haaland,sport,Erling Haaland
-Mohamed Salah,sport,Mohamed Salah
-Neymar,sport,Neymar
-Kevin De Bruyne,sport,Kevin De Bruyne
-Luka Modrić,sport,Luka Modrić
-Zinedine Zidane,sport,Zinedine Zidane
-David Beckham,sport,David Beckham
-Pelé,sport,Pelé
-Alexia Putellas,sport,Alexia Putellas
-Serena Williams,sport,Serena Williams
-Roger Federer,sport,Roger Federer
-Rafael Nadal,sport,Rafael Nadal
-Novak Djokovic,sport,Novak Djokovic
-Naomi Osaka,sport,Naomi Osaka
-Emma Raducanu,sport,Emma Raducanu
-Usain Bolt,sport,Usain Bolt
-Simone Biles,sport,Simone Biles
-Katie Ledecky,sport,Katie Ledecky
-Michael Jordan,sport,Michael Jordan
-LeBron James,sport,LeBron James
-Lewis Hamilton,sport,Lewis Hamilton
-Muhammad Ali,sport,Muhammad Ali
-Khabib Nurmagomedov,sport,Khabib Nurmagomedov
-Islam Makhachev,sport,Islam Makhachev
-Gennady Golovkin,sport,Gennady Golovkin
-Magnus Carlsen,sport,Magnus Carlsen
-Eldor Shomurodov,sport,Eldor Shomurodov
-Abdukodir Khusanov,sport,Abdukodir Khusanov
-Bakhodir Jalolov,sport,Bakhodir Jalolov
-Shavkat Rakhmonov,sport,Shavkat Rakhmonov
-Taylor Swift,music,Taylor Swift
-Beyoncé,music,Beyoncé
-Adele,music,Adele
-Rihanna,music,Rihanna
-Billie Eilish,music,Billie Eilish
-Lady Gaga,music,Lady Gaga
-Dua Lipa,music,Dua Lipa
-Ariana Grande,music,Ariana Grande
-Shakira,music,Shakira
-Selena Gomez,music,Selena Gomez
-Ed Sheeran,music,Ed Sheeran
-Bruno Mars,music,Bruno Mars
-The Weeknd,music,The Weeknd
-Harry Styles,music,Harry Styles
-Eminem,music,Eminem
-Freddie Mercury,music,Freddie Mercury
-Elvis Presley,music,Elvis Presley
-Bob Marley,music,Bob Marley
-Dimash Qudaibergen,music,Dimash Qudaibergen
-Sevara Nazarkhan,music,Sevara Nazarkhan
-Yulduz Usmonova,music,Yulduz Usmonova
-Leonardo DiCaprio,film,Leonardo DiCaprio
-Tom Hanks,film,Tom Hanks
-Scarlett Johansson,film,Scarlett Johansson
-Dwayne Johnson,film,Dwayne Johnson
-Keanu Reeves,film,Keanu Reeves
-Emma Watson,film,Emma Watson
-Zendaya,film,Zendaya
-Morgan Freeman,film,Morgan Freeman
-Meryl Streep,film,Meryl Streep
-Jackie Chan,film,Jackie Chan
-Bruce Lee,film,Bruce Lee
-Shah Rukh Khan,film,Shah Rukh Khan
-Robert Downey Jr.,film,Robert Downey Jr.
-Margot Robbie,film,Margot Robbie
-Tom Holland,film,Tom Holland
-Timothée Chalamet,film,Timothée Chalamet
-Denzel Washington,film,Denzel Washington
-Jennifer Lawrence,film,Jennifer Lawrence
-Angelina Jolie,film,Angelina Jolie
-Rowan Atkinson,film,Rowan Atkinson
-Charlie Chaplin,film,Charlie Chaplin
-Marilyn Monroe,film,Marilyn Monroe
-Audrey Hepburn,film,Audrey Hepburn
-Albert Einstein,science,Albert Einstein
-Marie Curie,science,Marie Curie
-Isaac Newton,science,Isaac Newton
-Nikola Tesla,science,Nikola Tesla
-Stephen Hawking,science,Stephen Hawking
-Charles Darwin,science,Charles Darwin
-Ada Lovelace,science,Ada Lovelace
-Jane Goodall,science,Jane Goodall
-Avicenna,science,Avicenna
-Leonardo da Vinci,history,Leonardo da Vinci
-William Shakespeare,history,William Shakespeare
-Wolfgang Amadeus Mozart,history,Wolfgang Amadeus Mozart
-Vincent van Gogh,history,Vincent van Gogh
-Frida Kahlo,history,Frida Kahlo
-Neil Armstrong,history,Neil Armstrong
-Yuri Gagarin,history,Yuri Gagarin
-Valentina Tereshkova,history,Valentina Tereshkova
-Amelia Earhart,history,Amelia Earhart
-Martin Luther King Jr.,history,Martin Luther King Jr.
-Nelson Mandela,history,Nelson Mandela
-Mahatma Gandhi,history,Mahatma Gandhi
-Alisher Navoi,history,Ali-Shir Nava'i
-Ulugh Beg,history,Ulugh Beg
-Queen Elizabeth II,history,Elizabeth II
-Princess Diana,history,"Diana, Princess of Wales"
-Malala Yousafzai,history,Malala Yousafzai
-Bill Gates,tech,Bill Gates
-Steve Jobs,tech,Steve Jobs
-Mark Zuckerberg,tech,Mark Zuckerberg
-Jeff Bezos,tech,Jeff Bezos
-Jensen Huang,tech,Jensen Huang
-Sundar Pichai,tech,Sundar Pichai
-Lisa Su,tech,Lisa Su
-Oprah Winfrey,tv,Oprah Winfrey
-MrBeast,tv,MrBeast
-Gordon Ramsay,tv,Gordon Ramsay
-David Attenborough,tv,David Attenborough
+name,category,enwiki,card_name
+Lionel Messi,sport,Lionel Messi,
+Cristiano Ronaldo,sport,Cristiano Ronaldo,
+Kylian Mbappé,sport,Kylian Mbappé,
+Erling Haaland,sport,Erling Haaland,
+Mohamed Salah,sport,Mohamed Salah,
+Neymar,sport,Neymar,
+Kevin De Bruyne,sport,Kevin De Bruyne,
+Luka Modrić,sport,Luka Modrić,
+Zinedine Zidane,sport,Zinedine Zidane,
+David Beckham,sport,David Beckham,
+Pelé,sport,Pelé,
+Alexia Putellas,sport,Alexia Putellas,
+Serena Williams,sport,Serena Williams,
+Roger Federer,sport,Roger Federer,
+Rafael Nadal,sport,Rafael Nadal,
+Novak Djokovic,sport,Novak Djokovic,
+Naomi Osaka,sport,Naomi Osaka,
+Emma Raducanu,sport,Emma Raducanu,
+Usain Bolt,sport,Usain Bolt,
+Simone Biles,sport,Simone Biles,
+Katie Ledecky,sport,Katie Ledecky,
+Michael Jordan,sport,Michael Jordan,
+LeBron James,sport,LeBron James,
+Lewis Hamilton,sport,Lewis Hamilton,
+Muhammad Ali,sport,Muhammad Ali,
+Khabib Nurmagomedov,sport,Khabib Nurmagomedov,Khabib
+Islam Makhachev,sport,Islam Makhachev,
+Gennady Golovkin,sport,Gennady Golovkin,
+Magnus Carlsen,sport,Magnus Carlsen,
+Eldor Shomurodov,sport,Eldor Shomurodov,Eldor
+Abdukodir Khusanov,sport,Abdukodir Khusanov,
+Bakhodir Jalolov,sport,Bakhodir Jalolov,
+Shavkat Rakhmonov,sport,Shavkat Rakhmonov,
+Taylor Swift,music,Taylor Swift,
+Beyoncé,music,Beyoncé,
+Adele,music,Adele,
+Rihanna,music,Rihanna,
+Billie Eilish,music,Billie Eilish,
+Lady Gaga,music,Lady Gaga,
+Dua Lipa,music,Dua Lipa,
+Ariana Grande,music,Ariana Grande,
+Shakira,music,Shakira,
+Selena Gomez,music,Selena Gomez,
+Ed Sheeran,music,Ed Sheeran,
+Bruno Mars,music,Bruno Mars,
+The Weeknd,music,The Weeknd,
+Harry Styles,music,Harry Styles,
+Eminem,music,Eminem,
+Freddie Mercury,music,Freddie Mercury,
+Elvis Presley,music,Elvis Presley,
+Bob Marley,music,Bob Marley,
+Dimash Qudaibergen,music,Dimash Qudaibergen,Dimash
+Sevara Nazarkhan,music,Sevara Nazarkhan,
+Yulduz Usmonova,music,Yulduz Usmonova,
+Leonardo DiCaprio,film,Leonardo DiCaprio,
+Tom Hanks,film,Tom Hanks,
+Scarlett Johansson,film,Scarlett Johansson,
+Dwayne Johnson,film,Dwayne Johnson,
+Keanu Reeves,film,Keanu Reeves,
+Emma Watson,film,Emma Watson,
+Zendaya,film,Zendaya,
+Morgan Freeman,film,Morgan Freeman,
+Meryl Streep,film,Meryl Streep,
+Jackie Chan,film,Jackie Chan,
+Bruce Lee,film,Bruce Lee,
+Shah Rukh Khan,film,Shah Rukh Khan,
+Robert Downey Jr.,film,Robert Downey Jr.,
+Margot Robbie,film,Margot Robbie,
+Tom Holland,film,Tom Holland,
+Timothée Chalamet,film,Timothée Chalamet,
+Denzel Washington,film,Denzel Washington,
+Jennifer Lawrence,film,Jennifer Lawrence,
+Angelina Jolie,film,Angelina Jolie,
+Rowan Atkinson,film,Rowan Atkinson,
+Charlie Chaplin,film,Charlie Chaplin,
+Marilyn Monroe,film,Marilyn Monroe,
+Audrey Hepburn,film,Audrey Hepburn,
+Albert Einstein,science,Albert Einstein,
+Marie Curie,science,Marie Curie,
+Isaac Newton,science,Isaac Newton,
+Nikola Tesla,science,Nikola Tesla,
+Stephen Hawking,science,Stephen Hawking,
+Charles Darwin,science,Charles Darwin,
+Ada Lovelace,science,Ada Lovelace,
+Jane Goodall,science,Jane Goodall,
+Avicenna,science,Avicenna,
+Leonardo da Vinci,history,Leonardo da Vinci,
+William Shakespeare,history,William Shakespeare,
+Wolfgang Amadeus Mozart,history,Wolfgang Amadeus Mozart,
+Vincent van Gogh,history,Vincent van Gogh,
+Frida Kahlo,history,Frida Kahlo,
+Neil Armstrong,history,Neil Armstrong,
+Yuri Gagarin,history,Yuri Gagarin,
+Valentina Tereshkova,history,Valentina Tereshkova,
+Amelia Earhart,history,Amelia Earhart,
+Martin Luther King Jr.,history,Martin Luther King Jr.,
+Nelson Mandela,history,Nelson Mandela,
+Mahatma Gandhi,history,Mahatma Gandhi,
+Alisher Navoi,history,Ali-Shir Nava'i,
+Ulugh Beg,history,Ulugh Beg,
+Queen Elizabeth II,history,Elizabeth II,
+Princess Diana,history,"Diana, Princess of Wales",
+Malala Yousafzai,history,Malala Yousafzai,
+Bill Gates,tech,Bill Gates,
+Steve Jobs,tech,Steve Jobs,
+Mark Zuckerberg,tech,Mark Zuckerberg,
+Jeff Bezos,tech,Jeff Bezos,
+Jensen Huang,tech,Jensen Huang,
+Sundar Pichai,tech,Sundar Pichai,
+Lisa Su,tech,Lisa Su,
+Oprah Winfrey,tv,Oprah Winfrey,
+MrBeast,tv,MrBeast,
+Gordon Ramsay,tv,Gordon Ramsay,
+David Attenborough,tv,David Attenborough,Sir David

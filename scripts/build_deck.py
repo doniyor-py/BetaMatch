@@ -197,6 +197,8 @@ def read_people() -> list[dict]:
     seen: set[str] = set()
     for person in people:
         person["id"] = slugify(person["name"])
+        # Only names that are too long for a card need a shorter one.
+        person["card_name"] = person.get("card_name") or person["name"]
         if not person["id"] or person["id"] in seen:
             sys.exit(f"{person['name']!r} needs its own id, but got {person['id']!r}")
         seen.add(person["id"])
@@ -229,6 +231,7 @@ def build_entry(person: dict, old_source: str | None, refresh: bool) -> dict:
     return {
         "id": person["id"],
         "name": person["name"],
+        "card_name": person["card_name"],
         "category": person["category"],
         "image": f"/faces/{photo.name}",
         "credit": credit,

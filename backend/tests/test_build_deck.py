@@ -1,7 +1,8 @@
-"""Tests for the pure helpers in scripts/build_deck.py. No network calls."""
+"""Tests for scripts/build_deck.py. No network calls."""
 
 import pytest
 
+import build_deck
 from build_deck import is_free_license, slugify, strip_html
 
 
@@ -79,3 +80,26 @@ def test_other_licenses_are_rejected(name):
 )
 def test_strip_html(markup, text):
     assert strip_html(markup) == text
+
+
+def test_the_card_name_is_the_name_unless_the_file_gives_a_shorter_one(tmp_path, monkeypatch):
+    people_csv = tmp_path / "people.csv"
+    people_csv.write_text(
+        "name,category,enwiki,card_name\n"
+        "Jane Doe,film,Jane Doe,\n"
+        "Bartholomew Featherstonehaugh,film,Bartholomew Featherstonehaugh,Bart\n"
+    )
+    monkeypatch.setattr(build_deck, "PEOPLE_CSV", people_csv)
+    monkeypatch.setattr(build_deck, "FACES_DIR", tmp_path)
+    monkeypatch.setattr(build_deck, "find_image", lambda title: f"{title}.jpg")
+    monkeypatch.setattr(
+        build_deck, "find_photo", lambda file: ("https://example.com/a.jpg", {"source": "a"})
+    )
+    monkeypatch.setattr(build_deck, "fetch", lambda url: b"photo")
+
+    deck = [build_deck.build_entry(p, None, False) for p in build_deck.read_people()]
+
+    assert [(entry["name"], entry["card_name"]) for entry in deck] == [
+        ("Jane Doe", "Jane Doe"),
+        ("Bartholomew Featherstonehaugh", "Bart"),
+    ]
