@@ -7,6 +7,7 @@ from pydantic import BaseModel, StringConstraints
 
 from app.characters import CHARACTERS, Character
 from app.connections import ConnectionManager
+from app.decks import DECKS, DeckName
 from app.game import Game, GameError
 from app.rooms import Player, Room, RoomFull, RoomManager, TooManyRooms
 
@@ -45,6 +46,10 @@ class NameRequest(BaseModel):
     name: PlayerName
 
 
+class CreateRoomRequest(NameRequest):
+    deck: DeckName = DeckName.CLASSIC
+
+
 class PlayerTicket(BaseModel):
     code: str
     player_id: str
@@ -54,6 +59,7 @@ class RoomInfo(BaseModel):
     code: str
     players: list[str]
     is_full: bool
+    deck: DeckName
 
 
 def find_room_or_404(code: str) -> Room:
@@ -74,9 +80,9 @@ def list_characters() -> list[Character]:
 
 
 @app.post("/rooms", status_code=status.HTTP_201_CREATED)
-def create_room(body: NameRequest) -> PlayerTicket:
+def create_room(body: CreateRoomRequest) -> PlayerTicket:
     try:
-        room, host = manager.create_room(body.name)
+        room, host = manager.create_room(body.name, DECKS[body.deck])
     except TooManyRooms:
         # 503: the server can't take this request right now, but may later.
         raise HTTPException(
@@ -93,6 +99,7 @@ def get_room(code: str) -> RoomInfo:
         code=room.code,
         players=[p.name for p in room.players],
         is_full=room.is_full,
+        deck=room.deck.name,
     )
 
 
@@ -195,7 +202,7 @@ async def room_socket(websocket: WebSocket, code: str, player_id: str) -> None:
     try:
         await connections.broadcast(room.code, presence_message(room))
         if room.game is None and everyone_online(room):
-            room.game = Game.start([p.id for p in room.players])
+            room.game = Game.start([p.id for p in room.players], deck=room.deck)
             await send_game_state(room)
         elif room.game is not None:
             # A player coming back (e.g. after a reload) gets the game where it was.

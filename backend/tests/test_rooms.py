@@ -43,7 +43,36 @@ def test_get_room(client):
     response = client.get(f"/rooms/{room['code']}")
 
     assert response.status_code == 200
-    assert response.json() == {"code": room["code"], "players": ["Ann"], "is_full": False}
+    assert response.json() == {
+        "code": room["code"],
+        "players": ["Ann"],
+        "is_full": False,
+        "deck": "classic",
+    }
+
+
+def test_host_can_choose_the_famous_deck(client):
+    response = client.post("/rooms", json={"name": "Ann", "deck": "famous"})
+
+    assert response.status_code == 201
+    code = response.json()["code"]
+    assert client.get(f"/rooms/{code}").json()["deck"] == "famous"
+
+
+@pytest.mark.parametrize("deck", ["pokemon", "Famous", "", None, 1])
+def test_unknown_deck_is_rejected(client, deck):
+    response = client.post("/rooms", json={"name": "Ann", "deck": deck})
+
+    assert response.status_code == 422
+
+
+def test_joining_cannot_change_the_deck(client):
+    room = create_room(client, "Ann")
+
+    response = client.post(f"/rooms/{room['code']}/join", json={"name": "Ben", "deck": "famous"})
+
+    assert response.status_code == 200
+    assert client.get(f"/rooms/{room['code']}").json()["deck"] == "classic"
 
 
 def test_second_player_can_join(client):
@@ -59,6 +88,7 @@ def test_second_player_can_join(client):
         "code": room["code"],
         "players": ["Ann", "Ben"],
         "is_full": True,
+        "deck": "classic",
     }
 
 
