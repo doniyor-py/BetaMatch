@@ -409,8 +409,9 @@ button.link:hover:not(:disabled) {
 .face-name {
   --size: 0.85rem;
   /* 100cqi is the card's inner width, and 0.7em is room enough for an average
-     letter, so "Nurmagomedov" shrinks to fit instead of being split. */
-  font-size: min(var(--size), 100cqi / (var(--longest-word) * 0.7));
+     letter, so "Shakespeare" shrinks to fit instead of being split. Never below
+     11px: a name that needs less gets a shorter card_name in people.csv. */
+  font-size: clamp(11px, 100cqi / (var(--longest-word) * 0.7), var(--size));
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -860,5 +861,12 @@ button.no {
   .secret {
     padding-right: 0;
     border-right: none;
+  }
+}
+
+/* Small phones: "Shakespeare" needs a little more of the card's width. */
+@media (max-width: 380px) {
+  .face {
+    padding-inline: 0.1rem;
   }
 }
