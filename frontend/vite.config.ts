@@ -11,6 +11,7 @@ export default defineConfig({
     proxy: {
       "/rooms": backend,
       "/characters": backend,
+      "/decks": backend,
       "/ws": { target: backend, ws: true },
     },
   },
