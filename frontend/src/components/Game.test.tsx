@@ -11,8 +11,15 @@ const characters: Character[] = [
 
 const credit = { author: "Ann", license: "CC0", license_url: null, source: "https://example.com" };
 const people: FamousPerson[] = [
-  { id: "jane-doe", name: "Jane Doe", category: "film", image: "/faces/jane-doe.jpg", credit },
-  { id: "cher", name: "Cher", category: "music", image: "/faces/cher.jpg", credit },
+  {
+    id: "jane-featherstonehaugh",
+    name: "Jane Featherstonehaugh",
+    card_name: "Jane F.",
+    category: "film",
+    image: "/faces/jane.jpg",
+    credit,
+  },
+  { id: "cher", name: "Cher", card_name: "Cher", category: "music", image: "/faces/cher.jpg", credit },
 ];
 
 function view(changes: Partial<GameView> = {}): GameView {
@@ -77,17 +84,30 @@ describe("Game", () => {
   });
 
   it("shows the photos of a famous game on the board, as your character and in the reveal", () => {
-    const famous: Partial<GameView> = { deck: "famous", cards: people, your_character: "jane-doe" };
+    const famous: Partial<GameView> = { deck: "famous", cards: people, your_character: "jane-featherstonehaugh" };
     renderGame(view({ ...famous, phase: "over", their_character: "cher", you_won: true }));
 
     const photos = [...document.querySelectorAll("img")].map((img) => img.getAttribute("src"));
     expect(photos).toEqual([
-      "/faces/jane-doe.jpg", // you're hiding
+      "/faces/jane.jpg", // you're hiding
       "/faces/cher.jpg", // they were hiding
-      "/faces/jane-doe.jpg", // the board
+      "/faces/jane.jpg", // the board
       "/faces/cher.jpg",
     ]);
     expect(screen.getByRole("button", { name: "Cher" }).className).toBe("face revealed");
+  });
+
+  it("shows the short card name on the board only, and the full name everywhere else", () => {
+    const jane = "jane-featherstonehaugh";
+    const famous: Partial<GameView> = { deck: "famous", cards: people, your_character: jane };
+    renderGame(view({ ...famous, phase: "over", their_character: jane, you_won: true }));
+
+    // The button is found by its aria-label, so that has the full name.
+    const card = screen.getByRole("button", { name: "Jane Featherstonehaugh" });
+    expect(card.textContent).toBe("Jane F.");
+    // "You're hiding" and the reveal.
+    expect(screen.getAllByText("Jane Featherstonehaugh")).toHaveLength(2);
+    expect(screen.getAllByText("Jane F.")).toHaveLength(1);
   });
 
   it("guesses the picked card in guess mode", () => {

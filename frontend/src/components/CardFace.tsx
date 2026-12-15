@@ -11,6 +11,11 @@ export function describeCard(card: Card): string {
   return "image" in card ? card.name : describeLook(card);
 }
 
+/** The name under a face on the board, where a long one wouldn't fit. */
+export function cardLabel(card: Card): string {
+  return "image" in card ? card.card_name : card.name;
+}
+
 /** "Lionel Messi" -> "LM", "Neymar" -> "N", "Robert Downey Jr." -> "RD". */
 function initials(name: string): string {
   return name

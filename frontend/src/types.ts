@@ -25,6 +25,8 @@ export interface PhotoCredit {
 export interface FamousPerson {
   id: string;
   name: string;
+  /** What the board shows: shorter than the name when that wouldn't fit. */
+  card_name: string;
   category: string;
   image: string;
   credit: PhotoCredit;
