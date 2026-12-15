@@ -2,6 +2,7 @@
   {
     "id": "lionel-messi",
     "name": "Lionel Messi",
+    "card_name": "Lionel Messi",
     "category": "sport",
     "image": "/faces/lionel-messi.jpg",
     "credit": {
@@ -14,6 +15,7 @@
   {
     "id": "cristiano-ronaldo",
     "name": "Cristiano Ronaldo",
+    "card_name": "Cristiano Ronaldo",
     "category": "sport",
     "image": "/faces/cristiano-ronaldo.jpg",
     "credit": {
@@ -26,6 +28,7 @@
   {
     "id": "kylian-mbappe",
     "name": "Kylian Mbappé",
+    "card_name": "Kylian Mbappé",
     "category": "sport",
     "image": "/faces/kylian-mbappe.jpg",
     "credit": {
@@ -38,6 +41,7 @@
   {
     "id": "erling-haaland",
     "name": "Erling Haaland",
+    "card_name": "Erling Haaland",
     "category": "sport",
     "image": "/faces/erling-haaland.jpg",
     "credit": {
@@ -50,6 +54,7 @@
   {
     "id": "mohamed-salah",
     "name": "Mohamed Salah",
+    "card_name": "Mohamed Salah",
     "category": "sport",
     "image": "/faces/mohamed-salah.jpg",
     "credit": {
@@ -62,6 +67,7 @@
   {
     "id": "neymar",
     "name": "Neymar",
+    "card_name": "Neymar",
     "category": "sport",
     "image": "/faces/neymar.jpg",
     "credit": {
@@ -74,6 +80,7 @@
   {
     "id": "kevin-de-bruyne",
     "name": "Kevin De Bruyne",
+    "card_name": "Kevin De Bruyne",
     "category": "sport",
     "image": "/faces/kevin-de-bruyne.jpg",
     "credit": {
@@ -86,6 +93,7 @@
   {
     "id": "luka-modric",
     "name": "Luka Modrić",
+    "card_name": "Luka Modrić",
     "category": "sport",
     "image": "/faces/luka-modric.jpg",
     "credit": {
@@ -98,6 +106,7 @@
   {
     "id": "zinedine-zidane",
     "name": "Zinedine Zidane",
+    "card_name": "Zinedine Zidane",
     "category": "sport",
     "image": "/faces/zinedine-zidane.jpg",
     "credit": {
@@ -110,6 +119,7 @@
   {
     "id": "david-beckham",
     "name": "David Beckham",
+    "card_name": "David Beckham",
     "category": "sport",
     "image": "/faces/david-beckham.jpg",
     "credit": {
@@ -122,6 +132,7 @@
   {
     "id": "pele",
     "name": "Pelé",
+    "card_name": "Pelé",
     "category": "sport",
     "image": "/faces/pele.jpg",
     "credit": {
@@ -134,6 +145,7 @@
   {
     "id": "alexia-putellas",
     "name": "Alexia Putellas",
+    "card_name": "Alexia Putellas",
     "category": "sport",
     "image": "/faces/alexia-putellas.jpg",
     "credit": {
@@ -146,6 +158,7 @@
   {
     "id": "serena-williams",
     "name": "Serena Williams",
+    "card_name": "Serena Williams",
     "category": "sport",
     "image": "/faces/serena-williams.jpg",
     "credit": {
@@ -158,6 +171,7 @@
   {
     "id": "roger-federer",
     "name": "Roger Federer",
+    "card_name": "Roger Federer",
     "category": "sport",
     "image": "/faces/roger-federer.jpg",
     "credit": {
@@ -170,6 +184,7 @@
   {
     "id": "rafael-nadal",
     "name": "Rafael Nadal",
+    "card_name": "Rafael Nadal",
     "category": "sport",
     "image": "/faces/rafael-nadal.jpg",
     "credit": {
@@ -182,6 +197,7 @@
   {
     "id": "novak-djokovic",
     "name": "Novak Djokovic",
+    "card_name": "Novak Djokovic",
     "category": "sport",
     "image": "/faces/novak-djokovic.jpg",
     "credit": {
@@ -194,6 +210,7 @@
   {
     "id": "naomi-osaka",
     "name": "Naomi Osaka",
+    "card_name": "Naomi Osaka",
     "category": "sport",
     "image": "/faces/naomi-osaka.jpg",
     "credit": {
@@ -206,6 +223,7 @@
   {
     "id": "emma-raducanu",
     "name": "Emma Raducanu",
+    "card_name": "Emma Raducanu",
     "category": "sport",
     "image": "/faces/emma-raducanu.jpg",
     "credit": {
@@ -218,6 +236,7 @@
   {
     "id": "usain-bolt",
     "name": "Usain Bolt",
+    "card_name": "Usain Bolt",
     "category": "sport",
     "image": "/faces/usain-bolt.jpg",
     "credit": {
@@ -230,6 +249,7 @@
   {
     "id": "simone-biles",
     "name": "Simone Biles",
+    "card_name": "Simone Biles",
     "category": "sport",
     "image": "/faces/simone-biles.jpg",
     "credit": {
@@ -242,6 +262,7 @@
   {
     "id": "katie-ledecky",
     "name": "Katie Ledecky",
+    "card_name": "Katie Ledecky",
     "category": "sport",
     "image": "/faces/katie-ledecky.jpg",
     "credit": {
@@ -254,6 +275,7 @@
   {
     "id": "michael-jordan",
     "name": "Michael Jordan",
+    "card_name": "Michael Jordan",
     "category": "sport",
     "image": "/faces/michael-jordan.jpg",
     "credit": {
@@ -266,6 +288,7 @@
   {
     "id": "lebron-james",
     "name": "LeBron James",
+    "card_name": "LeBron James",
     "category": "sport",
     "image": "/faces/lebron-james.jpg",
     "credit": {
@@ -278,6 +301,7 @@
   {
     "id": "lewis-hamilton",
     "name": "Lewis Hamilton",
+    "card_name": "Lewis Hamilton",
     "category": "sport",
     "image": "/faces/lewis-hamilton.jpg",
     "credit": {
@@ -290,6 +314,7 @@
   {
     "id": "muhammad-ali",
     "name": "Muhammad Ali",
+    "card_name": "Muhammad Ali",
     "category": "sport",
     "image": "/faces/muhammad-ali.jpg",
     "credit": {
@@ -302,6 +327,7 @@
   {
     "id": "khabib-nurmagomedov",
     "name": "Khabib Nurmagomedov",
+    "card_name": "Khabib",
     "category": "sport",
     "image": "/faces/khabib-nurmagomedov.jpg",
     "credit": {
@@ -314,6 +340,7 @@
   {
     "id": "islam-makhachev",
     "name": "Islam Makhachev",
+    "card_name": "Islam Makhachev",
     "category": "sport",
     "image": "/faces/islam-makhachev.png",
     "credit": {
@@ -326,6 +353,7 @@
   {
     "id": "gennady-golovkin",
     "name": "Gennady Golovkin",
+    "card_name": "Gennady Golovkin",
     "category": "sport",
     "image": "/faces/gennady-golovkin.png",
     "credit": {
@@ -338,6 +366,7 @@
   {
     "id": "magnus-carlsen",
     "name": "Magnus Carlsen",
+    "card_name": "Magnus Carlsen",
     "category": "sport",
     "image": "/faces/magnus-carlsen.jpg",
     "credit": {
@@ -350,6 +379,7 @@
   {
     "id": "eldor-shomurodov",
     "name": "Eldor Shomurodov",
+    "card_name": "Eldor",
     "category": "sport",
     "image": "/faces/eldor-shomurodov.jpg",
     "credit": {
@@ -362,6 +392,7 @@
   {
     "id": "abdukodir-khusanov",
     "name": "Abdukodir Khusanov",
+    "card_name": "Abdukodir Khusanov",
     "category": "sport",
     "image": "/faces/abdukodir-khusanov.jpg",
     "credit": {
@@ -374,6 +405,7 @@
   {
     "id": "bakhodir-jalolov",
     "name": "Bakhodir Jalolov",
+    "card_name": "Bakhodir Jalolov",
     "category": "sport",
     "image": "/faces/bakhodir-jalolov.jpg",
     "credit": {
@@ -386,6 +418,7 @@
   {
     "id": "shavkat-rakhmonov",
     "name": "Shavkat Rakhmonov",
+    "card_name": "Shavkat Rakhmonov",
     "category": "sport",
     "image": "/faces/shavkat-rakhmonov.jpg",
     "credit": {
@@ -398,6 +431,7 @@
   {
     "id": "taylor-swift",
     "name": "Taylor Swift",
+    "card_name": "Taylor Swift",
     "category": "music",
     "image": "/faces/taylor-swift.png",
     "credit": {
@@ -410,6 +444,7 @@
   {
     "id": "beyonce",
     "name": "Beyoncé",
+    "card_name": "Beyoncé",
     "category": "music",
     "image": "/faces/beyonce.jpg",
     "credit": {
@@ -422,6 +457,7 @@
   {
     "id": "adele",
     "name": "Adele",
+    "card_name": "Adele",
     "category": "music",
     "image": "/faces/adele.jpg",
     "credit": {
@@ -434,6 +470,7 @@
   {
     "id": "rihanna",
     "name": "Rihanna",
+    "card_name": "Rihanna",
     "category": "music",
     "image": "/faces/rihanna.jpg",
     "credit": {
@@ -446,6 +483,7 @@
   {
     "id": "billie-eilish",
     "name": "Billie Eilish",
+    "card_name": "Billie Eilish",
     "category": "music",
     "image": "/faces/billie-eilish.jpg",
     "credit": {
@@ -458,6 +496,7 @@
   {
     "id": "lady-gaga",
     "name": "Lady Gaga",
+    "card_name": "Lady Gaga",
     "category": "music",
     "image": "/faces/lady-gaga.jpg",
     "credit": {
@@ -470,6 +509,7 @@
   {
     "id": "dua-lipa",
     "name": "Dua Lipa",
+    "card_name": "Dua Lipa",
     "category": "music",
     "image": "/faces/dua-lipa.jpg",
     "credit": {
@@ -482,6 +522,7 @@
   {
     "id": "ariana-grande",
     "name": "Ariana Grande",
+    "card_name": "Ariana Grande",
     "category": "music",
     "image": "/faces/ariana-grande.jpg",
     "credit": {
@@ -494,6 +535,7 @@
   {
     "id": "shakira",
     "name": "Shakira",
+    "card_name": "Shakira",
     "category": "music",
     "image": "/faces/shakira.jpg",
     "credit": {
@@ -506,6 +548,7 @@
   {
     "id": "selena-gomez",
     "name": "Selena Gomez",
+    "card_name": "Selena Gomez",
     "category": "music",
     "image": "/faces/selena-gomez.jpg",
     "credit": {
@@ -518,6 +561,7 @@
   {
     "id": "ed-sheeran",
     "name": "Ed Sheeran",
+    "card_name": "Ed Sheeran",
     "category": "music",
     "image": "/faces/ed-sheeran.jpg",
     "credit": {
@@ -530,6 +574,7 @@
   {
     "id": "bruno-mars",
     "name": "Bruno Mars",
+    "card_name": "Bruno Mars",
     "category": "music",
     "image": "/faces/bruno-mars.jpg",
     "credit": {
@@ -542,6 +587,7 @@
   {
     "id": "the-weeknd",
     "name": "The Weeknd",
+    "card_name": "The Weeknd",
     "category": "music",
     "image": "/faces/the-weeknd.jpg",
     "credit": {
@@ -554,6 +600,7 @@
   {
     "id": "harry-styles",
     "name": "Harry Styles",
+    "card_name": "Harry Styles",
     "category": "music",
     "image": "/faces/harry-styles.jpg",
     "credit": {
@@ -566,6 +613,7 @@
   {
     "id": "eminem",
     "name": "Eminem",
+    "card_name": "Eminem",
     "category": "music",
     "image": "/faces/eminem.jpg",
     "credit": {
@@ -578,6 +626,7 @@
   {
     "id": "freddie-mercury",
     "name": "Freddie Mercury",
+    "card_name": "Freddie Mercury",
     "category": "music",
     "image": "/faces/freddie-mercury.jpg",
     "credit": {
@@ -590,6 +639,7 @@
   {
     "id": "elvis-presley",
     "name": "Elvis Presley",
+    "card_name": "Elvis Presley",
     "category": "music",
     "image": "/faces/elvis-presley.jpg",
     "credit": {
@@ -602,6 +652,7 @@
   {
     "id": "bob-marley",
     "name": "Bob Marley",
+    "card_name": "Bob Marley",
     "category": "music",
     "image": "/faces/bob-marley.jpg",
     "credit": {
@@ -614,6 +665,7 @@
   {
     "id": "dimash-qudaibergen",
     "name": "Dimash Qudaibergen",
+    "card_name": "Dimash",
     "category": "music",
     "image": "/faces/dimash-qudaibergen.jpg",
     "credit": {
@@ -626,6 +678,7 @@
   {
     "id": "sevara-nazarkhan",
     "name": "Sevara Nazarkhan",
+    "card_name": "Sevara Nazarkhan",
     "category": "music",
     "image": "/faces/sevara-nazarkhan.jpg",
     "credit": {
@@ -638,6 +691,7 @@
   {
     "id": "yulduz-usmonova",
     "name": "Yulduz Usmonova",
+    "card_name": "Yulduz Usmonova",
     "category": "music",
     "image": "/faces/yulduz-usmonova.jpg",
     "credit": {
@@ -650,6 +704,7 @@
   {
     "id": "leonardo-dicaprio",
     "name": "Leonardo DiCaprio",
+    "card_name": "Leonardo DiCaprio",
     "category": "film",
     "image": "/faces/leonardo-dicaprio.jpg",
     "credit": {
@@ -662,6 +717,7 @@
   {
     "id": "tom-hanks",
     "name": "Tom Hanks",
+    "card_name": "Tom Hanks",
     "category": "film",
     "image": "/faces/tom-hanks.jpg",
     "credit": {
@@ -674,6 +730,7 @@
   {
     "id": "scarlett-johansson",
     "name": "Scarlett Johansson",
+    "card_name": "Scarlett Johansson",
     "category": "film",
     "image": "/faces/scarlett-johansson.jpg",
     "credit": {
@@ -686,6 +743,7 @@
   {
     "id": "dwayne-johnson",
     "name": "Dwayne Johnson",
+    "card_name": "Dwayne Johnson",
     "category": "film",
     "image": "/faces/dwayne-johnson.jpg",
     "credit": {
@@ -698,6 +756,7 @@
   {
     "id": "keanu-reeves",
     "name": "Keanu Reeves",
+    "card_name": "Keanu Reeves",
     "category": "film",
     "image": "/faces/keanu-reeves.jpg",
     "credit": {
@@ -710,6 +769,7 @@
   {
     "id": "emma-watson",
     "name": "Emma Watson",
+    "card_name": "Emma Watson",
     "category": "film",
     "image": "/faces/emma-watson.jpg",
     "credit": {
@@ -722,6 +782,7 @@
   {
     "id": "zendaya",
     "name": "Zendaya",
+    "card_name": "Zendaya",
     "category": "film",
     "image": "/faces/zendaya.jpg",
     "credit": {
@@ -734,6 +795,7 @@
   {
     "id": "morgan-freeman",
     "name": "Morgan Freeman",
+    "card_name": "Morgan Freeman",
     "category": "film",
     "image": "/faces/morgan-freeman.jpg",
     "credit": {
@@ -746,6 +808,7 @@
   {
     "id": "meryl-streep",
     "name": "Meryl Streep",
+    "card_name": "Meryl Streep",
     "category": "film",
     "image": "/faces/meryl-streep.jpg",
     "credit": {
@@ -758,6 +821,7 @@
   {
     "id": "jackie-chan",
     "name": "Jackie Chan",
+    "card_name": "Jackie Chan",
     "category": "film",
     "image": "/faces/jackie-chan.jpg",
     "credit": {
@@ -770,6 +834,7 @@
   {
     "id": "bruce-lee",
     "name": "Bruce Lee",
+    "card_name": "Bruce Lee",
     "category": "film",
     "image": "/faces/bruce-lee.jpg",
     "credit": {
@@ -782,6 +847,7 @@
   {
     "id": "shah-rukh-khan",
     "name": "Shah Rukh Khan",
+    "card_name": "Shah Rukh Khan",
     "category": "film",
     "image": "/faces/shah-rukh-khan.jpg",
     "credit": {
@@ -794,6 +860,7 @@
   {
     "id": "robert-downey-jr",
     "name": "Robert Downey Jr.",
+    "card_name": "Robert Downey Jr.",
     "category": "film",
     "image": "/faces/robert-downey-jr.jpg",
     "credit": {
@@ -806,6 +873,7 @@
   {
     "id": "margot-robbie",
     "name": "Margot Robbie",
+    "card_name": "Margot Robbie",
     "category": "film",
     "image": "/faces/margot-robbie.jpg",
     "credit": {
@@ -818,6 +886,7 @@
   {
     "id": "tom-holland",
     "name": "Tom Holland",
+    "card_name": "Tom Holland",
     "category": "film",
     "image": "/faces/tom-holland.jpg",
     "credit": {
@@ -830,6 +899,7 @@
   {
     "id": "timothee-chalamet",
     "name": "Timothée Chalamet",
+    "card_name": "Timothée Chalamet",
     "category": "film",
     "image": "/faces/timothee-chalamet.jpg",
     "credit": {
@@ -842,6 +912,7 @@
   {
     "id": "denzel-washington",
     "name": "Denzel Washington",
+    "card_name": "Denzel Washington",
     "category": "film",
     "image": "/faces/denzel-washington.jpg",
     "credit": {
@@ -854,6 +925,7 @@
   {
     "id": "jennifer-lawrence",
     "name": "Jennifer Lawrence",
+    "card_name": "Jennifer Lawrence",
     "category": "film",
     "image": "/faces/jennifer-lawrence.jpg",
     "credit": {
@@ -866,6 +938,7 @@
   {
     "id": "angelina-jolie",
     "name": "Angelina Jolie",
+    "card_name": "Angelina Jolie",
     "category": "film",
     "image": "/faces/angelina-jolie.jpg",
     "credit": {
@@ -878,6 +951,7 @@
   {
     "id": "rowan-atkinson",
     "name": "Rowan Atkinson",
+    "card_name": "Rowan Atkinson",
     "category": "film",
     "image": "/faces/rowan-atkinson.jpg",
     "credit": {
@@ -890,6 +964,7 @@
   {
     "id": "charlie-chaplin",
     "name": "Charlie Chaplin",
+    "card_name": "Charlie Chaplin",
     "category": "film",
     "image": "/faces/charlie-chaplin.jpg",
     "credit": {
@@ -902,6 +977,7 @@
   {
     "id": "marilyn-monroe",
     "name": "Marilyn Monroe",
+    "card_name": "Marilyn Monroe",
     "category": "film",
     "image": "/faces/marilyn-monroe.jpg",
     "credit": {
@@ -914,6 +990,7 @@
   {
     "id": "audrey-hepburn",
     "name": "Audrey Hepburn",
+    "card_name": "Audrey Hepburn",
     "category": "film",
     "image": "/faces/audrey-hepburn.jpg",
     "credit": {
@@ -926,6 +1003,7 @@
   {
     "id": "albert-einstein",
     "name": "Albert Einstein",
+    "card_name": "Albert Einstein",
     "category": "science",
     "image": "/faces/albert-einstein.jpg",
     "credit": {
@@ -938,6 +1016,7 @@
   {
     "id": "marie-curie",
     "name": "Marie Curie",
+    "card_name": "Marie Curie",
     "category": "science",
     "image": "/faces/marie-curie.jpg",
     "credit": {
@@ -950,6 +1029,7 @@
   {
     "id": "isaac-newton",
     "name": "Isaac Newton",
+    "card_name": "Isaac Newton",
     "category": "science",
     "image": "/faces/isaac-newton.jpg",
     "credit": {
@@ -962,6 +1042,7 @@
   {
     "id": "nikola-tesla",
     "name": "Nikola Tesla",
+    "card_name": "Nikola Tesla",
     "category": "science",
     "image": "/faces/nikola-tesla.jpeg",
     "credit": {
@@ -974,6 +1055,7 @@
   {
     "id": "stephen-hawking",
     "name": "Stephen Hawking",
+    "card_name": "Stephen Hawking",
     "category": "science",
     "image": "/faces/stephen-hawking.jpg",
     "credit": {
@@ -986,6 +1068,7 @@
   {
     "id": "charles-darwin",
     "name": "Charles Darwin",
+    "card_name": "Charles Darwin",
     "category": "science",
     "image": "/faces/charles-darwin.jpg",
     "credit": {
@@ -998,6 +1081,7 @@
   {
     "id": "ada-lovelace",
     "name": "Ada Lovelace",
+    "card_name": "Ada Lovelace",
     "category": "science",
     "image": "/faces/ada-lovelace.png",
     "credit": {
@@ -1010,6 +1094,7 @@
   {
     "id": "jane-goodall",
     "name": "Jane Goodall",
+    "card_name": "Jane Goodall",
     "category": "science",
     "image": "/faces/jane-goodall.jpg",
     "credit": {
@@ -1022,6 +1107,7 @@
   {
     "id": "avicenna",
     "name": "Avicenna",
+    "card_name": "Avicenna",
     "category": "science",
     "image": "/faces/avicenna.jpg",
     "credit": {
@@ -1034,6 +1120,7 @@
   {
     "id": "leonardo-da-vinci",
     "name": "Leonardo da Vinci",
+    "card_name": "Leonardo da Vinci",
     "category": "history",
     "image": "/faces/leonardo-da-vinci.png",
     "credit": {
@@ -1046,6 +1133,7 @@
   {
     "id": "william-shakespeare",
     "name": "William Shakespeare",
+    "card_name": "William Shakespeare",
     "category": "history",
     "image": "/faces/william-shakespeare.jpg",
     "credit": {
@@ -1058,6 +1146,7 @@
   {
     "id": "wolfgang-amadeus-mozart",
     "name": "Wolfgang Amadeus Mozart",
+    "card_name": "Wolfgang Amadeus Mozart",
     "category": "history",
     "image": "/faces/wolfgang-amadeus-mozart.jpg",
     "credit": {
@@ -1070,6 +1159,7 @@
   {
     "id": "vincent-van-gogh",
     "name": "Vincent van Gogh",
+    "card_name": "Vincent van Gogh",
     "category": "history",
     "image": "/faces/vincent-van-gogh.jpg",
     "credit": {
@@ -1082,6 +1172,7 @@
   {
     "id": "frida-kahlo",
     "name": "Frida Kahlo",
+    "card_name": "Frida Kahlo",
     "category": "history",
     "image": "/faces/frida-kahlo.jpg",
     "credit": {
@@ -1094,6 +1185,7 @@
   {
     "id": "neil-armstrong",
     "name": "Neil Armstrong",
+    "card_name": "Neil Armstrong",
     "category": "history",
     "image": "/faces/neil-armstrong.jpg",
     "credit": {
@@ -1106,6 +1198,7 @@
   {
     "id": "yuri-gagarin",
     "name": "Yuri Gagarin",
+    "card_name": "Yuri Gagarin",
     "category": "history",
     "image": "/faces/yuri-gagarin.png",
     "credit": {
@@ -1118,6 +1211,7 @@
   {
     "id": "valentina-tereshkova",
     "name": "Valentina Tereshkova",
+    "card_name": "Valentina Tereshkova",
     "category": "history",
     "image": "/faces/valentina-tereshkova.jpg",
     "credit": {
@@ -1130,6 +1224,7 @@
   {
     "id": "amelia-earhart",
     "name": "Amelia Earhart",
+    "card_name": "Amelia Earhart",
     "category": "history",
     "image": "/faces/amelia-earhart.jpg",
     "credit": {
@@ -1142,6 +1237,7 @@
   {
     "id": "martin-luther-king-jr",
     "name": "Martin Luther King Jr.",
+    "card_name": "Martin Luther King Jr.",
     "category": "history",
     "image": "/faces/martin-luther-king-jr.jpg",
     "credit": {
@@ -1154,6 +1250,7 @@
   {
     "id": "nelson-mandela",
     "name": "Nelson Mandela",
+    "card_name": "Nelson Mandela",
     "category": "history",
     "image": "/faces/nelson-mandela.jpg",
     "credit": {
@@ -1166,6 +1263,7 @@
   {
     "id": "mahatma-gandhi",
     "name": "Mahatma Gandhi",
+    "card_name": "Mahatma Gandhi",
     "category": "history",
     "image": "/faces/mahatma-gandhi.jpg",
     "credit": {
@@ -1178,6 +1276,7 @@
   {
     "id": "alisher-navoi",
     "name": "Alisher Navoi",
+    "card_name": "Alisher Navoi",
     "category": "history",
     "image": "/faces/alisher-navoi.jpg",
     "credit": {
@@ -1190,6 +1289,7 @@
   {
     "id": "ulugh-beg",
     "name": "Ulugh Beg",
+    "card_name": "Ulugh Beg",
     "category": "history",
     "image": "/faces/ulugh-beg.jpg",
     "credit": {
@@ -1202,6 +1302,7 @@
   {
     "id": "queen-elizabeth-ii",
     "name": "Queen Elizabeth II",
+    "card_name": "Queen Elizabeth II",
     "category": "history",
     "image": "/faces/queen-elizabeth-ii.jpg",
     "credit": {
@@ -1214,6 +1315,7 @@
   {
     "id": "princess-diana",
     "name": "Princess Diana",
+    "card_name": "Princess Diana",
     "category": "history",
     "image": "/faces/princess-diana.jpg",
     "credit": {
@@ -1226,6 +1328,7 @@
   {
     "id": "malala-yousafzai",
     "name": "Malala Yousafzai",
+    "card_name": "Malala Yousafzai",
     "category": "history",
     "image": "/faces/malala-yousafzai.jpg",
     "credit": {
@@ -1238,6 +1341,7 @@
   {
     "id": "bill-gates",
     "name": "Bill Gates",
+    "card_name": "Bill Gates",
     "category": "tech",
     "image": "/faces/bill-gates.jpg",
     "credit": {
@@ -1250,6 +1354,7 @@
   {
     "id": "steve-jobs",
     "name": "Steve Jobs",
+    "card_name": "Steve Jobs",
     "category": "tech",
     "image": "/faces/steve-jobs.jpg",
     "credit": {
@@ -1262,6 +1367,7 @@
   {
     "id": "mark-zuckerberg",
     "name": "Mark Zuckerberg",
+    "card_name": "Mark Zuckerberg",
     "category": "tech",
     "image": "/faces/mark-zuckerberg.jpg",
     "credit": {
@@ -1274,6 +1380,7 @@
   {
     "id": "jeff-bezos",
     "name": "Jeff Bezos",
+    "card_name": "Jeff Bezos",
     "category": "tech",
     "image": "/faces/jeff-bezos.jpg",
     "credit": {
@@ -1286,6 +1393,7 @@
   {
     "id": "jensen-huang",
     "name": "Jensen Huang",
+    "card_name": "Jensen Huang",
     "category": "tech",
     "image": "/faces/jensen-huang.jpg",
     "credit": {
@@ -1298,6 +1406,7 @@
   {
     "id": "sundar-pichai",
     "name": "Sundar Pichai",
+    "card_name": "Sundar Pichai",
     "category": "tech",
     "image": "/faces/sundar-pichai.jpg",
     "credit": {
@@ -1310,6 +1419,7 @@
   {
     "id": "lisa-su",
     "name": "Lisa Su",
+    "card_name": "Lisa Su",
     "category": "tech",
     "image": "/faces/lisa-su.jpg",
     "credit": {
@@ -1322,6 +1432,7 @@
   {
     "id": "oprah-winfrey",
     "name": "Oprah Winfrey",
+    "card_name": "Oprah Winfrey",
     "category": "tv",
     "image": "/faces/oprah-winfrey.jpg",
     "credit": {
@@ -1334,6 +1445,7 @@
   {
     "id": "mrbeast",
     "name": "MrBeast",
+    "card_name": "MrBeast",
     "category": "tv",
     "image": "/faces/mrbeast.png",
     "credit": {
@@ -1346,6 +1458,7 @@
   {
     "id": "gordon-ramsay",
     "name": "Gordon Ramsay",
+    "card_name": "Gordon Ramsay",
     "category": "tv",
     "image": "/faces/gordon-ramsay.jpg",
     "credit": {
@@ -1358,6 +1471,7 @@
   {
     "id": "david-attenborough",
     "name": "David Attenborough",
+    "card_name": "Sir David",
     "category": "tv",
     "image": "/faces/david-attenborough.jpg",
     "credit": {

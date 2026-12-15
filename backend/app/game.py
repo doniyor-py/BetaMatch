@@ -13,7 +13,7 @@ from enum import StrEnum
 from typing import Any, Self
 
 from app.characters import CHARACTERS
-from app.decks import CLASSIC, Card, Deck
+from app.decks import CLASSIC, Card, Deck, FamousPerson
 
 
 class GameError(Exception):
@@ -44,17 +44,26 @@ def _name_words(name: str) -> list[str]:
     return words
 
 
+def _goes_by(card: Card, asked: list[str]) -> bool:
+    """Whether these words are the card's name, its last name or the name on the card."""
+    if _name_words(card.name)[-len(asked) :] == asked:
+        return True
+    # All of it: "David" isn't enough for "Sir David", there may be other Davids.
+    return isinstance(card, FamousPerson) and _name_words(card.card_name) == asked
+
+
 def named_character(question: str, cards: Sequence[Card] = CHARACTERS) -> Card | None:
     """The card a question asks about by name, if that's all it asks.
 
-    A full name counts, and so does just its end: "Messi", "De Bruyne". Anything
-    longer ("Does your character have Oskar's hair?") stays a normal question
-    for the other player to answer, and so does a name that fits several cards.
+    A full name counts, and so does just its end ("Messi", "De Bruyne") or the
+    shorter name on the card ("Khabib"). Anything longer ("Does your character
+    have Oskar's hair?") stays a normal question for the other player to answer,
+    and so does a name that fits several cards.
     """
     asked = _name_words(_QUESTION_START.sub("", _plain(question).rstrip("?! ")))
     if not asked:
         return None
-    matches = [card for card in cards if _name_words(card.name)[-len(asked) :] == asked]
+    matches = [card for card in cards if _goes_by(card, asked)]
     return matches[0] if len(matches) == 1 else None
 
 

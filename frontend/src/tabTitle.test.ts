@@ -5,6 +5,8 @@ import type { GameView } from "./types";
 
 function view(changes: Partial<GameView> = {}): GameView {
   return {
+    deck: "classic",
+    cards: [],
     phase: "asking",
     your_turn: false,
     your_character: "hiro",

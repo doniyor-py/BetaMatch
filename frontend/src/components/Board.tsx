@@ -1,8 +1,10 @@
-import type { Character } from "../types";
-import { Avatar, describeLook } from "./Avatar";
+import type { CSSProperties } from "react";
+
+import type { Card } from "../types";
+import { CardFace, cardLabel, describeCard } from "./CardFace";
 
 interface Props {
-  characters: Character[];
+  cards: Card[];
   flipped: ReadonlySet<string>;
   /** While choosing or guessing, a click picks a card instead of flipping it. */
   picking: boolean;
@@ -12,30 +14,39 @@ interface Props {
   onCardClick: (characterId: string) => void;
 }
 
-export function Board({ characters, flipped, picking, picked, revealed, onCardClick }: Props) {
+/** Tell the stylesheet how long the longest word is, so it can shrink a label that wouldn't fit. */
+function fitTo(label: string): CSSProperties {
+  const longest = Math.max(...label.split(" ").map((word) => word.length));
+  return { "--longest-word": longest } as CSSProperties;
+}
+
+export function Board({ cards, flipped, picking, picked, revealed, onCardClick }: Props) {
   return (
     <ul className={picking ? "board picking" : "board"} aria-label="Characters">
-      {characters.map((character) => {
-        const down = flipped.has(character.id);
+      {cards.map((card) => {
+        const label = cardLabel(card);
+        const down = flipped.has(card.id);
         const classes = [
           "face",
           down && "down",
-          picked === character.id && "picked",
-          revealed === character.id && "revealed",
+          picked === card.id && "picked",
+          revealed === card.id && "revealed",
         ]
           .filter(Boolean)
           .join(" ");
         return (
-          <li key={character.id}>
+          <li key={card.id}>
             <button
               type="button"
               className={classes}
-              aria-label={describeLook(character)}
-              aria-pressed={picking ? picked === character.id : down}
-              onClick={() => onCardClick(character.id)}
+              aria-label={describeCard(card)}
+              aria-pressed={picking ? picked === card.id : down}
+              onClick={() => onCardClick(card.id)}
             >
-              <Avatar character={character} decorative />
-              <span className="face-name">{character.name}</span>
+              <CardFace card={card} decorative />
+              <span className="face-name" style={fitTo(label)}>
+                {label}
+              </span>
             </button>
           </li>
         );

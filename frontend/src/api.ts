@@ -1,4 +1,4 @@
-import type { Character, Ticket } from "./types";
+import type { CreditedPhoto, DeckName, Ticket } from "./types";
 
 /** A failed request, with a message that's safe to show the player. */
 export class ApiError extends Error {}
@@ -31,25 +31,25 @@ interface PlayerTicket {
   player_id: string;
 }
 
-function postName(path: string, name: string): Promise<PlayerTicket> {
+function post(path: string, body: object): Promise<PlayerTicket> {
   return request<PlayerTicket>(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name }),
+    body: JSON.stringify(body),
   });
 }
 
-export async function createRoom(name: string): Promise<Ticket> {
-  const { code, player_id } = await postName("/rooms", name);
+export async function createRoom(name: string, deck: DeckName): Promise<Ticket> {
+  const { code, player_id } = await post("/rooms", { name, deck });
   return { code, playerId: player_id, seat: 0 };
 }
 
 export async function joinRoom(code: string, name: string): Promise<Ticket> {
   const path = `/rooms/${encodeURIComponent(code.trim().toUpperCase())}/join`;
-  const { code: roomCode, player_id } = await postName(path, name);
+  const { code: roomCode, player_id } = await post(path, { name });
   return { code: roomCode, playerId: player_id, seat: 1 };
 }
 
-export function getCharacters(): Promise<Character[]> {
-  return request<Character[]>("/characters");
+export function getPhotoCredits(): Promise<CreditedPhoto[]> {
+  return request<CreditedPhoto[]>("/decks/famous/credits");
 }

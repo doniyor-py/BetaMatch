@@ -361,10 +361,17 @@ def test_guessing_the_right_famous_person_wins():
     assert game.winner == asker
 
 
-def person(name):
+def person(name, card_name=None):
     """A made-up card, so these tests don't depend on who is in the pool."""
     credit = PhotoCredit(author="Ann", license="CC0", license_url=None, source="")
-    return FamousPerson(id=name, name=name, category="film", image="", credit=credit)
+    return FamousPerson(
+        id=name,
+        name=name,
+        card_name=card_name or name,
+        category="film",
+        image="",
+        credit=credit,
+    )
 
 
 PEOPLE = [
@@ -446,9 +453,46 @@ def test_names_are_matched_against_the_cards_in_this_game():
     assert named_character("Is it Smith?", smiths[:1]) is smiths[0]
 
 
-def test_every_famous_person_can_be_guessed_by_full_name():
+KHABIB = person("Khabib Nurmagomedov", "Khabib")
+SIR_DAVID = person("David Attenborough", "Sir David")
+BEYONCE = person("Beyoncé Knowles-Carter", "Beyoncé")
+SHORT_NAMES = [KHABIB, SIR_DAVID, BEYONCE, person("David Beckham")]
+
+
+@pytest.mark.parametrize(
+    ("question", "card"),
+    [
+        ("Is it Khabib?", KHABIB),
+        ("khabib", KHABIB),
+        ("Is it KHÁBIB?", KHABIB),
+        ("Is it Beyonce?", BEYONCE),
+        ("Is it Sir David?", SIR_DAVID),
+        # The name that isn't on the card keeps working.
+        ("Is it Nurmagomedov?", KHABIB),
+        ("Is it Khabib Nurmagomedov?", KHABIB),
+        ("Is it Attenborough?", SIR_DAVID),
+    ],
+)
+def test_the_name_on_the_card_is_a_guess_too(question, card):
+    assert named_character(question, SHORT_NAMES) is card
+
+
+def test_part_of_a_card_name_is_not_a_guess():
+    # It could just as well mean David Beckham.
+    assert named_character("Is it David?", SHORT_NAMES) is None
+
+
+def test_a_card_name_that_fits_several_cards_is_a_normal_question():
+    cards = [KHABIB, person("Ali Khabib")]
+
+    assert named_character("Is it Khabib?", cards) is None
+    assert named_character("Is it Khabib Nurmagomedov?", cards) is KHABIB
+
+
+def test_every_famous_person_can_be_guessed_by_full_name_and_card_name():
     for card in FAMOUS.cards:
         assert named_character(f"Is it {card.name}?", FAMOUS.cards) is card
+        assert named_character(f"Is it {card.card_name}?", FAMOUS.cards) is card
 
 
 def test_naming_the_right_famous_person_wins_without_an_answer():
@@ -490,5 +534,6 @@ def test_both_players_see_the_deck_and_the_same_cards():
     assert ann_view["deck"] == "famous"
     assert [card["id"] for card in ann_view["cards"]] == [card.id for card in game.cards]
     assert ann_view["cards"] == ben_view["cards"]
-    assert set(ann_view["cards"][0]) == {"id", "name", "category", "image", "credit"}
+    fields = {"id", "name", "card_name", "category", "image", "credit"}
+    assert set(ann_view["cards"][0]) == fields
     assert set(ann_view["cards"][0]["credit"]) == {"author", "license", "license_url", "source"}

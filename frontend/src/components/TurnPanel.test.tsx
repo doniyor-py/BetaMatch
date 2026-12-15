@@ -6,11 +6,12 @@ import { TurnPanel } from "./TurnPanel";
 
 const hiro: Character = { id: "hiro", name: "Hiro", hair: "black", glasses: true, hat: true, beard: false };
 const lena: Character = { id: "lena", name: "Lena", hair: "blond", glasses: true, hat: false, beard: false };
-const characters = new Map([hiro, lena].map((character) => [character.id, character]));
 
 /** The view of a player hiding Hiro, with whatever this test changes. */
 function view(changes: Partial<GameView> = {}): GameView {
   return {
+    deck: "classic",
+    cards: [hiro, lena],
     phase: "asking",
     your_turn: true,
     your_character: "hiro",
@@ -30,7 +31,6 @@ function renderPanel(game: GameView) {
     <TurnPanel
       game={game}
       opponent="Ben"
-      characters={characters}
       send={send}
       onStartGuess={onStartGuess}
     />,
@@ -94,6 +94,15 @@ describe("TurnPanel", () => {
 
     expect(screen.getByRole("heading").textContent).toBe("Waiting for Ben to answer…");
     expect(screen.queryByRole("button", { name: "Yes" })).toBeNull();
+  });
+
+  it.each([
+    ["hiro", "Lena"],
+    ["lena", "Hiro"],
+  ])("suggests a name from this game, but not your own (hiding %s)", (mine, suggested) => {
+    renderPanel(view({ your_character: mine }));
+
+    expect(screen.getByText(/To guess, ask/).textContent).toContain(`“Is it ${suggested}?”`);
   });
 
   it("starts guess mode when asked to", () => {

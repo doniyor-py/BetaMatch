@@ -34,6 +34,7 @@ class PhotoCredit:
 class FamousPerson:
     id: str
     name: str
+    card_name: str  # shorter than the name when that wouldn't fit on a card
     category: str
     image: str
     credit: PhotoCredit

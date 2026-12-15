@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
-import type { Character, ClientMessage, GameView } from "../types";
+import type { ClientMessage, GameView } from "../types";
 import { useFlippedCards } from "../useFlippedCards";
 import { Board } from "./Board";
 import { TurnPanel } from "./TurnPanel";
@@ -8,15 +8,14 @@ import { TurnPanel } from "./TurnPanel";
 interface Props {
   code: string;
   game: GameView;
-  characters: Character[];
   opponent: string;
   error: string | null;
   send: (message: ClientMessage) => void;
 }
 
-export function Game({ code, game, characters, opponent, error, send }: Props) {
+export function Game({ code, game, opponent, error, send }: Props) {
+  const { cards } = game;
   const { flipped, toggle } = useFlippedCards(code, game.phase);
-  const byId = useMemo(() => new Map(characters.map((c) => [c.id, c])), [characters]);
   const [guessing, setGuessing] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
 
@@ -49,8 +48,8 @@ export function Game({ code, game, characters, opponent, error, send }: Props) {
     }
   }
 
-  const pickedName = picked ? byId.get(picked)?.name : null;
-  const stillUp = characters.filter((character) => !flipped.has(character.id));
+  const pickedName = cards.find((card) => card.id === picked)?.name;
+  const stillUp = cards.filter((card) => !flipped.has(card.id));
   const lastOne = stillUp.length === 1 ? stillUp[0] : null;
 
   return (
@@ -58,7 +57,6 @@ export function Game({ code, game, characters, opponent, error, send }: Props) {
       <TurnPanel
         game={game}
         opponent={opponent}
-        characters={byId}
         send={send}
         onStartGuess={() => setGuessing(true)}
       />
@@ -117,7 +115,7 @@ export function Game({ code, game, characters, opponent, error, send }: Props) {
             </>
           ) : (
             <span>
-              <strong>{stillUp.length}</strong> of {characters.length} faces still up. Click a face
+              <strong>{stillUp.length}</strong> of {cards.length} faces still up. Click a face
               to flip it down once your answers rule it out.
             </span>
           )}
@@ -125,7 +123,7 @@ export function Game({ code, game, characters, opponent, error, send }: Props) {
       )}
 
       <Board
-        characters={characters}
+        cards={cards}
         flipped={flipped}
         picking={picking}
         picked={picked}
