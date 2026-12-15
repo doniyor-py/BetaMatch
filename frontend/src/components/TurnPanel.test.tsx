@@ -6,7 +6,6 @@ import { TurnPanel } from "./TurnPanel";
 
 const hiro: Character = { id: "hiro", name: "Hiro", hair: "black", glasses: true, hat: true, beard: false };
 const lena: Character = { id: "lena", name: "Lena", hair: "blond", glasses: true, hat: false, beard: false };
-const characters = new Map([hiro, lena].map((character) => [character.id, character]));
 
 /** The view of a player hiding Hiro, with whatever this test changes. */
 function view(changes: Partial<GameView> = {}): GameView {
@@ -32,7 +31,6 @@ function renderPanel(game: GameView) {
     <TurnPanel
       game={game}
       opponent="Ben"
-      characters={characters}
       send={send}
       onStartGuess={onStartGuess}
     />,

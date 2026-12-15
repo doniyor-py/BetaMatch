@@ -1,33 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
-import { getCharacters } from "../api";
 import { tabTitle } from "../tabTitle";
-import type { Character, Ticket } from "../types";
+import type { Ticket } from "../types";
 import { useRoomSocket } from "../useRoomSocket";
 import { Conversation } from "./Conversation";
 import { Game } from "./Game";
 import { Waiting } from "./Waiting";
 
 const ERROR_VISIBLE_MS = 4000;
-
-/** The deck never changes during a game, so it's fetched once per room screen. */
-function useCharacters() {
-  const [characters, setCharacters] = useState<Character[] | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false; // ignore a reply that arrives after unmounting
-    getCharacters().then(
-      (deck) => !cancelled && setCharacters(deck),
-      () => !cancelled && setFailed(true),
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  return { characters, failed };
-}
 
 interface Props {
   ticket: Ticket;
@@ -36,7 +16,6 @@ interface Props {
 
 export function Room({ ticket, onLeave }: Props) {
   const room = useRoomSocket(ticket);
-  const { characters, failed } = useCharacters();
   const me = room.players[ticket.seat];
   const opponent = room.players[ticket.seat === 0 ? 1 : 0];
 
@@ -104,25 +83,18 @@ export function Room({ ticket, onLeave }: Props) {
         </p>
       )}
 
-      {failed && (
-        <p className="error" role="alert">
-          Couldn't load the characters. Reload the page to try again.
-        </p>
-      )}
-
       <div className="layout">
         <div className="play">
-          {room.game && characters ? (
+          {room.game ? (
             <Game
               code={ticket.code}
               game={room.game}
-              characters={characters}
               opponent={opponent?.name ?? "Your friend"}
               error={room.error}
               send={room.send}
             />
           ) : (
-            !room.game && <Waiting code={ticket.code} opponent={opponent} />
+            <Waiting code={ticket.code} opponent={opponent} />
           )}
         </div>
         <aside className="side">

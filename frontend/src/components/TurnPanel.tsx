@@ -1,10 +1,9 @@
-import type { Character, ClientMessage, GameView } from "../types";
-import { Avatar } from "./Avatar";
+import type { ClientMessage, GameView } from "../types";
+import { CardFace } from "./CardFace";
 
 interface Props {
   game: GameView;
   opponent: string;
-  characters: ReadonlyMap<string, Character>;
   send: (message: ClientMessage) => void;
   /** Switch the board to guess mode, where a click picks a card. */
   onStartGuess: () => void;
@@ -13,14 +12,14 @@ interface Props {
 /** What this player can do right now. Every move goes to the server, which decides what happens. */
 export function TurnPanel(props: Props) {
   const { game } = props;
-  const mine = game.your_character && props.characters.get(game.your_character);
+  const mine = game.cards.find((card) => card.id === game.your_character);
   const ending = game.phase === "over" ? (game.you_won ? " won" : " lost") : "";
 
   return (
     <section className={`card turn${ending}`} aria-live="polite">
       {mine && (
         <div className="secret">
-          <Avatar character={mine} />
+          <CardFace card={mine} />
           <div>
             <span className="label">You're hiding</span>
             <strong>{mine.name}</strong>
@@ -34,7 +33,7 @@ export function TurnPanel(props: Props) {
   );
 }
 
-function TurnBody({ game, opponent, characters, send, onStartGuess }: Props) {
+function TurnBody({ game, opponent, send, onStartGuess }: Props) {
   if (game.phase === "choosing") {
     if (!game.your_character) {
       return (
@@ -56,13 +55,13 @@ function TurnBody({ game, opponent, characters, send, onStartGuess }: Props) {
   }
 
   if (game.phase === "over") {
-    const theirs = game.their_character && characters.get(game.their_character);
+    const theirs = game.cards.find((card) => card.id === game.their_character);
     return (
       <>
         <h2 className="result">{game.you_won ? "You won!" : `${opponent} won!`}</h2>
         {theirs && (
           <div className="reveal">
-            <Avatar character={theirs} decorative />
+            <CardFace card={theirs} decorative />
             <p>
               {game.you_won
                 ? `You guessed it: ${opponent} was hiding `

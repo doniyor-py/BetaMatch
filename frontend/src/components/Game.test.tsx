@@ -1,12 +1,18 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { Character, GameView } from "../types";
+import type { Character, FamousPerson, GameView } from "../types";
 import { Game } from "./Game";
 
 const characters: Character[] = [
   { id: "hiro", name: "Hiro", hair: "black", glasses: true, hat: true, beard: false },
   { id: "lena", name: "Lena", hair: "blond", glasses: true, hat: false, beard: false },
+];
+
+const credit = { author: "Ann", license: "CC0", license_url: null, source: "https://example.com" };
+const people: FamousPerson[] = [
+  { id: "jane-doe", name: "Jane Doe", category: "film", image: "/faces/jane-doe.jpg", credit },
+  { id: "cher", name: "Cher", category: "music", image: "/faces/cher.jpg", credit },
 ];
 
 function view(changes: Partial<GameView> = {}): GameView {
@@ -27,9 +33,7 @@ function view(changes: Partial<GameView> = {}): GameView {
 
 function renderGame(game: GameView) {
   const send = vi.fn();
-  render(
-    <Game code="ABC234" game={game} characters={characters} opponent="Ben" error={null} send={send} />,
-  );
+  render(<Game code="ABC234" game={game} opponent="Ben" error={null} send={send} />);
   return send;
 }
 
@@ -70,6 +74,20 @@ describe("Game", () => {
     fireEvent.click(screen.getByRole("button", { name: "Guess Lena" }));
 
     expect(send).toHaveBeenCalledWith({ type: "guess", character_id: "lena" });
+  });
+
+  it("shows the photos of a famous game on the board, as your character and in the reveal", () => {
+    const famous: Partial<GameView> = { deck: "famous", cards: people, your_character: "jane-doe" };
+    renderGame(view({ ...famous, phase: "over", their_character: "cher", you_won: true }));
+
+    const photos = [...document.querySelectorAll("img")].map((img) => img.getAttribute("src"));
+    expect(photos).toEqual([
+      "/faces/jane-doe.jpg", // you're hiding
+      "/faces/cher.jpg", // they were hiding
+      "/faces/jane-doe.jpg", // the board
+      "/faces/cher.jpg",
+    ]);
+    expect(screen.getByRole("button", { name: "Cher" }).className).toBe("face revealed");
   });
 
   it("guesses the picked card in guess mode", () => {
