@@ -2,6 +2,7 @@ import { useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { ApiError, createRoom, joinRoom } from "../api";
 import type { DeckName, Ticket } from "../types";
+import { PhotoCredits } from "./PhotoCredits";
 
 // Same limits as the backend (MAX_NAME_LENGTH in main.py, CODE_LENGTH in rooms.py).
 const MAX_NAME_LENGTH = 20;
@@ -164,6 +165,8 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
         <li>Flip down the faces each answer rules out.</li>
         <li>Think you know? Make a guess, but a wrong guess loses.</li>
       </ol>
+
+      <PhotoCredits />
     </main>
   );
 }

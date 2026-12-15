@@ -30,6 +30,12 @@ export interface FamousPerson {
   credit: PhotoCredit;
 }
 
+/** One line of the photo credits. */
+export interface CreditedPhoto {
+  name: string;
+  credit: PhotoCredit;
+}
+
 /** Any card. Only famous ones have an image, so `"image" in card` tells them apart. */
 export type Card = Character | FamousPerson;
 

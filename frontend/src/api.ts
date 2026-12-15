@@ -1,4 +1,4 @@
-import type { DeckName, Ticket } from "./types";
+import type { CreditedPhoto, DeckName, Ticket } from "./types";
 
 /** A failed request, with a message that's safe to show the player. */
 export class ApiError extends Error {}
@@ -48,4 +48,8 @@ export async function joinRoom(code: string, name: string): Promise<Ticket> {
   const path = `/rooms/${encodeURIComponent(code.trim().toUpperCase())}/join`;
   const { code: roomCode, player_id } = await post(path, { name });
   return { code: roomCode, playerId: player_id, seat: 1 };
+}
+
+export function getPhotoCredits(): Promise<CreditedPhoto[]> {
+  return request<CreditedPhoto[]>("/decks/famous/credits");
 }

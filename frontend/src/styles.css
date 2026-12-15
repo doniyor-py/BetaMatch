@@ -759,6 +759,69 @@ button.no {
   min-width: 0;
 }
 
+/* Photo credits */
+
+.credits-link {
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+.credits {
+  width: min(560px, calc(100vw - 1.5rem));
+  max-height: min(720px, calc(100dvh - 1.5rem));
+  padding: 1.25rem;
+  border: none;
+  border-radius: var(--radius);
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  /* Not the small, centered text of the link it sits next to. */
+  font-size: 1rem;
+  text-align: left;
+}
+
+/* Only while open: a closed <dialog> is hidden by "display: none". */
+.credits[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.credits::backdrop {
+  background: rgb(31 42 46 / 0.5);
+}
+
+.credits header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.credits h2 {
+  font-size: 1.15rem;
+}
+
+/* The list scrolls and the title with its Close button stays put. */
+.credits ul {
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.credits li {
+  display: grid;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.credits a {
+  color: var(--accent);
+}
+
 /* Phones: four faces per row and a tighter frame, so the board needs less scrolling. */
 @media (max-width: 560px) {
   .room {

@@ -5,6 +5,7 @@ import type { Ticket } from "../types";
 import { useRoomSocket } from "../useRoomSocket";
 import { Conversation } from "./Conversation";
 import { Game } from "./Game";
+import { PhotoCredits } from "./PhotoCredits";
 import { Waiting } from "./Waiting";
 
 const ERROR_VISIBLE_MS = 4000;
@@ -108,6 +109,8 @@ export function Room({ ticket, onLeave }: Props) {
           />
         </aside>
       </div>
+
+      <PhotoCredits />
     </div>
   );
 }
