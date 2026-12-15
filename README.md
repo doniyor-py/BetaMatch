@@ -63,8 +63,9 @@ cd frontend && npm run dev
 
 ### Rebuilding the famous people deck
 
-`scripts/people.csv` lists the people in the pool: a name, a category and the
-title of their English Wikipedia article. After changing it, run:
+`scripts/people.csv` lists the people in the pool: a name, a category, the title
+of their English Wikipedia article and, only if the name is too long for a card,
+a shorter `card_name` to show on the board. After changing it, run:
 
 ```bash
 python3 scripts/build_deck.py
