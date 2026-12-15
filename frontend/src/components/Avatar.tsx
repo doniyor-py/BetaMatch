@@ -18,7 +18,7 @@ const SHIRT_COLORS = ["#3b82f6", "#ef4444", "#10b981", "#f59e0b", "#8b5cf6", "#e
 const HAT_COLORS = ["#1d4ed8", "#15803d", "#7e22ce", "#0e7490", "#be185d", "#4338ca"];
 
 /** A stable number from the id: the same character always gets the same look. */
-function seedFrom(id: string): number {
+export function seedFrom(id: string): number {
   let hash = 0;
   for (const char of id) {
     hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
@@ -26,7 +26,7 @@ function seedFrom(id: string): number {
   return hash;
 }
 
-function pick<T>(options: readonly T[], seed: number): T {
+export function pick<T>(options: readonly T[], seed: number): T {
   return options[seed % options.length];
 }
 

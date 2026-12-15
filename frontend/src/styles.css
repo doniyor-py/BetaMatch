@@ -291,6 +291,22 @@ button.link:hover:not(:disabled) {
   gap: 0.5rem;
 }
 
+/* Card faces. Each place that shows one sets its size through ".avatar". */
+
+.photo {
+  object-fit: cover;
+  object-position: center top; /* heads are near the top of a portrait */
+}
+
+/* Stands in for a photo that couldn't be loaded. */
+.initials {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
 /* Board */
 
 .board {
