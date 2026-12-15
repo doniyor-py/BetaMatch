@@ -3,7 +3,7 @@ import random
 import pytest
 
 from app.characters import CHARACTERS, CHARACTERS_BY_ID
-from app.decks import CLASSIC, DECK_SIZE, FAMOUS
+from app.decks import CLASSIC, DECK_SIZE, FAMOUS, FamousPerson, PhotoCredit
 from app.game import Game, GameError, Phase, named_character
 
 
@@ -354,3 +354,124 @@ def test_guessing_the_right_famous_person_wins():
 
     assert game.guess(asker, game.secrets[game.opponent(asker)].id) is True
     assert game.winner == asker
+
+
+def person(name):
+    """A made-up card, so these tests don't depend on who is in the pool."""
+    credit = PhotoCredit(author="Ann", license="CC0", license_url=None, source="")
+    return FamousPerson(id=name, name=name, category="film", image="", credit=credit)
+
+
+PEOPLE = [
+    person(name)
+    for name in (
+        "Lionel Messi",
+        "Kylian Mbappé",
+        "Kevin De Bruyne",
+        "Robert Downey Jr.",
+        "Queen Elizabeth II",
+        "The Weeknd",
+        "Neymar",
+        "Beyoncé",
+        "Will Smith",
+        "Sam Smith",
+    )
+]
+
+
+@pytest.mark.parametrize(
+    ("question", "name"),
+    [
+        # The full name, or the last name on its own.
+        ("Is it Lionel Messi?", "Lionel Messi"),
+        ("Is it Messi?", "Lionel Messi"),
+        ("messi", "Lionel Messi"),
+        ("Is your character called LIONEL  MESSI ?!", "Lionel Messi"),
+        ("Is it Kevin De Bruyne?", "Kevin De Bruyne"),
+        ("Is it De Bruyne?", "Kevin De Bruyne"),
+        ("Is it The Weeknd?", "The Weeknd"),
+        ("Is it Weeknd?", "The Weeknd"),
+        # Accents don't matter, whichever side has them.
+        ("Is it Mbappe?", "Kylian Mbappé"),
+        ("Is it Mbappé?", "Kylian Mbappé"),
+        ("Is it Mbappe\u0301?", "Kylian Mbappé"),  # "é" typed as "e" + an accent
+        ("Is it Méssi?", "Lionel Messi"),
+        # Neither do dots and suffixes.
+        ("Is it Downey?", "Robert Downey Jr."),
+        ("Is it Downey Jr.?", "Robert Downey Jr."),
+        ("Is it Robert Downey?", "Robert Downey Jr."),
+        ("Is it Robert Downey Jr?", "Robert Downey Jr."),
+        ("Is it Queen Elizabeth?", "Queen Elizabeth II"),
+        ("Is it Elizabeth II?", "Queen Elizabeth II"),
+        # Single-word names.
+        ("Is it Neymar?", "Neymar"),
+        ("Beyonce?", "Beyoncé"),
+        # The full name still works when the last name is shared.
+        ("Is it Will Smith?", "Will Smith"),
+    ],
+)
+def test_full_and_last_names_are_guesses(question, name):
+    assert named_character(question, PEOPLE).name == name
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "Is it Smith?",  # Will or Sam?
+        "Is it Lionel?",  # a first name alone
+        "Is it Jr?",
+        "Is it Messi or Neymar?",
+        "Is it Lionel Messi's friend?",
+        "Does your character play with Messi?",
+        "Is it a queen?",
+        "Is it Serena Williams?",  # not in this game
+        "Is it?",
+        "?",
+    ],
+)
+def test_anything_else_stays_a_normal_question(question):
+    assert named_character(question, PEOPLE) is None
+
+
+def test_names_are_matched_against_the_cards_in_this_game():
+    smiths = [card for card in PEOPLE if card.name.endswith("Smith")]
+
+    # Shared in a game with both Smiths, but a guess when only one is in it.
+    assert named_character("Is it Smith?", smiths) is None
+    assert named_character("Is it Smith?", smiths[:1]) is smiths[0]
+
+
+def test_every_famous_person_can_be_guessed_by_full_name():
+    for card in FAMOUS.cards:
+        assert named_character(f"Is it {card.name}?", FAMOUS.cards) is card
+
+
+def test_naming_the_right_famous_person_wins_without_an_answer():
+    game, _ = famous_game()
+    asker = game.turn
+
+    game.ask(asker, f"Is it {game.secrets[game.opponent(asker)].name}?")
+
+    assert (game.phase, game.winner) == (Phase.OVER, asker)
+
+
+def test_naming_someone_who_is_not_in_this_game_is_a_normal_question():
+    game, outsider = famous_game()
+
+    game.ask(game.turn, f"Is it {outsider.name}?")
+
+    assert game.phase is Phase.ANSWERING
+
+
+def test_a_shared_last_name_waits_for_an_answer():
+    game = Game(
+        player_ids=("ann", "ben"),
+        turn="ann",
+        cards=tuple(PEOPLE),
+        secrets={"ann": PEOPLE[0], "ben": PEOPLE[-1]},
+        phase=Phase.ASKING,
+    )
+
+    game.ask("ann", "Is it Smith?")
+
+    assert (game.phase, game.question) == (Phase.ANSWERING, "Is it Smith?")

@@ -6,11 +6,13 @@ Each move checks it's allowed and raises GameError if it isn't.
 
 import random
 import re
+import unicodedata
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, Self
 
-from app.characters import CHARACTERS, Character
+from app.characters import CHARACTERS
 from app.decks import CLASSIC, Card, Deck
 
 
@@ -18,23 +20,42 @@ class GameError(Exception):
     """A move that isn't allowed right now. The message is shown to the player."""
 
 
-CHARACTERS_BY_NAME = {c.name.lower(): c for c in CHARACTERS}
-
-# A question that only names a character, like "Is it Oskar?", "is your
-# character oskar" or just "Oskar?". Anything longer ("Does your character have
-# Oskar's hair?") stays a normal question for the other player to answer.
-_NAME_QUESTION = re.compile(
-    r"(?:(?:is\s+(?:it|that|this|he|she|they|(?:your|the)\s+(?:character|person|one|card))"
-    r"|are\s+you)\s+(?:called\s+|named\s+)?)?"
-    r"(?P<name>\w+)[\s?!.]*",
-    re.IGNORECASE,
+# How a question that only names a character can start: "Is it Oskar?", "is your
+# character oskar", or nothing at all, as in "Oskar?".
+_QUESTION_START = re.compile(
+    r"^(?:is (?:it|that|this|he|she|they|(?:your|the) (?:character|person|one|card))"
+    r"|are you) (?:called |named )?"
 )
+_NAME_SUFFIXES = {"jr", "sr", "ii", "iii"}
 
 
-def named_character(question: str) -> Character | None:
-    """The character a question asks about by name, if that's all it asks."""
-    match = _NAME_QUESTION.fullmatch(question.strip())
-    return CHARACTERS_BY_NAME.get(match["name"].lower()) if match else None
+def _plain(text: str) -> str:
+    """Lowercase, without accents, dots or extra spaces: "Mbappé" -> "mbappe"."""
+    # NFKD splits "é" into "e" + a combining accent, which is then left out.
+    decomposed = unicodedata.normalize("NFKD", text.casefold())
+    kept = (c for c in decomposed if c != "." and not unicodedata.combining(c))
+    return " ".join("".join(kept).split())
+
+
+def _name_words(name: str) -> list[str]:
+    words = _plain(name).split()
+    while len(words) > 1 and words[-1] in _NAME_SUFFIXES:
+        words.pop()
+    return words
+
+
+def named_character(question: str, cards: Sequence[Card] = CHARACTERS) -> Card | None:
+    """The card a question asks about by name, if that's all it asks.
+
+    A full name counts, and so does just its end: "Messi", "De Bruyne". Anything
+    longer ("Does your character have Oskar's hair?") stays a normal question
+    for the other player to answer, and so does a name that fits several cards.
+    """
+    asked = _name_words(_QUESTION_START.sub("", _plain(question).rstrip("?! ")))
+    if not asked:
+        return None
+    matches = [card for card in cards if _name_words(card.name)[-len(asked) :] == asked]
+    return matches[0] if len(matches) == 1 else None
 
 
 class Phase(StrEnum):
@@ -95,7 +116,7 @@ class Game:
 
     def ask(self, player_id: str, text: str) -> None:
         self._check_your_move(player_id)
-        named = named_character(text)
+        named = named_character(text, self.cards)
         if named is not None:
             # Asking about one character by name is a guess. The server knows
             # the answer, so nobody has to answer it, and nobody can get it wrong.
