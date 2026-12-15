@@ -1,11 +1,15 @@
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { ApiError, createRoom, joinRoom } from "../api";
-import type { Ticket } from "../types";
+import type { DeckName, Ticket } from "../types";
 
 // Same limits as the backend (MAX_NAME_LENGTH in main.py, CODE_LENGTH in rooms.py).
 const MAX_NAME_LENGTH = 20;
 const CODE_LENGTH = 6;
+const DECKS: { id: DeckName; label: string; hint: string }[] = [
+  { id: "classic", label: "Classic", hint: "24 drawn faces" },
+  { id: "famous", label: "Famous people", hint: "24 random photos" },
+];
 
 interface Props {
   /** Room code from an invite link, or "" if the player came without one. */
@@ -18,6 +22,8 @@ interface Props {
 export function Lobby({ invitedTo, notice, onEnter }: Props) {
   const [name, setName] = useState("");
   const [code, setCode] = useState(invitedTo);
+  const [invited, setInvited] = useState(invitedTo !== "");
+  const [deck, setDeck] = useState<DeckName>("classic");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,7 +44,7 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
   }
 
   function create() {
-    void enterWith(createRoom);
+    void enterWith((trimmed) => createRoom(trimmed, deck));
   }
 
   function join() {
@@ -51,7 +57,7 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (invitedTo) {
+    if (invited) {
       join();
     } else {
       create();
@@ -87,7 +93,7 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
           />
         </label>
 
-        {invitedTo ? (
+        {invited ? (
           <>
             <p>
               You're invited to room <strong className="code">{invitedTo}</strong>.
@@ -95,12 +101,35 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
             <button type="submit" className="primary" disabled={busy}>
               Join the game
             </button>
-            <button type="button" className="link" disabled={busy} onClick={create}>
+            <button
+              type="button"
+              className="link"
+              disabled={busy}
+              onClick={() => setInvited(false)}
+            >
               Start my own room instead
             </button>
           </>
         ) : (
           <>
+            <fieldset className="deck-choice">
+              <legend>Deck</legend>
+              {DECKS.map(({ id, label, hint }) => (
+                <label key={id} className="deck-option">
+                  <input
+                    type="radio"
+                    name="deck"
+                    value={id}
+                    checked={deck === id}
+                    onChange={() => setDeck(id)}
+                  />
+                  <span>
+                    <strong>{label}</strong>
+                    <small>{hint}</small>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
             <button type="submit" className="primary" disabled={busy}>
               Create a room
             </button>

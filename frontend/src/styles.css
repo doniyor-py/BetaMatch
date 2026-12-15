@@ -166,6 +166,54 @@ button:focus-visible {
   font-weight: 600;
 }
 
+/* Two radio buttons that look like cards: the whole card is clickable, and the
+   arrow keys and screen readers work as for any radio group. */
+.deck-choice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.deck-choice legend {
+  margin-bottom: 0.35rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+.deck-option {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.6rem 0.7rem;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.deck-option input {
+  flex: none;
+  margin: 0.15rem 0 0;
+  accent-color: var(--accent);
+}
+
+.deck-option small {
+  display: block;
+  color: var(--muted);
+}
+
+.deck-option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.deck-option:has(input:focus-visible) {
+  outline: 3px solid var(--accent-soft);
+  outline-offset: 1px;
+}
+
 .divider {
   display: flex;
   align-items: center;
