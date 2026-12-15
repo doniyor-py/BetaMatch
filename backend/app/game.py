@@ -10,7 +10,8 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any, Self
 
-from app.characters import CHARACTERS, CHARACTERS_BY_ID, Character
+from app.characters import CHARACTERS, Character
+from app.decks import CLASSIC, Card, Deck
 
 
 class GameError(Exception):
@@ -55,19 +56,28 @@ class AnsweredQuestion:
 class Game:
     player_ids: tuple[str, str]
     turn: str  # player_id of whoever is asking this turn
+    deck: Deck = CLASSIC  # remembered, so a rematch can draw from it again
+    cards: tuple[Card, ...] = CLASSIC.cards  # the ones both players see
     # player_id -> the character they're hiding. Filled in while choosing.
-    secrets: dict[str, Character] = field(default_factory=dict)
+    secrets: dict[str, Card] = field(default_factory=dict)
     phase: Phase = Phase.CHOOSING
     question: str | None = None  # waiting for an answer
     history: list[AnsweredQuestion] = field(default_factory=list)
     winner: str | None = None
 
     @classmethod
-    def start(cls, player_ids: list[str], rng: random.Random | None = None) -> Self:
+    def start(
+        cls, player_ids: list[str], rng: random.Random | None = None, deck: Deck = CLASSIC
+    ) -> Self:
         rng = rng or random.Random()
         first, second = player_ids
-        # Who asks first is decided now, but only matters once both have chosen.
-        return cls(player_ids=(first, second), turn=rng.choice(player_ids))
+        return cls(
+            player_ids=(first, second),
+            # Who asks first is decided now, but only matters once both have chosen.
+            turn=rng.choice(player_ids),
+            deck=deck,
+            cards=deck.draw(rng),
+        )
 
     def opponent(self, player_id: str) -> str:
         first, second = self.player_ids
@@ -79,10 +89,7 @@ class Game:
             raise GameError("Both characters are already chosen")
         if player_id in self.secrets:
             raise GameError("You've already chosen your character")
-        character = CHARACTERS_BY_ID.get(character_id)
-        if character is None:
-            raise GameError("Unknown character")
-        self.secrets[player_id] = character
+        self.secrets[player_id] = self._find_card(character_id)
         if len(self.secrets) == len(self.player_ids):
             self.phase = Phase.ASKING
 
@@ -111,12 +118,10 @@ class Game:
     def guess(self, player_id: str, character_id: str) -> bool:
         """Guess by picking a card: the same as asking "Is it <name>?"."""
         self._check_your_move(player_id)
-        character = CHARACTERS_BY_ID.get(character_id)
-        if character is None:
-            raise GameError("Unknown character")
+        character = self._find_card(character_id)
         return self._settle_guess(player_id, f"Is it {character.name}?", character)
 
-    def _settle_guess(self, player_id: str, text: str, character: Character) -> bool:
+    def _settle_guess(self, player_id: str, text: str, character: Card) -> bool:
         opponent = self.opponent(player_id)
         correct = self.secrets[opponent].id == character.id
         self.history.append(AnsweredQuestion(player_id, text, answer=correct, guess=True))
@@ -131,7 +136,7 @@ class Game:
     def rematch(self, rng: random.Random | None = None) -> Self:
         if self.phase is not Phase.OVER:
             raise GameError("Finish this game first")
-        return type(self).start(list(self.player_ids), rng)
+        return type(self).start(list(self.player_ids), rng, self.deck)
 
     def view_for(self, player_id: str) -> dict[str, Any]:
         """What one player may see. Their opponent's character stays hidden
@@ -157,6 +162,13 @@ class Game:
             "their_character": self.secrets[self.opponent(player_id)].id if over else None,
             "you_won": self.winner == player_id if over else None,
         }
+
+    def _find_card(self, character_id: str) -> Card:
+        """Only this game's cards count, not everyone in the deck's pool."""
+        card = next((c for c in self.cards if c.id == character_id), None)
+        if card is None:
+            raise GameError("Unknown character")
+        return card
 
     def _check_your_move(self, player_id: str) -> None:
         self._check_not_over()

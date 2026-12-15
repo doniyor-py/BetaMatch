@@ -3,6 +3,7 @@ import random
 import pytest
 
 from app.characters import CHARACTERS, CHARACTERS_BY_ID
+from app.decks import CLASSIC, DECK_SIZE, FAMOUS
 from app.game import Game, GameError, Phase, named_character
 
 
@@ -276,3 +277,80 @@ def test_rematch_starts_a_fresh_game_with_the_same_players():
         [],
         None,
     )
+
+
+def test_a_game_uses_the_classic_deck_unless_told_otherwise():
+    game = Game.start(["ann", "ben"], random.Random(1))
+
+    assert game.deck is CLASSIC
+    assert game.cards == CHARACTERS
+
+
+def test_a_famous_game_gets_24_random_cards_from_the_pool():
+    game = Game.start(["ann", "ben"], random.Random(1), FAMOUS)
+
+    assert len({card.id for card in game.cards}) == DECK_SIZE
+    assert set(game.cards) <= set(FAMOUS.cards)
+
+
+def test_the_same_seed_starts_the_same_famous_game():
+    first = Game.start(["ann", "ben"], random.Random(7), FAMOUS)
+    second = Game.start(["ann", "ben"], random.Random(7), FAMOUS)
+
+    assert first == second
+
+
+def test_a_famous_rematch_draws_new_cards_from_the_same_deck():
+    rng = random.Random(1)
+    game = Game.start(["ann", "ben"], rng, FAMOUS)
+    game.phase = Phase.OVER
+
+    fresh = game.rematch(rng)
+
+    assert fresh.deck is FAMOUS
+    assert len({card.id for card in fresh.cards}) == DECK_SIZE
+    assert set(fresh.cards) != set(game.cards)
+
+
+def test_a_classic_rematch_keeps_the_same_24_cards():
+    game = Game.start(["ann", "ben"], random.Random(1))
+    game.phase = Phase.OVER
+
+    assert game.rematch(random.Random(2)).cards == CHARACTERS
+
+
+def famous_game():
+    """A famous game past choosing, and someone from the pool who isn't in it."""
+    game = Game.start(["ann", "ben"], random.Random(1), FAMOUS)
+    outsider = next(card for card in FAMOUS.cards if card not in game.cards)
+    game.choose("ann", game.cards[0].id)
+    game.choose("ben", game.cards[1].id)
+    return game, outsider
+
+
+def test_choosing_someone_who_is_not_in_this_game_is_rejected():
+    _, outsider = famous_game()
+    game = Game.start(["ann", "ben"], random.Random(1), FAMOUS)
+
+    for character_id in (outsider.id, "hiro"):  # in the pool; in the other deck
+        with pytest.raises(GameError, match="Unknown character"):
+            game.choose("ann", character_id)
+    assert game.secrets == {}
+
+
+def test_guessing_someone_who_is_not_in_this_game_is_rejected():
+    game, outsider = famous_game()
+    asker = game.turn
+
+    with pytest.raises(GameError, match="Unknown character"):
+        game.guess(asker, outsider.id)
+    # A rejected guess isn't a wrong guess, so it doesn't cost the turn.
+    assert (game.turn, game.history) == (asker, [])
+
+
+def test_guessing_the_right_famous_person_wins():
+    game, _ = famous_game()
+    asker = game.turn
+
+    assert game.guess(asker, game.secrets[game.opponent(asker)].id) is True
+    assert game.winner == asker
