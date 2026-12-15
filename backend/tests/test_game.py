@@ -364,7 +364,9 @@ def test_guessing_the_right_famous_person_wins():
 def person(name):
     """A made-up card, so these tests don't depend on who is in the pool."""
     credit = PhotoCredit(author="Ann", license="CC0", license_url=None, source="")
-    return FamousPerson(id=name, name=name, category="film", image="", credit=credit)
+    return FamousPerson(
+        id=name, name=name, card_name=name, category="film", image="", credit=credit
+    )
 
 
 PEOPLE = [
@@ -490,5 +492,6 @@ def test_both_players_see_the_deck_and_the_same_cards():
     assert ann_view["deck"] == "famous"
     assert [card["id"] for card in ann_view["cards"]] == [card.id for card in game.cards]
     assert ann_view["cards"] == ben_view["cards"]
-    assert set(ann_view["cards"][0]) == {"id", "name", "category", "image", "credit"}
+    fields = {"id", "name", "card_name", "category", "image", "credit"}
+    assert set(ann_view["cards"][0]) == fields
     assert set(ann_view["cards"][0]["credit"]) == {"author", "license", "license_url", "source"}

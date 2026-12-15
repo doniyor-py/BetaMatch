@@ -1,3 +1,4 @@
+import csv
 import json
 import random
 from pathlib import Path
@@ -7,7 +8,8 @@ import pytest
 from app.characters import CHARACTERS
 from app.decks import CLASSIC, DECK_SIZE, DECKS, FAMOUS, FAMOUS_JSON, load_famous_people
 
-PUBLIC_DIR = Path(__file__).resolve().parents[2] / "frontend" / "public"
+ROOT = Path(__file__).resolve().parents[2]
+PUBLIC_DIR = ROOT / "frontend" / "public"
 
 
 def test_registry_has_the_classic_and_famous_decks():
@@ -28,6 +30,18 @@ def test_every_famous_photo_exists_and_is_credited():
     for card in FAMOUS.cards:
         assert (PUBLIC_DIR / card.image.lstrip("/")).is_file(), card.id
         assert card.credit.author and card.credit.license and card.credit.source, card.id
+
+
+def test_famous_cards_carry_the_card_names_from_the_list():
+    with (ROOT / "scripts" / "people.csv").open(encoding="utf-8", newline="") as file:
+        expected = {row["name"]: row["card_name"] or row["name"] for row in csv.DictReader(file)}
+
+    card_names = {card.name: card.card_name for card in FAMOUS.cards}
+
+    # Fails when someone edits the list and forgets to rebuild the deck.
+    assert card_names == {name: expected[name] for name in card_names}
+    assert card_names["Khabib Nurmagomedov"] == "Khabib"
+    assert card_names["Lionel Messi"] == "Lionel Messi"
 
 
 def test_a_deck_file_with_a_missing_field_is_rejected(tmp_path):
