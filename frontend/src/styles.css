@@ -373,9 +373,15 @@ button.link:hover:not(:disabled) {
 
 .face {
   width: 100%;
+  height: 100%; /* every card in a row is as tall as the one with the longest name */
   display: grid;
+  /* minmax(0, ...) keeps a long name from making the card wider than its column. */
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   justify-items: center;
   gap: 0.2rem;
+  container-type: inline-size; /* lets the name below size itself to the card */
+  white-space: normal;
   padding: 0.45rem 0.3rem 0.5rem;
   border: 2px solid transparent;
   border-radius: var(--radius);
@@ -401,7 +407,12 @@ button.link:hover:not(:disabled) {
 }
 
 .face-name {
-  font-size: 0.85rem;
+  --size: 0.85rem;
+  /* 100cqi is the card's inner width, and 0.7em is room enough for an average
+     letter, so "Nurmagomedov" shrinks to fit instead of being split. */
+  font-size: min(var(--size), 100cqi / (var(--longest-word) * 0.7));
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 .face.down {
@@ -843,7 +854,7 @@ button.no {
   }
 
   .face-name {
-    font-size: 0.75rem;
+    --size: 0.75rem;
   }
 
   .secret {
