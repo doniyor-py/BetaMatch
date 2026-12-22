@@ -57,6 +57,16 @@ describe("Room", () => {
     expect(players()).toEqual(["Ann (you)2 won online", "Ben1 won online"]);
   });
 
+  it("points out whose move it is", () => {
+    const { socket } = renderRoom(BOTH, GAME);
+    const toMove = () => document.querySelector(".players .to-move")?.textContent;
+    expect(toMove()).toContain("Ann");
+
+    act(() => socket.serverSends({ type: "game", ...view({ your_turn: false }) }));
+
+    expect(toMove()).toContain("Ben");
+  });
+
   it("says that a player who lost their connection may be back", () => {
     renderRoom(presence({ online: false }), GAME);
 

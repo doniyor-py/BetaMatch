@@ -25,6 +25,17 @@ function renderPanel(game: GameView) {
 const hiding = () => screen.getByText("You're hiding").nextElementSibling?.textContent;
 
 describe("TurnPanel", () => {
+  it.each([
+    ["lights up when it's this player's move", view(), "card turn to-move"],
+    ["doesn't while the other player has to answer", view({ phase: "answering", question: "Hat?" }), "card turn"],
+    ["shows a win", view({ phase: "over", you_won: true }), "card turn won"],
+    ["shows a loss", view({ phase: "over", you_won: false }), "card turn lost"],
+  ])("%s", (_, game, className) => {
+    renderPanel(game);
+
+    expect(screen.getByRole("heading").closest("section")?.className).toBe(className);
+  });
+
   it("asks the player to pick a character when the game starts", () => {
     renderPanel(view({ phase: "choosing", your_turn: false, your_character: null, they_chose: true }));
 

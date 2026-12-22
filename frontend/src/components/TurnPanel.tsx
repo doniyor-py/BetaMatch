@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from "react";
 
 import { traitOf } from "../traits";
+import { toMove } from "../turns";
 import type { AnsweredQuestion, ClientMessage, GameView, Person } from "../types";
 import { CardFace } from "./CardFace";
 import { PersonFacts } from "./PersonFacts";
@@ -24,10 +25,11 @@ interface Props {
 export function TurnPanel({ ref, ...props }: Props) {
   const { game } = props;
   const mine = game.cards.find((card) => card.id === game.your_character);
-  const ending = game.phase === "over" ? (game.you_won ? " won" : " lost") : "";
+  const ending = game.you_won ? "won" : "lost";
+  const state = game.phase === "over" ? ending : toMove(game).you && "to-move";
 
   return (
-    <section ref={ref} className={`card turn${ending}`} aria-live="polite">
+    <section ref={ref} className={state ? `card turn ${state}` : "card turn"} aria-live="polite">
       {mine && (
         <div className="secret">
           <CardFace card={mine} />
