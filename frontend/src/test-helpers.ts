@@ -35,6 +35,46 @@ export function view(changes: Partial<GameView> = {}): GameView {
     history: [],
     their_character: null,
     you_won: null,
+    score: { you: 0, them: 0 },
     ...changes,
   };
+}
+
+/** Stands in for the browser's WebSocket so tests control when it opens, talks and drops. */
+export class FakeSocket {
+  static readonly OPEN = 1;
+  static instances: FakeSocket[] = [];
+
+  readyState = 0;
+  sent: unknown[] = [];
+  onopen: (() => void) | null = null;
+  onmessage: ((event: { data: string }) => void) | null = null;
+  onclose: ((event: { code: number }) => void) | null = null;
+
+  constructor(public url: string) {
+    FakeSocket.instances.push(this);
+  }
+
+  send(data: string) {
+    this.sent.push(JSON.parse(data));
+  }
+
+  close() {
+    this.readyState = 3;
+  }
+
+  // Helpers that play the server's part.
+  serverAccepts() {
+    this.readyState = FakeSocket.OPEN;
+    this.onopen?.();
+  }
+
+  serverSends(message: object) {
+    this.onmessage?.({ data: JSON.stringify(message) });
+  }
+
+  serverCloses(code: number) {
+    this.readyState = 3;
+    this.onclose?.({ code });
+  }
 }

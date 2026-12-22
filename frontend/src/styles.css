@@ -424,6 +424,17 @@ button.link:hover:not(:disabled) {
   color: var(--muted);
 }
 
+/* Games won. */
+.score {
+  min-width: 1.5rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--line);
+  color: var(--ink);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
 .waiting {
   max-width: 560px;
   margin: 2rem auto;

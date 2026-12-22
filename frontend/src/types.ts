@@ -75,6 +75,8 @@ export interface GameView {
   history: AnsweredQuestion[];
   their_character: string | null;
   you_won: boolean | null;
+  /** Games won in this room, this one included. */
+  score: { you: number; them: number };
 }
 
 export type ServerMessage =

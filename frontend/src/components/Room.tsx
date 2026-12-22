@@ -21,6 +21,9 @@ export function Room({ ticket, onLeave }: Props) {
   const me = room.players[ticket.seat];
   const opponent = room.players[ticket.seat === 0 ? 1 : 0];
   const board = useFlippedCards(ticket.code, room.game?.phase);
+  const score = room.game?.score;
+  // Nothing to brag about before somebody has won a game.
+  const showScore = score !== undefined && score.you + score.them > 0;
 
   useEffect(() => {
     if (room.status === "gone") {
@@ -66,6 +69,12 @@ export function Room({ ticket, onLeave }: Props) {
             <li key={seat} className={`seat-${seat} ${player.online ? "online" : "offline"}`}>
               {player.name}
               {seat === ticket.seat && " (you)"}
+              {showScore && (
+                <span className="score">
+                  {seat === ticket.seat ? score.you : score.them}
+                  <span className="sr-only"> won</span>
+                </span>
+              )}
               <span className="sr-only">{player.online ? " online" : " offline"}</span>
             </li>
           ))}
