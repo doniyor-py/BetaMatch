@@ -366,6 +366,13 @@ button.link:hover:not(:disabled) {
   padding: 1rem 1.25rem 2rem;
 }
 
+/* The connection is lost, or the other player's is: always good to know. */
+.room > .banner {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 2;
+}
+
 .topbar {
   display: flex;
   flex-wrap: wrap;
@@ -629,6 +636,18 @@ button.link:hover:not(:disabled) {
   gap: 0.5rem;
 }
 
+/* Short errors, like "It's not your turn yet", wherever the player is looking. */
+.toast {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  z-index: 2;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  box-shadow: 0 4px 24px rgb(0 0 0 / 0.25);
+  translate: -50%;
+}
+
 /* Game layout: play area on the left, the conversation on the right */
 
 .layout {
@@ -638,6 +657,11 @@ button.link:hover:not(:disabled) {
   align-items: start;
 }
 
+.side {
+  position: sticky; /* stays next to the board while that scrolls */
+  top: 1rem;
+}
+
 /* Turn panel */
 
 .turn {
@@ -645,6 +669,9 @@ button.link:hover:not(:disabled) {
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem 1.25rem;
+  /* As tall as a question with its answer buttons. Otherwise the board would
+     jump when one comes in, just as the player clicks on a face. */
+  min-height: 11.75rem;
 }
 
 .secret {
@@ -755,7 +782,7 @@ button.no {
   display: grid;
   align-content: start;
   gap: 0.4rem;
-  height: 360px;
+  height: clamp(140px, 100dvh - 23rem, 400px); /* leaves room for the box below it */
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -1039,18 +1066,16 @@ button.no {
 
   .turn {
     order: 1;
-  }
-
-  .game > .error {
-    order: 2;
+    min-height: 0;
   }
 
   .side {
-    order: 3;
+    position: static;
+    order: 2;
   }
 
   .board-tools {
-    order: 4;
+    order: 3;
   }
 
   .board-tools input[type="search"] {
@@ -1058,15 +1083,15 @@ button.no {
   }
 
   .no-faces {
-    order: 5;
+    order: 4;
   }
 
   .board {
-    order: 6;
+    order: 5;
   }
 
   .action-bar {
-    order: 7;
+    order: 6;
   }
 
   /* Only as tall as its lines (up to a limit), so it doesn't push the board down. */

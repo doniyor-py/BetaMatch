@@ -118,7 +118,7 @@ export function Game({ code, game, opponent, error, send }: Props) {
       />
 
       {error && (
-        <p className="error" role="alert">
+        <p className="error toast" role="alert">
           {error}
         </p>
       )}
