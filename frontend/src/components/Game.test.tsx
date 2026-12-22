@@ -18,6 +18,7 @@ function renderGame(game: GameView) {
 
 const board = () => within(screen.getByRole("list", { name: "Characters" }));
 const face = (name: string) => board().getByRole("button", { name });
+const facesOnBoard = () => board().queryAllByRole("button").map((card) => card.textContent);
 const isDown = (name: string) => face(name).getAttribute("aria-pressed") === "true";
 const click = (button: string | RegExp) =>
   fireEvent.click(screen.getByRole("button", { name: button }));
@@ -100,6 +101,27 @@ describe("the board", () => {
     click("Flip");
     fireEvent.click(face("Hiro"));
     expect(isDown("Hiro")).toBe(true);
+  });
+
+  it("finds someone by name, country or job", () => {
+    renderGame(view({ cards: PEOPLE }));
+    const search = screen.getByRole("searchbox", { name: "Find someone on the board" });
+
+    fireEvent.change(search, { target: { value: "armen" } });
+    expect(facesOnBoard()).toEqual(["Cher"]);
+
+    fireEvent.change(search, { target: { value: "nobody" } });
+    expect(facesOnBoard()).toEqual([]);
+    expect(screen.getByText("No faces to show here.")).toBeTruthy();
+  });
+
+  it("can hide the faces that are down", () => {
+    renderGame(view());
+    fireEvent.click(face("Hiro"));
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Hide flipped" }));
+
+    expect(facesOnBoard()).toEqual(["Lena"]);
   });
 
   it("shows the short card name on the board only, and the full name everywhere else", () => {

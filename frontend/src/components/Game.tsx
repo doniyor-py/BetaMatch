@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 
+import { matches, searchWords } from "../people";
 import type { ClientMessage, GameView, Person } from "../types";
 import { useFlippedCards } from "../useFlippedCards";
 import { Board } from "./Board";
@@ -20,6 +21,8 @@ export function Game({ code, game, opponent, error, send }: Props) {
   const { flipped, toggle } = useFlippedCards(code, game.phase);
   const [mode, setMode] = useState<"flip" | "look" | "guess">("flip");
   const [pickedId, setPickedId] = useState<string | null>(null);
+  const [hideFlipped, setHideFlipped] = useState(false);
+  const [search, setSearch] = useState("");
 
   // A click on a card flips it, except while you choose your own character,
   // guess theirs, or just want to see who someone is.
@@ -37,6 +40,7 @@ export function Game({ code, game, opponent, error, send }: Props) {
 
   const stillUp = cards.filter((card) => !flipped.has(card.id));
   const lastOne = stillUp.length === 1 ? stillUp[0] : null;
+  const shown = (hideFlipped ? stillUp : cards).filter((card) => matches(searchWords(card), search));
 
   function startGuess() {
     setMode("guess");
@@ -119,33 +123,51 @@ export function Game({ code, game, opponent, error, send }: Props) {
         </p>
       )}
 
-      {!choosing && (
-        <div className="board-tools">
-          {lastOne && canGuess ? (
-            <p>
-              Only <strong>{lastOne.name}</strong> is left.{" "}
-              <button type="button" className="primary" onClick={() => guess(lastOne)}>
-                Guess {lastOne.card_name}
+      <div className="board-tools">
+        {!choosing && (
+          <>
+            {lastOne && canGuess ? (
+              <p>
+                Only <strong>{lastOne.name}</strong> is left.{" "}
+                <button type="button" className="primary" onClick={() => guess(lastOne)}>
+                  Guess {lastOne.card_name}
+                </button>
+              </p>
+            ) : (
+              <p>
+                <strong>{stillUp.length}</strong> of {cards.length} faces still up
+              </p>
+            )}
+            <div className="mode" role="group" aria-label="A click on a face">
+              <button type="button" aria-pressed={mode === "flip"} onClick={() => setMode("flip")}>
+                Flip
               </button>
-            </p>
-          ) : (
-            <p>
-              <strong>{stillUp.length}</strong> of {cards.length} faces still up
-            </p>
-          )}
-          <div className="mode" role="group" aria-label="A click on a face">
-            <button type="button" aria-pressed={mode === "flip"} onClick={() => setMode("flip")}>
-              Flip
-            </button>
-            <button type="button" aria-pressed={mode === "look"} onClick={() => setMode("look")}>
-              Who is it?
-            </button>
-          </div>
-        </div>
-      )}
+              <button type="button" aria-pressed={mode === "look"} onClick={() => setMode("look")}>
+                Who is it?
+              </button>
+            </div>
+            <label className="tick">
+              <input
+                type="checkbox"
+                checked={hideFlipped}
+                onChange={(event) => setHideFlipped(event.target.checked)}
+              />
+              Hide flipped
+            </label>
+          </>
+        )}
+        <input
+          type="search"
+          value={search}
+          placeholder="Find someone"
+          aria-label="Find someone on the board"
+          onChange={(event) => setSearch(event.target.value)}
+        />
+      </div>
 
+      {shown.length === 0 && <p className="muted no-faces">No faces to show here.</p>}
       <Board
-        cards={cards}
+        cards={shown}
         flipped={flipped}
         picking={picking}
         picked={pickedId}

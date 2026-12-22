@@ -476,6 +476,21 @@ button.link:hover:not(:disabled) {
   gap: 0.6rem 1rem;
 }
 
+.board-tools input[type="search"] {
+  flex: 1 1 8rem;
+  width: 8rem;
+  max-width: 16rem;
+  margin-left: auto;
+  padding-block: 0.4rem;
+}
+
+.tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+}
+
 .board {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
@@ -630,12 +645,20 @@ button.link:hover:not(:disabled) {
     order: 4;
   }
 
-  .board {
+  .board-tools input[type="search"] {
+    max-width: none;
+  }
+
+  .no-faces {
     order: 5;
   }
 
-  .action-bar {
+  .board {
     order: 6;
+  }
+
+  .action-bar {
+    order: 7;
   }
 
   /* Only as tall as its lines (up to a limit), so it doesn't push the board down. */
