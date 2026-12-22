@@ -124,19 +124,26 @@ export function Game({ game, opponent, board, error, send }: Props) {
     );
   } else if (picked) {
     bar = (
-      <PickedPerson person={picked}>
-        <button type="button" onClick={() => toggle(picked.id)}>
-          {flipped.has(picked.id) ? "Put back up" : "Flip down"}
-        </button>
-        {canGuess && (
-          <button type="button" className="primary" onClick={() => guess(picked)}>
-            Guess {picked.card_name}
+      <>
+        <PickedPerson person={picked}>
+          <button type="button" onClick={() => toggle(picked.id)}>
+            {flipped.has(picked.id) ? "Put back up" : "Flip down"}
           </button>
-        )}
-        <button type="button" onClick={() => setPickedId(null)}>
-          Close
+          {canGuess && (
+            <button type="button" className="primary" onClick={() => guess(picked)}>
+              Guess {picked.card_name}
+            </button>
+          )}
+        </PickedPerson>
+        <button
+          type="button"
+          className="close"
+          aria-label="Close"
+          onClick={() => setPickedId(null)}
+        >
+          ×
         </button>
-      </PickedPerson>
+      </>
     );
   } else if (!panelInView) {
     bar = (
@@ -173,12 +180,14 @@ export function Game({ game, opponent, board, error, send }: Props) {
         {!choosing && (
           <>
             {lastOne && canGuess ? (
-              <p>
-                Only <strong>{lastOne.name}</strong> is left.{" "}
+              <div className="last-one">
+                <p>
+                  Only <strong>{lastOne.name}</strong> is left.
+                </p>
                 <button type="button" className="primary" onClick={() => guess(lastOne)}>
                   Guess {lastOne.card_name}
                 </button>
-              </p>
+              </div>
             ) : (
               <div className="progress">
                 <p>

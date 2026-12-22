@@ -961,11 +961,11 @@ progress::-moz-progress-bar {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem 1rem;
-  padding: 0.7rem 0.9rem;
-  border: 1px solid var(--accent);
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: 0 4px 24px rgb(0 0 0 / 0.25);
+  box-shadow: 0 6px 28px rgb(0 0 0 / 0.2); /* the one thing that floats above the rest */
 }
 
 .action-bar > p,
@@ -986,6 +986,14 @@ progress::-moz-progress-bar {
 
 .action-bar button {
   padding: 0.45rem 0.9rem;
+}
+
+.action-bar .close {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  font-size: 1.5rem;
+  line-height: 1;
 }
 
 .actions,
@@ -1607,6 +1615,34 @@ button.no {
   .secret {
     padding-right: 0;
     border-right: none;
+  }
+
+  /* A sheet at the bottom of the screen. */
+  .action-bar {
+    bottom: 0;
+    margin-inline: -0.75rem;
+    padding-bottom: calc(0.8rem + env(safe-area-inset-bottom));
+    border-width: 2px 0;
+    border-radius: 22px 22px 0 0;
+  }
+
+  /* Wide buttons, easy to hit with a thumb. */
+  .action-bar :is(.actions, .answer-buttons, .flip-offer) {
+    flex: 1 1 100%;
+  }
+
+  .action-bar :is(.actions, .answer-buttons, .flip-offer) button {
+    flex: 1;
+  }
+
+  .action-bar .close {
+    position: absolute;
+    top: 0.7rem;
+    right: 1rem;
+  }
+
+  .action-bar:has(.close) .picked-person {
+    padding-right: 3rem;
   }
 
   .people-dialog {
