@@ -523,9 +523,12 @@ button.link:hover:not(:disabled) {
     filter 0.15s ease;
 }
 
-.face:hover:not(:disabled) {
-  transform: translateY(-2px);
-  border-color: var(--line);
+/* Only with a mouse: on a touch screen the last face tapped would keep this. */
+@media (hover: hover) {
+  .face:hover {
+    transform: translateY(-2px);
+    border-color: var(--line);
+  }
 }
 
 .face .avatar {
@@ -539,6 +542,21 @@ button.link:hover:not(:disabled) {
   opacity: 0.35;
   filter: grayscale(1);
   box-shadow: none;
+}
+
+/* The card falls over, like in the board game. */
+@media (prefers-reduced-motion: no-preference) {
+  .face.down {
+    animation: fall 0.25s ease-out;
+  }
+}
+
+@keyframes fall {
+  from {
+    transform: perspective(300px) rotateX(-75deg);
+    opacity: 1;
+    filter: none;
+  }
 }
 
 .face.down .card-name {
