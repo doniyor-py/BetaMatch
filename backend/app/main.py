@@ -1,8 +1,17 @@
 import os
+from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, status
+from fastapi import (
+    FastAPI,
+    HTTPException,
+    Request,
+    Response,
+    WebSocket,
+    WebSocketDisconnect,
+    status,
+)
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.connections import ConnectionManager
@@ -43,6 +52,31 @@ connections = ConnectionManager()
 # and socket routes below are always matched first. check_dir=False lets the
 # API start before the frontend is built; "/" answers 404 until it is.
 app.frontend("/", directory=FRONTEND_DIR, check_dir=False)
+
+# How long browsers may keep a file without asking for it again, by path.
+CACHE_RULES = {
+    # The build puts a hash of the content in these names, so they never change.
+    "/assets/": "public, max-age=31536000, immutable",
+    # A person's photo can be replaced, but a week late is fine.
+    "/faces/": "public, max-age=604800",
+}
+
+
+@app.middleware("http")
+async def add_cache_header(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    response = await call_next(request)
+    if response.status_code < 400:
+        # Everything else is checked every time. The page itself most of all: an
+        # old one would ask for script files that a new version has deleted.
+        rule = "no-cache"
+        for start, long_rule in CACHE_RULES.items():
+            if request.url.path.startswith(start):
+                rule = long_rule
+        response.headers["Cache-Control"] = rule
+    return response
+
 
 # Leading/trailing spaces are stripped first, so "   " counts as empty.
 PlayerName = Annotated[
