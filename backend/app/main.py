@@ -272,7 +272,10 @@ async def room_socket(websocket: WebSocket, code: str, player_id: str) -> None:
             if kind == "chat":
                 await relay_chat(room, player, message.get("text"))
             elif kind == "leave":
-                player.left = True  # their page hangs up next, and that tells the other player
+                # Tell the others now. Their page hangs up as well, but the proxy
+                # in front of a hosted server can pass that on 10 seconds late.
+                player.left = True
+                break
             elif kind in GAME_MOVES:
                 try:
                     await play_move(room, player, message)
