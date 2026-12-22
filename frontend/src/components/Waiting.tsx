@@ -19,14 +19,16 @@ export function Waiting({ code, opponent }: Props) {
         Send them this link, or tell them the room code <strong className="code">{code}</strong>.
         The game starts as soon as you're both here.
       </p>
-      <CopyLink link={inviteLink(code)} />
+      <InviteLink link={inviteLink(code)} />
     </section>
   );
 }
 
-function CopyLink({ link }: { link: string }) {
+function InviteLink({ link }: { link: string }) {
   const [copied, setCopied] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  // The phone's own menu, with WhatsApp, Telegram and so on. Not every browser has it.
+  const canShare = "share" in navigator;
 
   async function copy() {
     try {
@@ -40,19 +42,34 @@ function CopyLink({ link }: { link: string }) {
     }
   }
 
+  async function share() {
+    try {
+      await navigator.share({ title: "BetaMatch", text: "Guess who I'm hiding!", url: link });
+    } catch {
+      // The player closed the menu without choosing an app: nothing to do.
+    }
+  }
+
   return (
-    <div className="copy-link">
-      <input
-        ref={inputRef}
-        type="text"
-        readOnly
-        value={link}
-        aria-label="Invite link"
-        onFocus={(event) => event.target.select()}
-      />
-      <button type="button" className="primary" onClick={copy}>
-        {copied ? "Copied!" : "Copy link"}
-      </button>
-    </div>
+    <>
+      <div className="invite-link">
+        <input
+          ref={inputRef}
+          type="text"
+          readOnly
+          value={link}
+          aria-label="Invite link"
+          onFocus={(event) => event.target.select()}
+        />
+        <button type="button" className={canShare ? undefined : "primary"} onClick={copy}>
+          {copied ? "Copied!" : "Copy link"}
+        </button>
+      </div>
+      {canShare && (
+        <button type="button" className="primary" onClick={share}>
+          Send to a friend
+        </button>
+      )}
+    </>
   );
 }

@@ -1,16 +1,36 @@
-import { useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 
-import { ApiError, createRoom, joinRoom } from "../api";
-import type { DeckName, Ticket } from "../types";
+import { ApiError, createRoom, getRoom, joinRoom } from "../api";
+import { chosenPeople, loadChoice, MIN_PEOPLE, saveChoice } from "../choice";
+import { byGroup } from "../people";
+import { loadLastSeat } from "../ticket";
+import type { Person, RoomInfo, Ticket } from "../types";
+import { usePeople } from "../usePeople";
+import { CardFace } from "./CardFace";
+import { LastRoom } from "./LastRoom";
+import { PeopleChoice } from "./PeopleChoice";
 import { PhotoCredits } from "./PhotoCredits";
 
 // Same limits as the backend (MAX_NAME_LENGTH in main.py, CODE_LENGTH in rooms.py).
 const MAX_NAME_LENGTH = 20;
 const CODE_LENGTH = 6;
-const DECKS: { id: DeckName; label: string; hint: string }[] = [
-  { id: "classic", label: "Classic", hint: "Drawn faces" },
-  { id: "famous", label: "Famous people", hint: "Real photos" },
-];
+const NAME_KEY = "betamatch.name";
+
+function loadName(): string {
+  try {
+    return localStorage.getItem(NAME_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function saveName(name: string): void {
+  try {
+    localStorage.setItem(NAME_KEY, name);
+  } catch {
+    // Storage is blocked: they'll have to type it again next time.
+  }
+}
 
 interface Props {
   /** Room code from an invite link, or "" if the player came without one. */
@@ -21,12 +41,49 @@ interface Props {
 }
 
 export function Lobby({ invitedTo, notice, onEnter }: Props) {
-  const [name, setName] = useState("");
+  const [savedName] = useState(loadName);
+  const [name, setName] = useState(savedName);
   const [code, setCode] = useState(invitedTo);
   const [invited, setInvited] = useState(invitedTo !== "");
-  const [deck, setDeck] = useState<DeckName>("classic");
+  const [invitation, setInvitation] = useState<RoomInfo | null>(null);
+  const [deadLink, setDeadLink] = useState<string | null>(null);
+  const { people, failed, retry } = usePeople(!invited);
+  const [choice, setChoice] = useState(loadChoice);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Find out who sent the link, and whether it still works.
+  useEffect(() => {
+    if (!invitedTo) return;
+    function giveUp(problem: string | null) {
+      setDeadLink(
+        problem && `${problem} Ask your friend for a new link, or start a room yourself.`,
+      );
+      setInvited(false);
+      setCode("");
+    }
+    getRoom(invitedTo).then(
+      (room) => {
+        if (!room.is_full) {
+          setInvitation(room);
+        } else if (loadLastSeat()?.code === invitedTo) {
+          giveUp(null); // they're one of the two: <LastRoom> lets them back in
+        } else {
+          giveUp(`Room ${invitedTo} already has two players.`);
+        }
+      },
+      (failure: unknown) => {
+        // Any other problem, like a bad connection, may be over when they click "Join".
+        if (failure instanceof ApiError && failure.status === 404) {
+          giveUp(`Room ${invitedTo} has closed.`);
+        }
+      },
+    );
+  }, [invitedTo]);
+
+  // Without the list of people the server simply plays with everyone.
+  const chosen = people && chosenPeople(people, choice);
+  const canCreate = failed || (chosen !== null && chosen.length >= MIN_PEOPLE);
 
   async function enterWith(request: (name: string) => Promise<Ticket>) {
     const trimmed = name.trim();
@@ -37,7 +94,9 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
     setBusy(true);
     setError(null);
     try {
-      onEnter(await request(trimmed));
+      const ticket = await request(trimmed);
+      saveName(trimmed);
+      onEnter(ticket);
     } catch (failure) {
       setError(failure instanceof ApiError ? failure.message : "Something went wrong.");
       setBusy(false);
@@ -45,7 +104,14 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
   }
 
   function create() {
-    void enterWith((trimmed) => createRoom(trimmed, deck));
+    saveChoice(choice);
+    const isEveryone = !chosen || chosen.length === people?.length;
+    void enterWith((trimmed) =>
+      createRoom(trimmed, {
+        cards: choice.cards,
+        people: isEveryone ? undefined : chosen.map((person) => person.id),
+      }),
+    );
   }
 
   function join() {
@@ -60,7 +126,7 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
     event.preventDefault();
     if (invited) {
       join();
-    } else {
+    } else if (canCreate) {
       create();
     }
   }
@@ -76,10 +142,16 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
     <main className="lobby">
       <header>
         <h1 className="brand">BetaMatch</h1>
-        <p className="tagline">Guess your friend's secret character before they guess yours.</p>
+        <p className="tagline">Guess who your friend is hiding before they guess yours.</p>
+        {!invited && !failed && <Stars people={chosen ?? []} />}
       </header>
 
-      {notice && <p className="notice">{notice}</p>}
+      {(deadLink ?? notice) && (
+        <p className="notice" role="status">
+          {deadLink ?? notice}
+        </p>
+      )}
+      <LastRoom invitedTo={invitedTo} onEnter={onEnter} />
 
       <form className="card lobby-card" onSubmit={submit}>
         <label className="field">
@@ -88,7 +160,7 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
             type="text"
             value={name}
             maxLength={MAX_NAME_LENGTH}
-            autoFocus
+            autoFocus={!savedName}
             autoComplete="nickname"
             onChange={(event) => setName(event.target.value)}
           />
@@ -97,7 +169,16 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
         {invited ? (
           <>
             <p>
-              You're invited to room <strong className="code">{invitedTo}</strong>.
+              {invitation ? (
+                <>
+                  <strong>{invitation.players[0]}</strong> invited you to a game with{" "}
+                  {invitation.cards} famous faces.
+                </>
+              ) : (
+                <>
+                  You're invited to room <strong className="code">{invitedTo}</strong>.
+                </>
+              )}
             </p>
             <button type="submit" className="primary" disabled={busy}>
               Join the game
@@ -113,25 +194,19 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
           </>
         ) : (
           <>
-            <fieldset className="deck-choice">
-              <legend>Deck</legend>
-              {DECKS.map(({ id, label, hint }) => (
-                <label key={id} className="deck-option">
-                  <input
-                    type="radio"
-                    name="deck"
-                    value={id}
-                    checked={deck === id}
-                    onChange={() => setDeck(id)}
-                  />
-                  <span>
-                    <strong>{label}</strong>
-                    <small>{hint}</small>
-                  </span>
-                </label>
-              ))}
-            </fieldset>
-            <button type="submit" className="primary" disabled={busy}>
+            {people ? (
+              <PeopleChoice people={people} choice={choice} onChange={setChoice} />
+            ) : failed ? (
+              <p className="notice">
+                The list of people didn't load, so you'd play with everyone.{" "}
+                <button type="button" className="link" onClick={retry}>
+                  Try again
+                </button>
+              </p>
+            ) : (
+              <p className="muted">Loading the people…</p>
+            )}
+            <button type="submit" className="primary" disabled={busy || !canCreate}>
               Create a room
             </button>
             <div className="divider">or join a friend</div>
@@ -142,6 +217,8 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
                 maxLength={CODE_LENGTH}
                 placeholder="Room code"
                 aria-label="Room code"
+                autoCapitalize="characters"
+                autoComplete="off"
                 onChange={(event) => setCode(event.target.value.toUpperCase())}
                 onKeyDown={joinOnEnter}
               />
@@ -160,13 +237,37 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
       </form>
 
       <ol className="how-to">
-        <li>Create a room and send the link to a friend.</li>
-        <li>Take turns asking yes/no questions about each other's secret character.</li>
-        <li>Flip down the faces each answer rules out.</li>
+        {!invited && <li>Create a room and send the link to a friend.</li>}
+        <li>Each of you secretly picks someone from the same board.</li>
+        <li>Take turns asking yes/no questions, and flip down the faces each answer rules out.</li>
         <li>Think you know? Make a guess, but a wrong guess ends your turn.</li>
       </ol>
 
       <PhotoCredits />
     </main>
+  );
+}
+
+const STARS = 7;
+const STARS_PER_GROUP = 10;
+
+/** Some of the best-known people in the game, from each of the groups in turn. Just for show. */
+function Stars({ people }: { people: Person[] }) {
+  const [random] = useState(Math.random); // others on every visit, but not on every click
+  const groups = byGroup(people).map(([, members]) =>
+    [...members].sort((a, b) => b.fame - a.fame).slice(0, STARS_PER_GROUP),
+  );
+  const stars = new Set<Person>();
+  for (let i = 0; i < STARS && groups.length > 0; i++) {
+    const best = groups[i % groups.length];
+    const round = Math.floor(i / groups.length);
+    stars.add(best[(Math.floor(random * best.length) + round) % best.length]);
+  }
+  return (
+    <div className="stars" aria-hidden="true">
+      {[...stars].map((person) => (
+        <CardFace key={person.id} card={person} decorative />
+      ))}
+    </div>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 
 import { tabTitle } from "../tabTitle";
 import type { Ticket } from "../types";
+import { useFlippedCards } from "../useFlippedCards";
 import { useRoomSocket } from "../useRoomSocket";
 import { Conversation } from "./Conversation";
 import { Game } from "./Game";
@@ -19,6 +20,10 @@ export function Room({ ticket, onLeave }: Props) {
   const room = useRoomSocket(ticket);
   const me = room.players[ticket.seat];
   const opponent = room.players[ticket.seat === 0 ? 1 : 0];
+  const board = useFlippedCards(ticket.playerId, room.game?.cards);
+  const score = room.game?.score;
+  // Nothing to brag about before somebody has won a game.
+  const showScore = score !== undefined && score.you + score.them > 0;
 
   useEffect(() => {
     if (room.status === "gone") {
@@ -35,10 +40,12 @@ export function Room({ ticket, onLeave }: Props) {
   }, [error, dismissError]);
 
   // Say in the tab's title when the game needs this player.
+  const isElsewhere = room.status === "elsewhere";
+  const gameHere = isElsewhere ? null : room.game;
   const opponentName = opponent?.name;
   useEffect(() => {
-    document.title = tabTitle(room.game, opponentName);
-  }, [room.game, opponentName]);
+    document.title = tabTitle(gameHere, opponentName);
+  }, [gameHere, opponentName]);
   // Back to the plain name when the player leaves the room.
   useEffect(() => {
     return () => {
@@ -46,8 +53,26 @@ export function Room({ ticket, onLeave }: Props) {
     };
   }, []);
 
+  if (isElsewhere) {
+    return (
+      <main className="room">
+        <section className="card waiting">
+          <h2>You're playing this game in another tab</h2>
+          <p>Go on there, or bring the game back to this one.</p>
+          <button type="button" className="primary" onClick={() => window.location.reload()}>
+            Play here
+          </button>
+        </section>
+      </main>
+    );
+  }
+
   function leave() {
-    if (window.confirm("Leave this room? You won't be able to come back to this game.")) {
+    if (
+      opponent?.left || // nothing left to lose
+      window.confirm("Leave this room? You won't be able to come back to this game.")
+    ) {
+      room.send({ type: "leave" });
       onLeave();
     }
   }
@@ -64,6 +89,12 @@ export function Room({ ticket, onLeave }: Props) {
             <li key={seat} className={`seat-${seat} ${player.online ? "online" : "offline"}`}>
               {player.name}
               {seat === ticket.seat && " (you)"}
+              {showScore && (
+                <span className="score">
+                  {seat === ticket.seat ? score.you : score.them}
+                  <span className="sr-only"> won</span>
+                </span>
+              )}
               <span className="sr-only">{player.online ? " online" : " offline"}</span>
             </li>
           ))}
@@ -78,19 +109,30 @@ export function Room({ ticket, onLeave }: Props) {
           Connection lost. Reconnecting…
         </p>
       )}
-      {room.game && opponent && !opponent.online && (
+      {opponent?.left ? (
         <p className="banner" role="status">
-          {opponent.name} is offline. The game carries on when they're back.
+          {opponent.name} has left the game.{" "}
+          <button type="button" className="link" onClick={leave}>
+            Start a new room
+          </button>
         </p>
+      ) : (
+        room.game &&
+        opponent &&
+        !opponent.online && (
+          <p className="banner" role="status">
+            {opponent.name} is offline. The game carries on when they're back.
+          </p>
+        )
       )}
 
       <div className="layout">
         <div className="play">
           {room.game ? (
             <Game
-              code={ticket.code}
               game={room.game}
               opponent={opponent?.name ?? "Your friend"}
+              board={board}
               error={room.error}
               send={room.send}
             />
@@ -102,6 +144,7 @@ export function Room({ ticket, onLeave }: Props) {
           <Conversation
             thread={room.thread}
             game={room.game}
+            flipped={board.flipped}
             myName={me?.name ?? "You"}
             mySeat={ticket.seat}
             opponent={opponent?.name}

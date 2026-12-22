@@ -1,30 +1,29 @@
-import type { CSSProperties } from "react";
-
-import type { Card } from "../types";
-import { CardFace, cardLabel, describeCard } from "./CardFace";
+import { facts } from "../people";
+import type { Person } from "../types";
+import { CardFace } from "./CardFace";
+import { CardName } from "./CardName";
 
 interface Props {
-  cards: Card[];
+  cards: Person[];
   flipped: ReadonlySet<string>;
-  /** While choosing or guessing, a click picks a card instead of flipping it. */
+  /** Whether a click picks a card, to hide, guess or look at, instead of flipping it. */
   picking: boolean;
   picked: string | null;
   /** The other player's character, once the game is over. */
   revealed: string | null;
-  onCardClick: (characterId: string) => void;
+  onCardClick: (id: string) => void;
 }
 
-/** Tell the stylesheet how long the longest word is, so it can shrink a label that wouldn't fit. */
-function fitTo(label: string): CSSProperties {
-  const longest = Math.max(...label.split(" ").map((word) => word.length));
-  return { "--longest-word": longest } as CSSProperties;
+/** Scroll just far enough that the bar for a picked card doesn't cover the card itself. */
+function keepInView(face: HTMLElement) {
+  // In the next frame, because the bar isn't there yet.
+  requestAnimationFrame(() => face.scrollIntoView({ block: "nearest" }));
 }
 
 export function Board({ cards, flipped, picking, picked, revealed, onCardClick }: Props) {
   return (
     <ul className={picking ? "board picking" : "board"} aria-label="Characters">
       {cards.map((card) => {
-        const label = cardLabel(card);
         const down = flipped.has(card.id);
         const classes = [
           "face",
@@ -39,14 +38,17 @@ export function Board({ cards, flipped, picking, picked, revealed, onCardClick }
             <button
               type="button"
               className={classes}
-              aria-label={describeCard(card)}
+              aria-label={card.name}
               aria-pressed={picking ? picked === card.id : down}
-              onClick={() => onCardClick(card.id)}
+              // With a mouse, resting on a face says who it is.
+              title={`${card.name}: ${card.about}. ${facts(card)}`}
+              onClick={(event) => {
+                onCardClick(card.id);
+                if (picking) keepInView(event.currentTarget);
+              }}
             >
               <CardFace card={card} decorative />
-              <span className="face-name" style={fitTo(label)}>
-                {label}
-              </span>
+              <CardName card={card} />
             </button>
           </li>
         );

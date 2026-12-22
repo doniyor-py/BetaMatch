@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { getPhotoCredits } from "../api";
-import type { CreditedPhoto } from "../types";
+import type { PhotoCredit } from "../types";
+import { Dialog } from "./Dialog";
 
-/** A link that opens the credits of every photo in the famous deck. */
+/** A link that opens the credits of every photo. */
 export function PhotoCredits() {
   const [open, setOpen] = useState(false);
 
@@ -17,22 +18,9 @@ export function PhotoCredits() {
   );
 }
 
-/**
- * A modal and not a page of its own, so the room underneath stays connected.
- * The browser's <dialog> keeps the focus inside and closes on Escape.
- */
 function CreditsDialog({ onClose }: { onClose: () => void }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const [photos, setPhotos] = useState<CreditedPhoto[] | null>(null);
+  const [photos, setPhotos] = useState<PhotoCredit[] | null>(null);
   const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    // In development React runs effects twice, and opening twice is an error.
-    if (dialog && !dialog.open) {
-      dialog.showModal();
-    }
-  }, []);
 
   useEffect(() => {
     let cancelled = false; // ignore a reply that arrives after closing
@@ -46,16 +34,9 @@ function CreditsDialog({ onClose }: { onClose: () => void }) {
   }, []);
 
   return (
-    <dialog ref={dialogRef} className="credits" aria-labelledby="credits-title" onClose={onClose}>
-      <header>
-        <h2 id="credits-title">Photo credits</h2>
-        <button type="button" onClick={() => dialogRef.current?.close()}>
-          Close
-        </button>
-      </header>
+    <Dialog title="Photo credits" className="credits" onClose={onClose}>
       <p className="muted">
-        Photos of the famous people come from Wikimedia Commons, resized and cropped to fit the
-        cards.
+        The photos come from Wikimedia Commons, resized and cropped to fit the cards.
       </p>
       {failed && (
         <p className="error" role="alert">
@@ -65,26 +46,26 @@ function CreditsDialog({ onClose }: { onClose: () => void }) {
       {!photos && !failed && <p className="muted">Loading…</p>}
       {photos && (
         <ul>
-          {photos.map(({ name, credit }) => (
-            <li key={name}>
-              <strong>{name}</strong>
-              <span>Photo: {credit.author}</span>
+          {photos.map((photo) => (
+            <li key={photo.name}>
+              <strong>{photo.name}</strong>
+              <span>Photo: {photo.author}</span>
               <span>
-                {credit.license_url ? (
-                  <NewTabLink href={credit.license_url}>{credit.license}</NewTabLink>
+                {photo.license_url ? (
+                  <NewTabLink href={photo.license_url}>{photo.license}</NewTabLink>
                 ) : (
-                  credit.license
+                  photo.license
                 )}
                 {" · "}
-                <NewTabLink href={credit.source}>
-                  Wikimedia Commons<span className="sr-only"> page for {name}</span>
+                <NewTabLink href={photo.source}>
+                  Wikimedia Commons<span className="sr-only"> page for {photo.name}</span>
                 </NewTabLink>
               </span>
             </li>
           ))}
         </ul>
       )}
-    </dialog>
+    </Dialog>
   );
 }
 

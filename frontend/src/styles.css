@@ -1,16 +1,30 @@
 :root {
+  color-scheme: light dark;
   --bg: #f4f1ea;
   --surface: #ffffff;
   --ink: #1f2a2e;
   --muted: #5d6b70;
   --line: #e2ddd2;
   --accent: #0f766e;
+  --accent-strong: #0b5f58;
   --accent-ink: #ffffff;
   --accent-soft: #d8efec;
   --danger: #b42318;
   --danger-soft: #fde8e6;
+  --warning-line: #f2d38a;
+  --warning-soft: #fff4d6;
   --yes: #15803d;
   --no: #b42318;
+  --won: #dcfce7;
+  --lost: #fef3c7;
+  --gold: #c96a05;
+  --gold-soft: #fde68a;
+  --photo: #e6f0ee; /* behind a photo that is still loading */
+  --bubble: #f1efe9;
+  /* Each player keeps one color everywhere: in the top bar and the conversation.
+     Blue and orange stay apart for most kinds of color blindness too. */
+  --seat-0: #1d4ed8;
+  --seat-1: #b43a0a;
   --radius: 12px;
   --shadow: 0 1px 2px rgb(31 42 46 / 0.08), 0 4px 12px rgb(31 42 46 / 0.06);
 
@@ -18,6 +32,34 @@
   color: var(--ink);
   background: var(--bg);
   line-height: 1.45;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11181a;
+    --surface: #1b2427;
+    --ink: #e7ecec;
+    --muted: #9db0b4;
+    --line: #36454a;
+    --accent: #5eead4;
+    --accent-strong: #99f6e4;
+    --accent-ink: #06302c;
+    --accent-soft: #17403c;
+    --danger: #fda4a0;
+    --danger-soft: #4a1f1c;
+    --warning-line: #7a5f1c;
+    --warning-soft: #3d3112;
+    --no: #dc2626;
+    --won: #143a22;
+    --lost: #40310f;
+    --gold: #f59e0b;
+    --gold-soft: #7a5410;
+    --photo: #2a373b;
+    --bubble: #273337;
+    --seat-0: #93c5fd;
+    --seat-1: #fdba74;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3);
+  }
 }
 
 *,
@@ -29,12 +71,15 @@
 body {
   margin: 0;
   min-height: 100vh;
+  /* Keep clear of the notch when a phone is held sideways. */
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 }
 
 h1,
 h2,
 h3,
-p {
+p,
+fieldset {
   margin: 0;
 }
 
@@ -70,10 +115,11 @@ button.primary {
 }
 
 button.primary:hover:not(:disabled) {
-  background: #0b5f58;
+  background: var(--accent-strong);
 }
 
-input[type="text"] {
+input[type="text"],
+input[type="search"] {
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -81,11 +127,21 @@ input[type="text"] {
   background: var(--surface);
 }
 
-input[type="text"]:focus-visible,
-button:focus-visible {
-  outline: 3px solid var(--accent-soft);
-  outline-offset: 1px;
-  border-color: var(--accent);
+input[type="checkbox"],
+input[type="radio"] {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+:is(button, input):focus-visible,
+.chip:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The label around it shows the focus instead. */
+.chip input:focus-visible {
+  outline: none;
 }
 
 .brand {
@@ -96,6 +152,7 @@ button:focus-visible {
 
 .tagline {
   color: var(--muted);
+  text-wrap: balance; /* no single word on the last line */
 }
 
 .code {
@@ -124,10 +181,14 @@ button:focus-visible {
 }
 
 .banner {
-  background: #fff4d6;
-  border: 1px solid #f2d38a;
+  background: var(--warning-soft);
+  border: 1px solid var(--warning-line);
   padding: 0.6rem 1rem;
   border-radius: var(--radius);
+}
+
+.muted {
+  color: var(--muted);
 }
 
 .sr-only {
@@ -166,57 +227,125 @@ button:focus-visible {
   font-weight: 600;
 }
 
-/* Two radio buttons that look like cards: the whole card is clickable, and the
-   arrow keys and screen readers work as for any radio group. */
-.deck-choice {
+.field input {
+  font-weight: 400;
+}
+
+/* Some of the people in the game, in a row that overlaps a little. */
+.stars {
+  display: flex;
+  justify-content: center;
+  height: 60px; /* already there while they load, so the page doesn't jump */
+  margin-top: 0.6rem;
+}
+
+.stars .avatar {
+  width: 60px;
+  height: 60px;
+  margin-inline: -5px;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+}
+
+.last-room {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+fieldset {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-  margin: 0;
+  gap: 0.75rem;
+  min-width: 0; /* a fieldset is as wide as its content unless told otherwise */
   padding: 0;
   border: none;
 }
 
-.deck-choice legend {
+legend {
   margin-bottom: 0.35rem;
   padding: 0;
   font-weight: 600;
 }
 
-.deck-option {
+.chips {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
   gap: 0.4rem;
-  padding: 0.6rem 0.5rem;
-  border: 2px solid var(--line);
-  border-radius: 10px;
-  line-height: 1.25;
+}
+
+/* A checkbox, radio button or filter that looks like a small button. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.9rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.deck-option input {
-  flex: none;
-  margin: 0.15rem 0 0;
-  accent-color: var(--accent);
-}
-
-.deck-option strong {
-  font-size: 0.9rem;
-}
-
-.deck-option small {
-  display: block;
+.chip small {
   color: var(--muted);
+  font-weight: 400;
 }
 
-.deck-option:has(input:checked) {
+.chip:has(input:checked, input:indeterminate),
+.chip[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
 
-.deck-option:has(input:focus-visible) {
-  outline: 3px solid var(--accent-soft);
-  outline-offset: 1px;
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+}
+
+.switch strong {
+  font-size: 0.95rem;
+}
+
+.switch small {
+  display: block;
+  color: var(--muted);
+}
+
+.switch input {
+  flex: none;
+  appearance: none;
+  position: relative;
+  width: 2.8rem;
+  height: 1.6rem;
+  border-radius: 999px;
+  background: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.switch input::before {
+  content: "";
+  position: absolute;
+  inset: 0.2rem auto auto 0.2rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: translate 0.15s ease;
+}
+
+.switch input:checked {
+  background: var(--accent);
+}
+
+.switch input:checked::before {
+  translate: 1.2rem;
 }
 
 .divider {
@@ -272,12 +401,26 @@ button.link:hover:not(:disabled) {
 
 /* Room */
 
+/* A column and not a grid: something sticky can only move inside its own grid
+   area, but all the way through a column. */
+.room,
+.game {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
 .room {
   max-width: 1200px;
   margin: 0 auto;
   padding: 1rem 1.25rem 2rem;
-  display: grid;
-  gap: 1rem;
+}
+
+/* The connection is lost, or the other player's is: always good to know. */
+.room > .banner {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 2;
 }
 
 .topbar {
@@ -320,7 +463,7 @@ button.link:hover:not(:disabled) {
   width: 0.6rem;
   height: 0.6rem;
   border-radius: 50%;
-  background: #c4c4c4;
+  background: var(--muted);
 }
 
 .players li.online::before {
@@ -331,6 +474,25 @@ button.link:hover:not(:disabled) {
   color: var(--muted);
 }
 
+.players .seat-0 {
+  color: var(--seat-0);
+}
+
+.players .seat-1 {
+  color: var(--seat-1);
+}
+
+/* Games won. */
+.score {
+  min-width: 1.5rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: var(--line);
+  color: var(--ink);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
 .waiting {
   max-width: 560px;
   margin: 2rem auto;
@@ -339,16 +501,41 @@ button.link:hover:not(:disabled) {
   text-align: center;
 }
 
-.copy-link {
+.invite-link {
   display: flex;
   gap: 0.5rem;
 }
 
-/* Card faces. Each place that shows one sets its size through ".avatar". */
+/* Card faces. Each place that shows one sets its size. */
 
-.photo {
-  object-fit: cover;
-  object-position: center top; /* heads are near the top of a portrait */
+.avatar {
+  flex: none;
+  border-radius: 10px;
+  background: var(--photo);
+}
+
+.card-name {
+  --size: 0.85rem;
+  --min-size: 11px;
+  /* 100cqi is the card's inner width, and 0.7em is room enough for an average
+     letter, so "Shakespeare" shrinks to fit instead of being split. A name that
+     would need less than the minimum gets a shorter card_name in people.csv. */
+  font-size: clamp(var(--min-size), 100cqi / (var(--longest-word) * 0.7), var(--size));
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.person-facts {
+  display: grid;
+  line-height: 1.3;
+}
+
+.person-facts span {
+  font-size: 0.95rem;
+}
+
+.person-facts small {
+  color: var(--muted);
 }
 
 /* Stands in for a photo that couldn't be loaded. */
@@ -361,6 +548,29 @@ button.link:hover:not(:disabled) {
 }
 
 /* Board */
+
+.board-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  scroll-margin-block: 1rem 45vh; /* with a good part of the board below it */
+}
+
+.board-tools input[type="search"] {
+  flex: 1 1 8rem;
+  width: 8rem;
+  max-width: 16rem;
+  margin-left: auto;
+  padding-block: 0.4rem;
+}
+
+.tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  cursor: pointer;
+}
 
 .board {
   display: grid;
@@ -381,6 +591,7 @@ button.link:hover:not(:disabled) {
   justify-items: center;
   gap: 0.2rem;
   container-type: inline-size; /* lets the name below size itself to the card */
+  scroll-margin-block: 1rem 8rem; /* room for the bar for a picked card */
   white-space: normal;
   padding: 0.45rem 0.3rem 0.5rem;
   border: 2px solid transparent;
@@ -393,27 +604,19 @@ button.link:hover:not(:disabled) {
     filter 0.15s ease;
 }
 
-.face:hover:not(:disabled) {
-  transform: translateY(-2px);
-  border-color: var(--line);
+/* Only with a mouse: on a touch screen the last face tapped would keep this. */
+@media (hover: hover) {
+  .face:hover {
+    transform: translateY(-2px);
+    border-color: var(--line);
+  }
 }
 
 .face .avatar {
   width: 100%;
-  max-width: 88px;
+  max-width: 96px;
+  height: auto;
   aspect-ratio: 1;
-  border-radius: 10px;
-  background: #e6f0ee;
-}
-
-.face-name {
-  --size: 0.85rem;
-  /* 100cqi is the card's inner width, and 0.7em is room enough for an average
-     letter, so "Shakespeare" shrinks to fit instead of being split. Never below
-     11px: a name that needs less gets a shorter card_name in people.csv. */
-  font-size: clamp(11px, 100cqi / (var(--longest-word) * 0.7), var(--size));
-  line-height: 1.2;
-  overflow-wrap: anywhere;
 }
 
 .face.down {
@@ -422,7 +625,26 @@ button.link:hover:not(:disabled) {
   box-shadow: none;
 }
 
-.face.down .face-name {
+/* The card falls over, like in the board game. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  .face.down {
+    animation: fall 0.25s ease-out;
+  }
+}
+
+@keyframes fall {
+  from {
+    transform: perspective(300px) rotateX(-75deg);
+    opacity: 1;
+    filter: none;
+  }
+}
+
+.face.down .card-name {
   text-decoration: line-through;
 }
 
@@ -439,75 +661,85 @@ button.link:hover:not(:disabled) {
 }
 
 .face.revealed {
-  border-color: #f59e0b;
-  box-shadow: 0 0 0 4px #fde68a;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 4px var(--gold-soft);
   opacity: 1;
   filter: none;
 }
 
-/* Game layout: play area on the left, history (and chat) on the right */
+/* Under the board, but always on screen: it sticks to the bottom of the window
+   until the end of the board is in view. */
+.action-bar {
+  position: sticky;
+  bottom: calc(0.6rem + env(safe-area-inset-bottom));
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 4px 24px rgb(0 0 0 / 0.25);
+}
+
+.action-bar > p,
+.picked-person {
+  flex: 1 1 14rem;
+}
+
+.picked-person {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.picked-person .avatar {
+  width: 56px;
+  height: 56px;
+}
+
+.action-bar button {
+  padding: 0.45rem 0.9rem;
+}
+
+.actions,
+.flip-offer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Short errors, like "It's not your turn yet", wherever the player is looking. */
+.toast {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  z-index: 2;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  box-shadow: 0 4px 24px rgb(0 0 0 / 0.25);
+  translate: -50%;
+}
+
+/* Clear of the banner, whether that is in its own place or stuck to the top. */
+.banner ~ .layout .toast {
+  top: 11rem;
+}
+
+/* Game layout: play area on the left, the conversation on the right */
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr) 320px;
   gap: 1rem;
   align-items: start;
 }
 
-@media (max-width: 860px) {
-  .layout {
-    grid-template-columns: 1fr;
-  }
-
-  /* One column: put the conversation, where you ask and read answers, right
-     under the turn panel instead of below the whole board. "display: contents"
-     lets the game's parts and the conversation be ordered as siblings.
-     (".layout" in front so this beats the "display: grid" rule further down.) */
-  .layout .play,
-  .layout .game {
-    display: contents;
-  }
-
-  .turn {
-    order: 1;
-  }
-
-  .game > .error {
-    order: 2;
-  }
-
-  .side {
-    order: 3;
-  }
-
-  .pick-bar {
-    order: 4;
-  }
-
-  .board-hint {
-    order: 5;
-  }
-
-  .board {
-    order: 6;
-  }
-
-  /* Only as tall as its lines (up to a limit), so it doesn't push the board down. */
-  .layout .thread {
-    height: auto;
-    max-height: 220px;
-  }
-}
-
-.play,
-.side,
-.game {
-  display: grid;
-  gap: 1rem;
-}
-
-.muted {
-  color: var(--muted);
+.side {
+  position: sticky; /* stays next to the board while that scrolls */
+  top: 1rem;
 }
 
 /* Turn panel */
@@ -517,6 +749,9 @@ button.link:hover:not(:disabled) {
   flex-wrap: wrap;
   align-items: center;
   gap: 1rem 1.25rem;
+  /* As tall as a question with its answer buttons. Otherwise the board would
+     jump when one comes in, just as the player clicks on a face. */
+  min-height: 11.75rem;
 }
 
 .secret {
@@ -527,11 +762,13 @@ button.link:hover:not(:disabled) {
   border-right: 1px solid var(--line);
 }
 
+.secret > div {
+  max-width: 15rem;
+}
+
 .secret .avatar {
   width: 72px;
   height: 72px;
-  border-radius: 10px;
-  background: #e6f0ee;
 }
 
 .secret .label {
@@ -556,12 +793,12 @@ button.link:hover:not(:disabled) {
 /* The end of a game: a big colored banner, so nobody misses who won. */
 .turn.won {
   border: 2px solid var(--yes);
-  background: #dcfce7;
+  background: var(--won);
 }
 
 .turn.lost {
-  border: 2px solid #f59e0b;
-  background: #fef3c7;
+  border: 2px solid var(--gold);
+  background: var(--lost);
 }
 
 .turn-body h2.result {
@@ -575,16 +812,13 @@ button.link:hover:not(:disabled) {
 }
 
 .reveal .avatar {
-  flex: none;
-  width: 48px;
-  height: 48px;
-  border-radius: 8px;
-  background: #e6f0ee;
+  width: 56px;
+  height: 56px;
 }
 
 .turn.won .secret,
 .turn.lost .secret {
-  border-color: rgb(0 0 0 / 0.1);
+  border-color: rgb(128 128 128 / 0.3);
 }
 
 .question {
@@ -594,12 +828,13 @@ button.link:hover:not(:disabled) {
 
 .answer-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
 button.yes,
 button.no {
-  min-width: 5.5rem;
+  min-width: 5rem;
   color: #fff;
 }
 
@@ -611,38 +846,6 @@ button.yes {
 button.no {
   background: var(--no);
   border-color: var(--no);
-}
-
-/* Stays in view while you scroll the board, so the confirm button is never off screen. */
-.pick-bar {
-  position: sticky;
-  top: 0.5rem;
-  z-index: 1;
-  box-shadow: var(--shadow);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.6rem 1rem;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  background: var(--accent-soft);
-}
-
-.pick-bar span {
-  flex: 1;
-}
-
-.board-hint {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  color: var(--muted);
-}
-
-.board-hint strong {
-  color: var(--ink);
 }
 
 /* Conversation: questions, answers and chat in one thread */
@@ -660,7 +863,7 @@ button.no {
   display: grid;
   align-content: start;
   gap: 0.4rem;
-  height: 360px;
+  height: clamp(140px, 100dvh - 23rem, 400px); /* leaves room for the box below it */
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -672,7 +875,7 @@ button.no {
   max-width: 92%;
   padding: 0.35rem 0.6rem;
   border-radius: 10px;
-  background: #f1efe9;
+  background: var(--bubble);
   overflow-wrap: anywhere;
 }
 
@@ -686,14 +889,12 @@ button.no {
   font-weight: 700;
 }
 
-/* Each player keeps one color everywhere: in the top bar and the conversation.
-   Blue and orange stay apart for most kinds of color blindness too. */
-.seat-0 {
-  color: #1d4ed8;
+.who.seat-0 {
+  color: var(--seat-0);
 }
 
-.seat-1 {
-  color: #c2410c;
+.who.seat-1 {
+  color: var(--seat-1);
 }
 
 /* A question: who asked and what on the left, the answer on the right. */
@@ -710,7 +911,6 @@ button.no {
   padding: 0.1rem 0.75rem;
   border-radius: 999px;
   background: var(--line);
-  color: var(--muted);
   font-size: 0.8rem;
   font-weight: 700;
 }
@@ -718,10 +918,16 @@ button.no {
 .pill {
   padding: 0.05rem 0.5rem;
   border-radius: 999px;
-  color: #fff;
+  background: var(--muted);
+  color: var(--surface);
   font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
+}
+
+.pill.yes,
+.pill.no {
+  color: #fff;
 }
 
 .pill.yes {
@@ -730,10 +936,6 @@ button.no {
 
 .pill.no {
   background: var(--no);
-}
-
-.pill.waiting {
-  background: var(--muted);
 }
 
 .composer {
@@ -762,6 +964,24 @@ button.no {
   font-size: 0.85rem;
 }
 
+.ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.ideas button {
+  padding: 0.2rem 0.6rem;
+  border-style: dashed;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.ideas button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
 .mode button[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent);
@@ -770,20 +990,20 @@ button.no {
 
 /* A text box next to a button takes whatever width the button leaves. */
 .composer-row input,
-.copy-link input,
+.invite-link input,
 .join-row input {
   flex: 1;
   min-width: 0;
 }
 
-/* Photo credits */
+/* Dialogs: photo credits, and choosing people one by one */
 
 .credits-link {
   text-align: center;
   font-size: 0.85rem;
 }
 
-.credits {
+.dialog {
   width: min(560px, calc(100vw - 1.5rem));
   max-height: min(720px, calc(100dvh - 1.5rem));
   padding: 1.25rem;
@@ -798,28 +1018,30 @@ button.no {
 }
 
 /* Only while open: a closed <dialog> is hidden by "display: none". */
-.credits[open] {
+.dialog[open] {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 }
 
-.credits::backdrop {
-  background: rgb(31 42 46 / 0.5);
+.dialog::backdrop {
+  background: rgb(10 18 20 / 0.6);
 }
 
-.credits header {
+.dialog header {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-.credits h2 {
+.dialog h2 {
   font-size: 1.15rem;
 }
 
 /* The list scrolls and the title with its Close button stays put. */
-.credits ul {
+.credits ul,
+.people-list {
+  flex: 1;
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -839,22 +1061,187 @@ button.no {
   color: var(--accent);
 }
 
-/* Phones: four faces per row and a tighter frame, so the board needs less scrolling. */
+.people-dialog {
+  width: min(860px, calc(100vw - 1.5rem));
+  height: 100dvh;
+}
+
+.too-few {
+  color: var(--danger);
+}
+
+.bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.bulk p {
+  margin-right: auto;
+}
+
+.bulk button {
+  padding: 0.3rem 0.8rem;
+  font-size: 0.9rem;
+}
+
+.people-list h3 {
+  margin: 0.75rem 0 0.4rem;
+  font-size: 1rem;
+}
+
+.people-list ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Hundreds of people: the browser skips the ones that aren't on screen. */
+.people-list li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 124px;
+}
+
+.person-option {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.2rem;
+  height: 100%;
+  container-type: inline-size;
+  padding: 0.4rem 0.2rem;
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+.person-option .avatar {
+  width: 72px;
+  height: 72px;
+}
+
+.person-option input {
+  position: absolute;
+  top: 0.35rem;
+  left: 0.35rem;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.person-option:has(input:not(:checked)) {
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.person-option input:not(:checked) + .avatar {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+/* From here on: smaller screens. These rules come last, so they win. */
+
+@media (max-width: 940px) {
+  /* One column: put the conversation, where you ask and read answers, right
+     under the turn panel instead of below the whole board. "display: contents"
+     lets the game's parts and the conversation be ordered as siblings. */
+  .layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .play,
+  .game {
+    display: contents;
+  }
+
+  .turn {
+    order: 1;
+    min-height: 0;
+  }
+
+  .side {
+    position: static;
+    order: 2;
+  }
+
+  .board-tools {
+    order: 3;
+    scroll-margin-bottom: 75vh;
+  }
+
+  .board-tools input[type="search"] {
+    max-width: none;
+  }
+
+  .no-faces {
+    order: 4;
+  }
+
+  .board {
+    order: 5;
+  }
+
+  .action-bar {
+    order: 6;
+  }
+
+  /* Only as tall as its lines (up to a limit), so it doesn't push the board down. */
+  .thread {
+    height: auto;
+    max-height: 200px;
+  }
+}
+
+/* Phones: smaller faces, four in a row on most, and a tighter frame. */
 @media (max-width: 560px) {
   .room {
     padding: 0.75rem 0.75rem 1.5rem;
   }
 
+  /* The players get a row of their own. */
+  .topbar > button {
+    margin-left: auto;
+    padding: 0.35rem 0.9rem;
+  }
+
+  .players {
+    order: 1;
+    width: 100%;
+    margin: 0;
+  }
+
   .board {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
     gap: 0.4rem;
   }
 
+  /* No space at the sides: the longest names need all of it. */
   .face {
-    padding: 0.3rem 0.2rem 0.35rem;
+    padding: 0.3rem 0 0.35rem;
+    scroll-margin-bottom: 11rem;
   }
 
-  .face-name {
+  .person-option {
+    padding-inline: 0;
+  }
+
+  .people-list ul {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  }
+
+  .waiting {
+    margin-block: 0;
+  }
+
+  .card-name {
     --size: 0.75rem;
   }
 
@@ -862,11 +1249,39 @@ button.no {
     padding-right: 0;
     border-right: none;
   }
+
+  .people-dialog {
+    width: 100vw;
+    max-width: none;
+    max-height: none;
+    padding: 0.9rem 0.9rem env(safe-area-inset-bottom);
+    border-radius: 0;
+  }
+
+  /* One row to swipe through, which leaves more room for the faces. */
+  .people-dialog .chips {
+    flex: none;
+    flex-wrap: nowrap;
+    margin-inline: -0.9rem;
+    padding: 2px 0.9rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+
+  .lobby {
+    gap: 1rem;
+    padding-block: 1.25rem;
+  }
 }
 
-/* Small phones: "Shakespeare" needs a little more of the card's width. */
-@media (max-width: 380px) {
-  .face {
-    padding-inline: 0.1rem;
+/* Small phones: still four faces in a row, except on the very smallest. */
+@media (max-width: 400px) {
+  .board {
+    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  }
+
+  .card-name {
+    --min-size: 10.5px;
   }
 }

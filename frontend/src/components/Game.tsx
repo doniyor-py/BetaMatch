@@ -1,135 +1,239 @@
-import { useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
-import type { ClientMessage, GameView } from "../types";
-import { useFlippedCards } from "../useFlippedCards";
+import { matches, searchWords } from "../people";
+import { ruledOut } from "../traits";
+import type { ClientMessage, GameView, Person } from "../types";
+import type { FlippedCards } from "../useFlippedCards";
+import { useInView } from "../useInView";
 import { Board } from "./Board";
+import { CardFace } from "./CardFace";
+import { PersonFacts } from "./PersonFacts";
 import { TurnPanel } from "./TurnPanel";
+import { TurnReminder } from "./TurnReminder";
 
 interface Props {
-  code: string;
   game: GameView;
   opponent: string;
+  board: FlippedCards;
   error: string | null;
   send: (message: ClientMessage) => void;
 }
 
-export function Game({ code, game, opponent, error, send }: Props) {
+export function Game({ game, opponent, board, error, send }: Props) {
   const { cards } = game;
-  const { flipped, toggle } = useFlippedCards(code, game.phase);
-  const [guessing, setGuessing] = useState(false);
-  const [picked, setPicked] = useState<string | null>(null);
+  const { dealt, flipped, toggle, flipDown, undo } = board;
+  const [mode, setMode] = useState<"flip" | "look" | "guess">("flip");
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const [hideFlipped, setHideFlipped] = useState(false);
+  // Only counts in the game it was typed in: the next one starts with every face.
+  const [lastSearch, setLastSearch] = useState({ dealt, text: "" });
+  const search = lastSearch.dealt === dealt ? lastSearch.text : "";
+  const panelRef = useRef<HTMLElement>(null);
+  const panelInView = useInView(panelRef);
+  const toolsRef = useRef<HTMLDivElement>(null);
 
-  // A click on a card picks it while you choose your own character, or while
-  // you guess theirs. The rest of the time it flips the card.
+  // A click on a card flips it, except while you choose your own character,
+  // guess theirs, or just want to see who someone is.
   const choosing = game.phase === "choosing" && game.your_character === null;
   const canGuess = game.phase === "asking" && game.your_turn;
   // Guess mode only makes sense on your own turn. If the turn moves on, leave it.
-  if (guessing && !canGuess) {
-    setGuessing(false);
+  if (mode === "guess" && !canGuess) {
+    setMode("flip");
   }
-  const picking = choosing || (guessing && canGuess);
-  if (picked && !picking) {
-    setPicked(null);
+  const picking = choosing || mode !== "flip";
+  if (pickedId && !picking) {
+    setPickedId(null);
   }
+  const picked = cards.find((card) => card.id === pickedId);
 
-  function stopGuessing() {
-    setGuessing(false);
-    setPicked(null);
-  }
-
-  function confirmPick() {
-    if (!picked) return;
-    if (choosing) {
-      // Keep the card highlighted until the server confirms the choice.
-      send({ type: "choose", character_id: picked });
-    } else {
-      send({ type: "guess", character_id: picked });
-      stopGuessing();
-    }
-  }
-
-  const pickedName = cards.find((card) => card.id === picked)?.name;
   const stillUp = cards.filter((card) => !flipped.has(card.id));
   const lastOne = stillUp.length === 1 ? stillUp[0] : null;
+  const shown = (hideFlipped ? stillUp : cards).filter((card) => matches(searchWords(card), search));
+
+  function startGuess() {
+    setMode("guess");
+    setPickedId(null); // it may be someone the player only looked up
+    // On a phone the board may still be further down.
+    toolsRef.current?.scrollIntoView({ block: "nearest" });
+  }
+
+  function guess(card: Person) {
+    send({ type: "guess", character_id: card.id });
+    setMode("flip");
+  }
+
+  function surprise() {
+    setPickedId(cards[Math.floor(Math.random() * cards.length)].id);
+  }
+
+  // What this player's latest answer rules out, minus what is down already.
+  const lastAnswer = game.history.filter((question) => question.you_asked).at(-1);
+  const isOut = lastAnswer ? ruledOut(lastAnswer, stillUp) : [];
+  const flipOffer = game.phase !== "over" && (isOut.length > 0 || undo) && (
+    <div className="flip-offer">
+      {isOut.length > 0 && (
+        <button
+          type="button"
+          className="primary"
+          onClick={() => flipDown(isOut.map((card) => card.id))}
+        >
+          Flip down the {isOut.length === 1 ? "face" : `${isOut.length} faces`} it rules out
+        </button>
+      )}
+      {undo && (
+        <button type="button" onClick={undo}>
+          Undo flip
+        </button>
+      )}
+    </div>
+  );
+
+  let bar: ReactNode = null;
+  if (choosing && picked) {
+    // Keep the card picked after confirming, until the server says it's chosen.
+    bar = (
+      <PickedPerson person={picked}>
+        <button
+          type="button"
+          className="primary"
+          onClick={() => send({ type: "choose", character_id: picked.id })}
+        >
+          Hide {picked.card_name}
+        </button>
+      </PickedPerson>
+    );
+  } else if (mode === "guess") {
+    const cancel = (
+      <button type="button" onClick={() => setMode("flip")}>
+        Cancel
+      </button>
+    );
+    bar = picked ? (
+      <PickedPerson person={picked}>
+        <button type="button" className="primary" onClick={() => guess(picked)}>
+          Guess {picked.card_name}
+        </button>
+        {cancel}
+      </PickedPerson>
+    ) : (
+      <>
+        <p>Choose who you think {opponent} is hiding. A wrong guess ends your turn.</p>
+        {cancel}
+      </>
+    );
+  } else if (picked) {
+    bar = (
+      <PickedPerson person={picked}>
+        <button type="button" onClick={() => toggle(picked.id)}>
+          {flipped.has(picked.id) ? "Put back up" : "Flip down"}
+        </button>
+        {canGuess && (
+          <button type="button" className="primary" onClick={() => guess(picked)}>
+            Guess {picked.card_name}
+          </button>
+        )}
+        <button type="button" onClick={() => setPickedId(null)}>
+          Close
+        </button>
+      </PickedPerson>
+    );
+  } else if (!panelInView) {
+    bar = (
+      <TurnReminder
+        game={game}
+        opponent={opponent}
+        send={send}
+        flipOffer={flipOffer}
+        onSurprise={surprise}
+        onStartGuess={startGuess}
+      />
+    );
+  }
 
   return (
     <div className="game">
       <TurnPanel
+        ref={panelRef}
         game={game}
         opponent={opponent}
         send={send}
-        onStartGuess={() => setGuessing(true)}
+        flipOffer={flipOffer}
+        onSurprise={surprise}
+        onStartGuess={startGuess}
       />
 
       {error && (
-        <p className="error" role="alert">
+        <p className="error toast" role="alert">
           {error}
         </p>
       )}
 
-      {choosing && pickedName && (
-        <div className="pick-bar" role="status">
-          <span>
-            Hide <strong>{pickedName}</strong>? {opponent} will try to guess who you picked.
-          </span>
-          <button type="button" className="primary" onClick={confirmPick}>
-            Hide {pickedName}
-          </button>
-        </div>
-      )}
-
-      {guessing && canGuess && (
-        <div className="pick-bar" role="status">
-          {pickedName ? (
-            <>
-              <span>
-                Guess <strong>{pickedName}</strong>? If you're wrong, your turn ends.
-              </span>
-              <button type="button" className="primary" onClick={confirmPick}>
-                Guess {pickedName}
+      <div ref={toolsRef} className="board-tools">
+        {!choosing && (
+          <>
+            {lastOne && canGuess ? (
+              <p>
+                Only <strong>{lastOne.name}</strong> is left.{" "}
+                <button type="button" className="primary" onClick={() => guess(lastOne)}>
+                  Guess {lastOne.card_name}
+                </button>
+              </p>
+            ) : (
+              <p>
+                <strong>{stillUp.length}</strong> of {cards.length} faces still up
+              </p>
+            )}
+            <div className="mode" role="group" aria-label="A click on a face">
+              <button type="button" aria-pressed={mode === "flip"} onClick={() => setMode("flip")}>
+                Flip
               </button>
-            </>
-          ) : (
-            <span>Click the character you think {opponent} is hiding.</span>
-          )}
-          <button type="button" onClick={stopGuessing}>
-            Cancel
-          </button>
-        </div>
-      )}
-
-      {!picking && game.phase !== "over" && (
-        <p className="board-hint">
-          {lastOne && canGuess ? (
-            <>
-              <span>
-                Only <strong>{lastOne.name}</strong> is left.
-              </span>
-              <button
-                type="button"
-                className="primary"
-                onClick={() => send({ type: "guess", character_id: lastOne.id })}
-              >
-                Guess {lastOne.name}
+              <button type="button" aria-pressed={mode === "look"} onClick={() => setMode("look")}>
+                Who is it?
               </button>
-            </>
-          ) : (
-            <span>
-              <strong>{stillUp.length}</strong> of {cards.length} faces still up. Click a face
-              to flip it down once your answers rule it out.
-            </span>
-          )}
-        </p>
-      )}
+            </div>
+            <label className="tick">
+              <input
+                type="checkbox"
+                checked={hideFlipped}
+                onChange={(event) => setHideFlipped(event.target.checked)}
+              />
+              Hide flipped
+            </label>
+          </>
+        )}
+        <input
+          type="search"
+          value={search}
+          placeholder="Find someone"
+          aria-label="Find someone on the board"
+          onChange={(event) => setLastSearch({ dealt, text: event.target.value })}
+        />
+      </div>
 
+      {shown.length === 0 && <p className="muted no-faces">No faces to show here.</p>}
       <Board
-        cards={cards}
+        cards={shown}
         flipped={flipped}
         picking={picking}
-        picked={picked}
+        picked={pickedId}
         revealed={game.their_character}
-        onCardClick={picking ? setPicked : toggle}
+        onCardClick={picking ? setPickedId : toggle}
       />
+
+      {bar && <div className="action-bar">{bar}</div>}
     </div>
+  );
+}
+
+/** Who a picked card is, and what the player can do with it. */
+function PickedPerson({ person, children }: { person: Person; children: ReactNode }) {
+  return (
+    <>
+      <div className="picked-person" role="status">
+        <CardFace card={person} decorative />
+        <PersonFacts person={person} />
+      </div>
+      <div className="actions">{children}</div>
+    </>
   );
 }

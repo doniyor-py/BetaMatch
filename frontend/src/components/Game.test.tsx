@@ -1,60 +1,68 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { Character, FamousPerson, GameView } from "../types";
+import { LENA, person, view } from "../test-helpers";
+import type { AnsweredQuestion, GameView } from "../types";
+import { useFlippedCards } from "../useFlippedCards";
 import { Game } from "./Game";
 
-const characters: Character[] = [
-  { id: "hiro", name: "Hiro", hair: "black", glasses: true, hat: true, beard: false },
-  { id: "lena", name: "Lena", hair: "blond", glasses: true, hat: false, beard: false },
+const PEOPLE = [
+  person("Jane Featherstonehaugh", { card_name: "Jane F." }),
+  person("Cher", { country: "Armenia", continent: "Asia" }),
 ];
 
-const credit = { author: "Ann", license: "CC0", license_url: null, source: "https://example.com" };
-const people: FamousPerson[] = [
-  {
-    id: "jane-featherstonehaugh",
-    name: "Jane Featherstonehaugh",
-    card_name: "Jane F.",
-    category: "film",
-    image: "/faces/jane.jpg",
-    credit,
-  },
-  { id: "cher", name: "Cher", card_name: "Cher", category: "music", image: "/faces/cher.jpg", credit },
-];
-
-function view(changes: Partial<GameView> = {}): GameView {
-  return {
-    deck: "classic",
-    cards: characters,
-    phase: "asking",
-    your_turn: true,
-    your_character: "hiro",
-    they_chose: true,
-    question: null,
-    history: [],
-    their_character: null,
-    you_won: null,
-    ...changes,
-  };
+function TestGame({ game, send }: { game: GameView; send: () => void }) {
+  const board = useFlippedCards("p1", game.cards);
+  return <Game game={game} opponent="Ben" board={board} error={null} send={send} />;
 }
 
 function renderGame(game: GameView) {
   const send = vi.fn();
-  render(<Game code="ABC234" game={game} opponent="Ben" error={null} send={send} />);
+  render(<TestGame game={game} send={send} />);
   return send;
 }
 
-const face = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}:`) });
+const board = () => within(screen.getByRole("list", { name: "Characters" }));
+const face = (name: string) => board().getByRole("button", { name });
+const facesOnBoard = () => board().queryAllByRole("button").map((card) => card.textContent);
+const isDown = (name: string) => face(name).getAttribute("aria-pressed") === "true";
+const searchBox = () =>
+  screen.getByRole<HTMLInputElement>("searchbox", { name: "Find someone on the board" });
+const click = (button: string | RegExp) =>
+  fireEvent.click(screen.getByRole("button", { name: button }));
 
-describe("Game", () => {
-  it("hides the character the player picks, once they confirm", () => {
-    const send = renderGame(view({ phase: "choosing", your_turn: false, your_character: null }));
+describe("choosing a character", () => {
+  const choosing = view({ phase: "choosing", your_turn: false, your_character: null });
+
+  it("hides the one the player picks, once they confirm", () => {
+    const send = renderGame(choosing);
 
     fireEvent.click(face("Lena"));
     expect(send).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Hide Lena" }));
+    click("Hide Lena");
 
     expect(send).toHaveBeenCalledWith({ type: "choose", character_id: "lena" });
+  });
+
+  it("says who someone is before the player commits to them", () => {
+    renderGame(choosing);
+
+    fireEvent.click(face("Lena"));
+
+    expect(screen.getByRole("status").textContent).toBe(
+      "LenaGhanaian painterBorn 1950 · Ghana, Africa · Art & books",
+    );
+  });
+
+  it("can pick someone at random, still to be confirmed", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.99);
+    const send = renderGame(choosing);
+
+    click("Surprise me");
+    click("Hide Lena");
+
+    expect(send).toHaveBeenCalledWith({ type: "choose", character_id: "lena" });
+    vi.restoreAllMocks();
   });
 
   it("flips cards instead of picking once the player has chosen", () => {
@@ -62,61 +70,251 @@ describe("Game", () => {
 
     fireEvent.click(face("Lena"));
 
-    expect(face("Lena").getAttribute("aria-pressed")).toBe("true");
+    expect(isDown("Lena")).toBe(true);
     expect(screen.queryByRole("button", { name: "Hide Lena" })).toBeNull();
   });
+});
 
+describe("the board", () => {
   it("counts the faces still up", () => {
     renderGame(view({ your_turn: false }));
 
     fireEvent.click(face("Hiro"));
 
-    expect(screen.getByText(/faces still up/).textContent).toMatch(/^1 of 2 faces still up/);
+    expect(screen.getByText(/faces still up/).textContent).toBe("1 of 2 faces still up");
   });
 
   it("offers the last face still up as a guess", () => {
     const send = renderGame(view());
 
     fireEvent.click(face("Hiro"));
-    fireEvent.click(screen.getByRole("button", { name: "Guess Lena" }));
+    click("Guess Lena");
 
     expect(send).toHaveBeenCalledWith({ type: "guess", character_id: "lena" });
   });
 
-  it("shows the photos of a famous game on the board, as your character and in the reveal", () => {
-    const famous: Partial<GameView> = { deck: "famous", cards: people, your_character: "jane-featherstonehaugh" };
-    renderGame(view({ ...famous, phase: "over", their_character: "cher", you_won: true }));
+  it("says who someone is without flipping them, and offers what to do next", () => {
+    const send = renderGame(view());
 
-    const photos = [...document.querySelectorAll("img")].map((img) => img.getAttribute("src"));
-    expect(photos).toEqual([
-      "/faces/jane.jpg", // you're hiding
-      "/faces/cher.jpg", // they were hiding
-      "/faces/jane.jpg", // the board
-      "/faces/cher.jpg",
-    ]);
-    expect(screen.getByRole("button", { name: "Cher" }).className).toBe("face revealed");
+    click("Who is it?");
+    fireEvent.click(face("Lena"));
+
+    expect(screen.getByRole("status").textContent).toContain("Ghanaian painter");
+    click("Flip down");
+    expect(screen.getByRole("button", { name: "Put back up" })).toBeTruthy();
+    click("Guess Lena");
+    expect(send).toHaveBeenCalledWith({ type: "guess", character_id: "lena" });
+
+    // Back to flipping.
+    click("Flip");
+    fireEvent.click(face("Hiro"));
+    expect(isDown("Hiro")).toBe(true);
+  });
+
+  it("finds someone by name, country or job", () => {
+    renderGame(view({ cards: PEOPLE }));
+
+    fireEvent.change(searchBox(), { target: { value: "armen" } });
+    expect(facesOnBoard()).toEqual(["Cher"]);
+
+    fireEvent.change(searchBox(), { target: { value: "nobody" } });
+    expect(facesOnBoard()).toEqual([]);
+    expect(screen.getByText("No faces to show here.")).toBeTruthy();
+  });
+
+  it("forgets the search when the next game starts", () => {
+    const { rerender } = render(<TestGame game={view({ cards: PEOPLE })} send={vi.fn()} />);
+    fireEvent.change(searchBox(), { target: { value: "armen" } });
+
+    rerender(<TestGame game={view()} send={vi.fn()} />);
+
+    expect(facesOnBoard()).toEqual(["Hiro", "Lena"]);
+    expect(searchBox().value).toBe("");
+  });
+
+  it("can hide the faces that are down", () => {
+    renderGame(view());
+    fireEvent.click(face("Hiro"));
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Hide flipped" }));
+
+    expect(facesOnBoard()).toEqual(["Lena"]);
   });
 
   it("shows the short card name on the board only, and the full name everywhere else", () => {
     const jane = "jane-featherstonehaugh";
-    const famous: Partial<GameView> = { deck: "famous", cards: people, your_character: jane };
-    renderGame(view({ ...famous, phase: "over", their_character: jane, you_won: true }));
+    renderGame(
+      view({ cards: PEOPLE, your_character: jane, phase: "over", their_character: jane, you_won: true }),
+    );
 
     // The button is found by its aria-label, so that has the full name.
-    const card = screen.getByRole("button", { name: "Jane Featherstonehaugh" });
-    expect(card.textContent).toBe("Jane F.");
+    expect(face("Jane Featherstonehaugh").textContent).toBe("Jane F.");
     // "You're hiding" and the reveal.
     expect(screen.getAllByText("Jane Featherstonehaugh")).toHaveLength(2);
     expect(screen.getAllByText("Jane F.")).toHaveLength(1);
   });
 
+  it("marks who the other player was hiding at the end", () => {
+    renderGame(view({ phase: "over", their_character: "lena", you_won: true }));
+
+    expect(face("Lena").className).toBe("face revealed");
+    expect(face("Hiro").className).toBe("face");
+  });
+});
+
+describe("guessing", () => {
   it("guesses the picked card in guess mode", () => {
     const send = renderGame(view());
 
-    fireEvent.click(screen.getByRole("button", { name: "Make a guess" }));
+    click("Make a guess");
     fireEvent.click(face("Lena"));
-    fireEvent.click(screen.getByRole("button", { name: "Guess Lena" }));
+    click("Guess Lena");
 
     expect(send).toHaveBeenCalledWith({ type: "guess", character_id: "lena" });
+  });
+
+  it("goes back to flipping when the player cancels", () => {
+    renderGame(view());
+
+    click("Make a guess");
+    fireEvent.click(face("Lena"));
+    click("Cancel");
+    fireEvent.click(face("Lena"));
+
+    expect(isDown("Lena")).toBe(true);
+  });
+});
+
+describe("flipping down everyone an answer rules out", () => {
+  const cards = [person("Ann"), person("Bea"), person("Cal", { gender: "man" }), LENA];
+  const answered = (question: string, answer: boolean | null): AnsweredQuestion[] => [
+    { you_asked: true, question, answer, guess: null },
+  ];
+  const afterAsking = (question: string, answer: boolean | null) =>
+    view({ cards, your_character: "ann", your_turn: false, history: answered(question, answer) });
+
+  it("does it in one click, and can undo it", () => {
+    renderGame(afterAsking("Is it a man?", true));
+
+    click("Flip down the 3 faces it rules out");
+    expect(cards.map((card) => isDown(card.name))).toEqual([true, true, false, true]);
+    expect(screen.queryByRole("button", { name: /it rules out/ })).toBeNull();
+
+    click("Undo flip");
+    expect(cards.some((card) => isDown(card.name))).toBe(false);
+  });
+
+  it("only counts faces that are still up", () => {
+    renderGame(afterAsking("Is it a man?", true));
+
+    fireEvent.click(face("Ann"));
+    fireEvent.click(face("Bea"));
+
+    expect(screen.getByRole("button", { name: "Flip down the face it rules out" })).toBeTruthy();
+  });
+
+  it.each([
+    ["the cards don't know the answer", afterAsking("Are they tall?", true)],
+    ["the other player wasn't sure", afterAsking("Is it a man?", null)],
+    ["nothing was asked yet", view({ cards })],
+  ])("offers nothing when %s", (_, game) => {
+    renderGame(game);
+
+    expect(screen.queryByRole("button", { name: /it rules out/ })).toBeNull();
+  });
+});
+
+describe("the other player's turn", () => {
+  const answered = { question: "Tall?", answer: null, guess: null };
+
+  it.each([
+    ["is on its own", false, "They're thinking of a question…"],
+    ["has faces to flip", true, "While they think, flip down the faces your answers ruled out."],
+  ])("says so when the player %s", (_, you_asked, text) => {
+    renderGame(view({ your_turn: false, history: [{ ...answered, you_asked }] }));
+
+    expect(screen.getByText(text)).toBeTruthy();
+  });
+});
+
+describe("the bar for a player who scrolled down", () => {
+  /** Pretends that the turn panel has been scrolled off the screen. */
+  function scrollPanelAway() {
+    let report: IntersectionObserverCallback;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          report = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    return () =>
+      act(() =>
+        report([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver),
+      );
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("reminds a player who still has to pick a character", () => {
+    const scroll = scrollPanelAway();
+    renderGame(view({ phase: "choosing", your_turn: false, your_character: null }));
+    scroll();
+
+    expect(document.querySelector(".action-bar")?.textContent).toContain("Pick your character");
+    fireEvent.click(screen.getAllByRole("button", { name: "Surprise me" })[1]);
+
+    expect(screen.getByRole("button", { name: /^Hide / })).toBeTruthy();
+  });
+
+  it("answers a question from there", () => {
+    const scroll = scrollPanelAway();
+    const send = renderGame(view({ phase: "answering", your_turn: false, question: "Rich?" }));
+    expect(screen.getAllByRole("button", { name: "No" })).toHaveLength(1);
+
+    scroll();
+
+    const [, inBar] = screen.getAllByRole("button", { name: "No" });
+    fireEvent.click(inBar);
+    expect(send).toHaveBeenCalledWith({ type: "answer", answer: false });
+  });
+
+  it("says that it's the player's turn, and lets them guess", () => {
+    const scroll = scrollPanelAway();
+    const send = renderGame(view());
+    scroll();
+
+    expect(screen.getAllByText("Your turn")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Ask a question" })).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "Make a guess" })[1]);
+    fireEvent.click(face("Lena"));
+    click("Guess Lena");
+    expect(send).toHaveBeenCalledWith({ type: "guess", character_id: "lena" });
+  });
+
+  it.each([
+    ["the other player is still picking", view({ phase: "choosing", your_turn: false }), "Waiting for Ben to pick…"],
+    ["nobody has asked yet", view({ your_turn: false }), "Ben is thinking of a question…"],
+    ["the other player has to answer", view({ phase: "answering", question: "Rich?" }), "Waiting for Ben to answer…"],
+  ])("says what the player is waiting for when %s", (_, game, text) => {
+    const scroll = scrollPanelAway();
+    renderGame(game);
+    scroll();
+
+    expect(document.querySelector(".action-bar")?.textContent).toBe(text);
+  });
+
+  it("says who won, and who the other player was hiding", () => {
+    const scroll = scrollPanelAway();
+    renderGame(view({ phase: "over", their_character: "lena", you_won: false }));
+    scroll();
+
+    expect(screen.getByText("They were hiding Lena.")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Play again" })).toHaveLength(2);
   });
 });

@@ -1,48 +1,72 @@
-import type { ClientMessage, GameView } from "../types";
+import type { ReactNode, Ref } from "react";
+
+import { traitOf } from "../traits";
+import type { AnsweredQuestion, ClientMessage, GameView, Person } from "../types";
 import { CardFace } from "./CardFace";
+import { PersonFacts } from "./PersonFacts";
+
+type Send = (message: ClientMessage) => void;
 
 interface Props {
   game: GameView;
   opponent: string;
-  send: (message: ClientMessage) => void;
+  send: Send;
+  /** An offer to flip down the faces that the last answer ruled out. */
+  flipOffer: ReactNode;
+  /** Pick a character at random, for players who can't decide. */
+  onSurprise: () => void;
   /** Switch the board to guess mode, where a click picks a card. */
   onStartGuess: () => void;
+  ref?: Ref<HTMLElement>;
 }
 
 /** What this player can do right now. Every move goes to the server, which decides what happens. */
-export function TurnPanel(props: Props) {
+export function TurnPanel({ ref, ...props }: Props) {
   const { game } = props;
   const mine = game.cards.find((card) => card.id === game.your_character);
   const ending = game.phase === "over" ? (game.you_won ? " won" : " lost") : "";
 
   return (
-    <section className={`card turn${ending}`} aria-live="polite">
+    <section ref={ref} className={`card turn${ending}`} aria-live="polite">
       {mine && (
         <div className="secret">
           <CardFace card={mine} />
           <div>
             <span className="label">You're hiding</span>
-            <strong>{mine.name}</strong>
+            <PersonFacts person={mine} />
           </div>
         </div>
       )}
       <div className="turn-body">
-        <TurnBody {...props} />
+        <TurnBody {...props} mine={mine} />
       </div>
     </section>
   );
 }
 
-function TurnBody({ game, opponent, send, onStartGuess }: Props) {
+function TurnBody({
+  game,
+  mine,
+  opponent,
+  send,
+  flipOffer,
+  onSurprise,
+  onStartGuess,
+}: Props & { mine: Person | undefined }) {
   if (game.phase === "choosing") {
-    if (!game.your_character) {
+    if (!mine) {
       return (
         <>
           <h2>Pick your character</h2>
           <p className="muted">
-            Click a face on the board to hide it. {opponent}{" "}
+            Choose a face on the board to hide. {opponent}{" "}
             {game.they_chose ? "has already picked theirs." : "is picking theirs too."}
           </p>
+          <div>
+            <button type="button" onClick={onSurprise}>
+              Surprise me
+            </button>
+          </div>
         </>
       );
     }
@@ -66,7 +90,7 @@ function TurnBody({ game, opponent, send, onStartGuess }: Props) {
               {game.you_won
                 ? `You guessed it: ${opponent} was hiding `
                 : `${opponent} guessed your character first. They were hiding `}
-              <strong>{theirs.name}</strong>.
+              <strong>{theirs.name}</strong>, {theirs.about}.
             </p>
           </div>
         )}
@@ -93,32 +117,33 @@ function TurnBody({ game, opponent, send, onStartGuess }: Props) {
       <>
         <h2>{opponent} asks:</h2>
         <p className="question">“{game.question}”</p>
-        <div className="answer-buttons">
-          <button type="button" className="yes" onClick={() => send({ type: "answer", answer: true })}>
-            Yes
-          </button>
-          <button type="button" className="no" onClick={() => send({ type: "answer", answer: false })}>
-            No
-          </button>
-        </div>
+        <AnswerButtons game={game} send={send} />
       </>
     );
   }
 
   if (!game.your_turn) {
+    const gotAnswers = game.history.some((question) => question.you_asked);
     return (
       <>
         <h2>{opponent}'s turn</h2>
         <LastMove game={game} opponent={opponent} />
-        <p className="muted">
-          {game.history.length > 0
-            ? "While they think, flip down the faces your answers ruled out."
-            : "They're thinking of a question…"}
-        </p>
+        {flipOffer || (
+          <p className="muted">
+            {gotAnswers
+              ? "While they think, flip down the faces your answers ruled out."
+              : "They're thinking of a question…"}
+          </p>
+        )}
       </>
     );
   }
 
+  const makeAGuess = (
+    <button type="button" className="link" onClick={onStartGuess}>
+      Make a guess
+    </button>
+  );
   // Any name works as an example, as long as it's on the board.
   const example = game.cards.find((card) => card.id !== game.your_character);
 
@@ -126,39 +151,69 @@ function TurnBody({ game, opponent, send, onStartGuess }: Props) {
     <>
       <h2>Your turn</h2>
       <LastMove game={game} opponent={opponent} />
-      <p className="muted">
-        Ask a yes/no question in the conversation. To guess, ask “Is it {example?.name}?” or{" "}
-        <button type="button" className="link" onClick={onStartGuess}>
-          Make a guess
-        </button>
-        . A wrong guess ends your turn.
-      </p>
+      {flipOffer}
+      {game.history.length > 0 ? (
+        <p className="muted">Ask a yes/no question, or {makeAGuess}.</p>
+      ) : (
+        <p className="muted">
+          Ask a yes/no question in the conversation. To guess, ask “Is it {example?.name}?” or{" "}
+          {makeAGuess}. A wrong guess ends your turn.
+        </p>
+      )}
     </>
   );
 }
 
+/** Yes, no and not sure, with the answer from the card when that's in there. */
+export function AnswerButtons({ game, send }: { game: GameView; send: Send }) {
+  const mine = game.cards.find((card) => card.id === game.your_character);
+  const fact = mine && game.question ? traitOf(game.question, game.cards)?.test(mine) : null;
+  return (
+    <>
+      {typeof fact === "boolean" && (
+        <p className="muted">
+          {mine?.name}'s card says <strong>{fact ? "yes" : "no"}</strong>.
+        </p>
+      )}
+      <div className="answer-buttons">
+        <button type="button" className="yes" onClick={() => send({ type: "answer", answer: true })}>
+          Yes
+        </button>
+        <button type="button" className="no" onClick={() => send({ type: "answer", answer: false })}>
+          No
+        </button>
+        <button type="button" onClick={() => send({ type: "answer", answer: null })}>
+          Not sure
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** "Yes" in green, "No" in red, and grey for a player who wasn't sure. */
+export function AnswerPill({ question }: { question: AnsweredQuestion }) {
+  const { answer, guess } = question;
+  if (answer === null) return <span className="pill">Not sure</span>;
+  const label = guess ? (answer ? "Right!" : "Wrong") : answer ? "Yes" : "No";
+  return <span className={answer ? "pill yes" : "pill no"}>{label}</span>;
+}
+
 /** One line about the move just made, so nobody has to look for it in the conversation. */
-function LastMove({ game, opponent }: Pick<Props, "game" | "opponent">) {
+export function LastMove({ game, opponent }: Pick<Props, "game" | "opponent">) {
   const last = game.history.at(-1);
   if (!last) return null;
   if (last.guess) {
     // Only a wrong guess gets here: a right one ends the game.
     return (
-      <p className="last-move">
+      <p>
         {last.you_asked ? "Your guess" : `${opponent}'s guess`} “{last.question}” was wrong.
       </p>
     );
   }
-  const answer = (
-    <span className={last.answer ? "pill yes" : "pill no"}>{last.answer ? "Yes" : "No"}</span>
-  );
-  return last.you_asked ? (
-    <p className="last-move">
-      {opponent} answered {answer} to “{last.question}”
-    </p>
-  ) : (
-    <p className="last-move">
-      You answered {answer} to “{last.question}”
+  return (
+    <p>
+      {last.you_asked ? opponent : "You"} answered <AnswerPill question={last} /> to “
+      {last.question}”
     </p>
   );
 }

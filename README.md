@@ -1,19 +1,27 @@
 # BetaMatch
 
-A real-time guessing game for two players. Each of you secretly picks a
-character from the same board of 24 faces. Take turns asking yes/no questions,
-flip down the faces each answer rules out, and be the first to guess who the
-other player is hiding. To guess, ask "Is it Oskar?" or pick a face: a right
-guess wins, a wrong one ends your turn.
+A real-time guessing game for two players. You both see the same board of
+famous people, and each of you secretly picks one. Take turns asking yes/no
+questions, flip down the faces each answer rules out, and be the first to guess
+who the other player is hiding. To guess, ask "Is it Adele?" or pick a face: a
+right guess wins, a wrong one ends your turn.
 
-## Decks
+## The people
 
-Whoever creates the room chooses the deck. A rematch keeps it.
+The deck has 843 people from 102 countries: athletes, musicians, actors,
+scientists, artists, writers and figures from history. Whoever creates the room
+chooses who can turn up:
 
-- **Classic:** 24 original drawn characters, the same ones every game.
-- **Famous people:** photos of athletes, musicians, actors, scientists and
-  historical figures. Each game draws 24 people at random from a larger pool, so
-  a rematch brings new faces. Both players always see the same 24.
+- **By continent:** switch whole continents on or off.
+- **People from Uzbekistan:** a switch of their own, for friends who wouldn't
+  know them.
+- **Best-known people only:** the more famous half of every group.
+- **One by one:** search the whole list and leave anyone in or out.
+- **Faces on the board:** 50, 75 or 100.
+
+A game needs at least 50 people. When more are in, each game draws its faces at
+random, and a rematch brings new ones until everyone has had a turn. The browser
+remembers the choice for next time.
 
 The photos come from [Wikimedia Commons](https://commons.wikimedia.org) under
 free licences: CC0, public domain, CC BY, CC BY-SA and the UK's Open Government
@@ -61,22 +69,37 @@ cd backend && .venv/bin/uvicorn app.main:app --reload
 cd frontend && npm run dev
 ```
 
-### Rebuilding the famous people deck
+### Adding people
 
-`scripts/people.csv` lists the people in the pool: a name, a category, the title
-of their English Wikipedia article and, only if the name is too long for a card,
-a shorter `card_name` to show on the board. After changing it, run:
+`scripts/people.csv` has one line per person:
+
+| Column | What goes in it |
+| --- | --- |
+| `name` | The full name |
+| `card_name` | A shorter name, only if the full one is too long for a card |
+| `category` | `sport`, `music`, `screen`, `science`, `arts` or `history` |
+| `country`, `continent` | Where the host's choice looks for them |
+| `enwiki` | The title of their English Wikipedia article |
+| `photo` | A file on Commons, only if the main photo on Wikidata isn't a good one |
+| `crop` | The square to cut out of it: left, top and size, in % of the width |
+| `about` | Who they are, only if Wikidata's description isn't a good one |
+
+After changing it, run this on a Mac (it crops with `sips`, which is part of
+macOS):
 
 ```bash
 python3 scripts/build_deck.py
 ```
 
-The script finds each person's main picture on Wikidata, checks its licence on
+The script takes the facts from Wikidata, checks each photo's licence on
 Commons, saves the photo in `frontend/public/faces` and writes
-`backend/app/decks/famous.json`. It leaves out anyone without a freely licensed
-photo and ends with a report of who was skipped and why. It needs nothing
-installed, waits between requests, and downloads only the photos that are
-missing; add `--refresh` to download them all again.
+`backend/app/people.json`. It leaves out anyone without a freely licensed photo
+and ends with a report of who was skipped and why. It needs nothing installed
+and waits between requests.
+
+Only people who are new or have a different `photo` are looked up. For the rest,
+for example after changing a `crop`, add `--refresh "Adele"`, or `--refresh` on
+its own to look everyone up again.
 
 ## Play with friends
 

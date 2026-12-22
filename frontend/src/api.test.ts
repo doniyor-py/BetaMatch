@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, createRoom, joinRoom } from "./api";
+import { ApiError, createRoom, getRoom, joinRoom } from "./api";
 
 function serverRespondsWith(status: number, body: unknown = {}) {
   const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
@@ -13,27 +13,31 @@ afterEach(() => {
 });
 
 describe("createRoom", () => {
-  it("posts the name and deck, and gives the host the first seat", async () => {
+  it.each([
+    ["everyone", { cards: 50 }, { name: "Ann", cards: 50 }],
+    ["chosen people", { cards: 75, people: ["adele"] }, { name: "Ann", cards: 75, people: ["adele"] }],
+  ])("posts the name and the options, and gives the host the first seat (%s)", async (_, options, body) => {
     const fetchMock = serverRespondsWith(201, { code: "ABC234", player_id: "p1" });
 
-    const ticket = await createRoom("Ann", "famous");
+    const ticket = await createRoom("Ann", options);
 
     expect(ticket).toEqual({ code: "ABC234", playerId: "p1", seat: 0 });
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/rooms",
-      expect.objectContaining({
-        method: "POST",
-        body: JSON.stringify({ name: "Ann", deck: "famous" }),
-      }),
-    );
+    const [path, init] = fetchMock.mock.calls[0];
+    expect([path, init.method, JSON.parse(init.body)]).toEqual(["/rooms", "POST", body]);
   });
 
   it("explains when the server has no room for another game", async () => {
     serverRespondsWith(503, { detail: "from FastAPI" });
 
-    await expect(createRoom("Ann", "famous")).rejects.toThrow(
+    await expect(createRoom("Ann", { cards: 50 })).rejects.toThrow(
       "The server is full right now. Try again in a few minutes.",
     );
+  });
+
+  it("passes on what the server says is wrong with the choice", async () => {
+    serverRespondsWith(422, { detail: "Choose at least 50 people" });
+
+    await expect(createRoom("Ann", { cards: 50 })).rejects.toThrow("Choose at least 50 people.");
   });
 });
 
@@ -48,11 +52,11 @@ describe("joinRoom", () => {
   });
 
   it.each([
-    [404, "There's no room with that code."],
-    [409, "That room already has two players."],
-    [422, "Names must be 1 to 20 characters."],
-  ])("turns a %i into a message the player understands", async (status, message) => {
-    serverRespondsWith(status, { detail: "from FastAPI" });
+    [404, "from our own code", "There's no room with that code."],
+    [409, "from our own code", "That room already has two players."],
+    [422, [{ msg: "from FastAPI's own checks" }], "Names must be 1 to 20 characters."],
+  ])("turns a %i into a message the player understands", async (status, detail, message) => {
+    serverRespondsWith(status, { detail });
 
     const failure = joinRoom("ABC234", "Ben");
 
@@ -64,5 +68,23 @@ describe("joinRoom", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
 
     await expect(joinRoom("ABC234", "Ben")).rejects.toThrow("Can't reach the server");
+  });
+});
+
+describe("getRoom", () => {
+  it("looks a room up by its code", async () => {
+    const room = { code: "ABC234", players: ["Ann"], is_full: false, cards: 50 };
+    const fetchMock = serverRespondsWith(200, room);
+
+    expect(await getRoom("abc234")).toEqual(room);
+    expect(fetchMock.mock.calls[0][0]).toBe("/rooms/ABC234");
+  });
+
+  it("tells a closed room apart from a server that can't be reached", async () => {
+    serverRespondsWith(404);
+    await expect(getRoom("ABC234")).rejects.toMatchObject({ status: 404 });
+
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    await expect(getRoom("ABC234")).rejects.toMatchObject({ status: undefined });
   });
 });

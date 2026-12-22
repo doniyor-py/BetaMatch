@@ -107,6 +107,30 @@ def test_room_is_removed_once_everyone_has_left_long_enough(client, app_clock):
     assert client.get(f"/rooms/{code}").status_code == 404
 
 
+def test_room_that_everyone_has_left_closes_at_once(client):
+    ticket = client.post("/rooms", json={"name": "Ann"}).json()
+    code, ann_id = ticket["code"], ticket["player_id"]
+
+    with client.websocket_connect(f"/ws/{code}/{ann_id}") as ann:
+        ann.send_json({"type": "leave"})
+
+    # So a friend with the link is told, instead of waiting for Ann forever.
+    assert client.get(f"/rooms/{code}").status_code == 404
+
+
+def test_room_stays_open_for_a_player_who_may_be_back(client):
+    ann = client.post("/rooms", json={"name": "Ann"}).json()
+    code = ann["code"]
+    ben = client.post(f"/rooms/{code}/join", json={"name": "Ben"}).json()
+
+    with client.websocket_connect(f"/ws/{code}/{ann['player_id']}"):
+        pass  # Ann's phone lost its signal
+    with client.websocket_connect(f"/ws/{code}/{ben['player_id']}") as socket:
+        socket.send_json({"type": "leave"})
+
+    assert client.get(f"/rooms/{code}").status_code == 200
+
+
 def test_creating_past_the_room_limit_is_refused(manager, monkeypatch):
     monkeypatch.setattr(rooms, "MAX_ROOMS", 2)
     manager.create_room("Ann")

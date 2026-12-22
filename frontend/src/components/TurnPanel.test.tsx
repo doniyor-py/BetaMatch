@@ -1,42 +1,28 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { Character, GameView } from "../types";
+import { view } from "../test-helpers";
+import type { GameView } from "../types";
 import { TurnPanel } from "./TurnPanel";
-
-const hiro: Character = { id: "hiro", name: "Hiro", hair: "black", glasses: true, hat: true, beard: false };
-const lena: Character = { id: "lena", name: "Lena", hair: "blond", glasses: true, hat: false, beard: false };
-
-/** The view of a player hiding Hiro, with whatever this test changes. */
-function view(changes: Partial<GameView> = {}): GameView {
-  return {
-    deck: "classic",
-    cards: [hiro, lena],
-    phase: "asking",
-    your_turn: true,
-    your_character: "hiro",
-    they_chose: true,
-    question: null,
-    history: [],
-    their_character: null,
-    you_won: null,
-    ...changes,
-  };
-}
 
 function renderPanel(game: GameView) {
   const send = vi.fn();
+  const onSurprise = vi.fn();
   const onStartGuess = vi.fn();
   render(
     <TurnPanel
       game={game}
       opponent="Ben"
       send={send}
+      flipOffer={<button>Flip them down</button>}
+      onSurprise={onSurprise}
       onStartGuess={onStartGuess}
     />,
   );
-  return { send, onStartGuess };
+  return { send, onSurprise, onStartGuess };
 }
+
+const hiding = () => screen.getByText("You're hiding").nextElementSibling?.textContent;
 
 describe("TurnPanel", () => {
   it("asks the player to pick a character when the game starts", () => {
@@ -47,28 +33,46 @@ describe("TurnPanel", () => {
     expect(screen.queryByText("You're hiding")).toBeNull();
   });
 
+  it("can pick a character for a player who can't decide", () => {
+    const { onSurprise } = renderPanel(
+      view({ phase: "choosing", your_turn: false, your_character: null }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Surprise me" }));
+
+    expect(onSurprise).toHaveBeenCalledOnce();
+  });
+
   it("waits for the other player once this one has picked", () => {
     renderPanel(view({ phase: "choosing", your_turn: false, they_chose: false }));
 
     expect(screen.getByRole("heading").textContent).toBe("Waiting for Ben to pick…");
-    expect(screen.getByText("You're hiding").nextElementSibling?.textContent).toBe("Hiro");
+    expect(hiding()).toContain("Hiro");
   });
 
-  it("shows the player the character they're hiding", () => {
+  it("tells the player who they're hiding, with everything on the card", () => {
     renderPanel(view());
 
-    expect(screen.getByText("You're hiding").nextElementSibling?.textContent).toBe("Hiro");
+    expect(hiding()).toBe("HiroGhanaian painterBorn 1950 · Japan, Asia · Art & books");
   });
 
   it("tells the asker what the answer was", () => {
-    const glasses = { you_asked: true, question: "Glasses?", answer: true, guess: false };
+    const glasses = { you_asked: true, question: "Glasses?", answer: true, guess: null };
     renderPanel(view({ your_turn: false, history: [glasses] }));
 
     expect(screen.getByText(/Ben answered/).textContent).toBe("Ben answered Yes to “Glasses?”");
+    expect(screen.getByRole("button", { name: "Flip them down" })).toBeTruthy();
+  });
+
+  it("tells the asker when the other player wasn't sure", () => {
+    const rich = { you_asked: true, question: "Rich?", answer: null, guess: null };
+    renderPanel(view({ your_turn: false, history: [rich] }));
+
+    expect(screen.getByText(/Ben answered/).textContent).toBe("Ben answered Not sure to “Rich?”");
   });
 
   it("says when the other player's guess was wrong", () => {
-    const guess = { you_asked: false, question: "Is it Oskar?", answer: false, guess: true };
+    const guess = { you_asked: false, question: "Is it Oskar?", answer: false, guess: "oskar" };
     renderPanel(view({ your_turn: true, history: [guess] }));
 
     expect(screen.getByText(/was wrong/).textContent).toBe("Ben's guess “Is it Oskar?” was wrong.");
@@ -80,13 +84,27 @@ describe("TurnPanel", () => {
     expect(screen.getByRole("heading").textContent).toBe("Ben's turn");
   });
 
-  it("lets the other player answer yes or no", () => {
+  it.each([
+    ["Yes", true],
+    ["No", false],
+    ["Not sure", null],
+  ])("lets the other player answer %s", (button, answer) => {
     const { send } = renderPanel(view({ phase: "answering", your_turn: false, question: "Glasses?" }));
 
     expect(screen.getByText("“Glasses?”")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "No" }));
+    fireEvent.click(screen.getByRole("button", { name: button }));
 
-    expect(send).toHaveBeenCalledWith({ type: "answer", answer: false });
+    expect(send).toHaveBeenCalledWith({ type: "answer", answer });
+  });
+
+  it.each([
+    ["Is she from Asia?", "Hiro's card says yes."],
+    ["Is this person a woman?", "Hiro's card says no."],
+    ["Are they nice?", null],
+  ])("looks up the answer to %s on the card", (question, hint) => {
+    renderPanel(view({ phase: "answering", your_turn: false, question }));
+
+    expect(screen.queryByText(/card says/)?.textContent ?? null).toBe(hint);
   });
 
   it("makes the asker wait for the answer", () => {
@@ -118,7 +136,7 @@ describe("TurnPanel", () => {
 
     expect(screen.getByRole("heading").textContent).toBe("You won!");
     expect(screen.getByText(/You guessed it/).textContent).toBe(
-      "You guessed it: Ben was hiding Lena.",
+      "You guessed it: Ben was hiding Lena, Ghanaian painter.",
     );
   });
 

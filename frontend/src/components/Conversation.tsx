@@ -1,19 +1,27 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import type { ThreadItem } from "../roomState";
+import { suggestQuestions, type Trait } from "../traits";
 import type { ClientMessage, GameView, Seat } from "../types";
+import { AnswerPill } from "./TurnPanel";
 
 // Same limits as MAX_QUESTION_LENGTH and MAX_CHAT_LENGTH in main.py.
 const MAX_MESSAGE_LENGTH = 200;
+export const QUESTION_BOX_ID = "question";
+
+/** Returns false when the message couldn't be sent. */
+type Send = (message: ClientMessage) => boolean;
 
 interface Props {
   thread: ThreadItem[];
   game: GameView | null;
+  /** The faces this player has flipped down: questions about those aren't worth asking. */
+  flipped: ReadonlySet<string>;
   myName: string;
   mySeat: Seat;
   /** undefined until a friend has joined. */
   opponent: string | undefined;
-  send: (message: ClientMessage) => void;
+  send: Send;
 }
 
 interface Speaker {
@@ -27,11 +35,18 @@ function Who({ speaker }: { speaker: Speaker }) {
 }
 
 /** Questions, answers and chat in one thread, with one box to write in. */
-export function Conversation({ thread, game, myName, mySeat, opponent, send }: Props) {
+export function Conversation({ thread, game, flipped, myName, mySeat, opponent, send }: Props) {
   const me: Speaker = { name: myName, seat: mySeat };
   const them: Speaker = { name: opponent ?? "your friend", seat: mySeat === 0 ? 1 : 0 };
   const listRef = useRef<HTMLOListElement>(null);
   const pending = game?.phase === "answering" ? game : null;
+  const canAsk = game?.phase === "asking" && game.your_turn;
+  const ideas = canAsk
+    ? suggestQuestions(
+        game.cards.filter((card) => !flipped.has(card.id)),
+        game.history,
+      )
+    : [];
 
   // Keep the newest line in view.
   useEffect(() => {
@@ -56,17 +71,13 @@ export function Conversation({ thread, game, myName, mySeat, opponent, send }: P
             <span>
               <Who speaker={pending.your_turn ? me : them} /> {pending.question}
             </span>
-            <span className="pill waiting">
+            <span className="pill">
               {pending.your_turn ? "Waiting…" : "Your answer?"}
             </span>
           </li>
         )}
       </ol>
-      <Composer
-        canAsk={game?.phase === "asking" && game.your_turn}
-        opponent={them.name}
-        send={send}
-      />
+      <Composer canAsk={canAsk} ideas={ideas} opponent={them.name} send={send} />
     </section>
   );
 }
@@ -82,17 +93,15 @@ function Line({ item, me, them }: { item: ThreadItem; me: Speaker; them: Speaker
         </li>
       );
     }
-    case "question": {
-      const label = item.guess ? (item.answer ? "Right!" : "Wrong") : item.answer ? "Yes" : "No";
+    case "question":
       return (
         <li className={item.you_asked ? "bubble qa mine" : "bubble qa"}>
           <span>
             <Who speaker={item.you_asked ? me : them} /> {item.question}
           </span>
-          <span className={item.answer ? "pill yes" : "pill no"}>{label}</span>
+          <AnswerPill question={item} />
         </li>
       );
-    }
     case "new_game":
       return <li className="marker">New game</li>;
     case "result":
@@ -100,14 +109,23 @@ function Line({ item, me, them }: { item: ThreadItem; me: Speaker; them: Speaker
   }
 }
 
+/** Put the cursor in the box. Not on touch screens, where the keyboard would pop up over the board. */
+function focusWithMouse(box: HTMLInputElement | null) {
+  if (window.matchMedia?.("(pointer: fine)").matches) {
+    box?.focus();
+  }
+}
+
 interface ComposerProps {
   /** It's this player's turn to ask, so the box sends a question unless they switch to chat. */
   canAsk: boolean;
+  /** Questions to choose from, for a player who can't think of one. */
+  ideas: Trait[];
   opponent: string;
-  send: (message: ClientMessage) => void;
+  send: Send;
 }
 
-function Composer({ canAsk, opponent, send }: ComposerProps) {
+function Composer({ canAsk, ideas, opponent, send }: ComposerProps) {
   const [text, setText] = useState("");
   const [mode, setMode] = useState<"ask" | "chat">(canAsk ? "ask" : "chat");
   const [couldAsk, setCouldAsk] = useState(canAsk);
@@ -120,11 +138,10 @@ function Composer({ canAsk, opponent, send }: ComposerProps) {
   }
   const asking = canAsk && mode === "ask";
 
-  // Put the cursor in the box when your turn starts. Not on touch screens,
-  // where focusing would pop up the keyboard over the board.
+  // When your turn starts you can type right away.
   useEffect(() => {
-    if (canAsk && window.matchMedia?.("(pointer: fine)").matches) {
-      inputRef.current?.focus();
+    if (canAsk) {
+      focusWithMouse(inputRef.current);
     }
   }, [canAsk]);
 
@@ -132,8 +149,9 @@ function Composer({ canAsk, opponent, send }: ComposerProps) {
     event.preventDefault();
     const trimmed = text.trim();
     if (!trimmed) return;
-    send(asking ? { type: "ask", text: trimmed } : { type: "chat", text: trimmed });
-    setText("");
+    if (send(asking ? { type: "ask", text: trimmed } : { type: "chat", text: trimmed })) {
+      setText("");
+    }
   }
 
   return (
@@ -148,9 +166,27 @@ function Composer({ canAsk, opponent, send }: ComposerProps) {
           </button>
         </div>
       )}
+      {asking && ideas.length > 0 && (
+        <div className="ideas" role="group" aria-label="Ideas for a question">
+          {ideas.map(({ label, question }) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={text === question}
+              onClick={() => {
+                setText(question);
+                focusWithMouse(inputRef.current); // so Enter asks it
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="composer-row">
         <input
           ref={inputRef}
+          id={QUESTION_BOX_ID}
           type="text"
           value={text}
           maxLength={MAX_MESSAGE_LENGTH}
