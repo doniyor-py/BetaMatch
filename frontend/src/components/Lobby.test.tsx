@@ -1,20 +1,47 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { person } from "../test-helpers";
+import type { Person } from "../types";
 import { Lobby } from "./Lobby";
 
-const fetchMock = vi.fn();
+/** `count` people from one place, the most famous first. */
+function peopleFrom(country: string, continent: string, count: number): Person[] {
+  return Array.from({ length: count }, (_, i) =>
+    person(`${country} ${i + 1}`, { country, continent, fame: 100 - i }),
+  );
+}
+
+// 40 + 30 + 20: enough for a game with any two of the three groups.
+const PEOPLE = [
+  ...peopleFrom("Ghana", "Africa", 40),
+  ...peopleFrom("Japan", "Asia", 30),
+  ...peopleFrom("Uzbekistan", "Asia", 20),
+];
+
+/** What the server answers, by "METHOD path". A number is an error status. */
+let server: Record<string, unknown>;
+const fetchMock = vi.fn((path: string, init?: RequestInit) => {
+  const answer = server[`${init?.method ?? "GET"} ${path}`] ?? 404;
+  return Promise.resolve(
+    typeof answer === "number"
+      ? new Response("{}", { status: answer })
+      : new Response(JSON.stringify(answer)),
+  );
+});
 
 beforeEach(() => {
-  fetchMock.mockImplementation(() =>
-    Promise.resolve(new Response(JSON.stringify({ code: "ABC234", player_id: "p1" }))),
-  );
+  server = {
+    "GET /people": PEOPLE,
+    "POST /rooms": { code: "ABC234", player_id: "p1" },
+    "POST /rooms/ABC234/join": { code: "ABC234", player_id: "p2" },
+  };
   vi.stubGlobal("fetch", fetchMock);
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  fetchMock.mockReset();
+  fetchMock.mockClear();
 });
 
 function renderLobby(invitedTo = "") {
@@ -24,47 +51,141 @@ function renderLobby(invitedTo = "") {
   return onEnter;
 }
 
-/** Click a button, wait for the lobby to enter the room, and return [path, body] of the request. */
-async function requestAfterClicking(button: string, onEnter: ReturnType<typeof vi.fn>) {
-  fireEvent.click(screen.getByRole("button", { name: button }));
-  await waitFor(() => expect(onEnter).toHaveBeenCalledOnce());
-  const [path, init] = fetchMock.mock.calls[0];
-  return [path, JSON.parse(init.body)];
+/** A host's lobby, once the people have arrived. */
+async function renderHostLobby() {
+  const onEnter = renderLobby();
+  await screen.findByRole("switch", { name: /Uzbekistan/ });
+  return onEnter;
 }
 
-describe("Lobby", () => {
-  it("creates a room", async () => {
-    const onEnter = renderLobby();
+/** Click a button, wait for the lobby to enter the room, and return what was posted. */
+async function postedBy(button: string, onEnter: ReturnType<typeof vi.fn>) {
+  fireEvent.click(screen.getByRole("button", { name: button }));
+  await waitFor(() => expect(onEnter).toHaveBeenCalledOnce());
+  const [path, init] = fetchMock.mock.calls.find(([, init]) => init?.method === "POST")!;
+  return { path, body: JSON.parse(String(init!.body)) };
+}
 
-    expect(await requestAfterClicking("Create a room", onEnter)).toEqual(["/rooms", { name: "Ann" }]);
+const continent = (name: string) =>
+  screen.getByRole<HTMLInputElement>("checkbox", { name: new RegExp(`^${name}`) });
+const uzbekistan = () => screen.getByRole<HTMLInputElement>("switch", { name: /Uzbekistan/ });
+const bestKnownOnly = () => screen.getByRole<HTMLInputElement>("switch", { name: /Best-known/ });
+const createButton = () => screen.getByRole<HTMLButtonElement>("button", { name: "Create a room" });
+const peopleCount = () => screen.getByText(/famous people$/).textContent;
+
+describe("a host choosing people", () => {
+  it("plays with everyone on a board of 50 unless they say otherwise", async () => {
+    const onEnter = await renderHostLobby();
+
+    expect(peopleCount()).toBe("90 famous people");
+    expect(await postedBy("Create a room", onEnter)).toEqual({
+      path: "/rooms",
+      body: { name: "Ann", cards: 50 },
+    });
   });
 
-  it("lets an invited player join with only a name", async () => {
+  it("leaves people from Uzbekistan out with one switch, but not the rest of Asia", async () => {
+    const onEnter = await renderHostLobby();
+
+    fireEvent.click(uzbekistan());
+
+    expect(uzbekistan().checked).toBe(false);
+    expect(continent("Asia").checked).toBe(true);
+    const { body } = await postedBy("Create a room", onEnter);
+    expect(body.people).toHaveLength(70);
+    expect(body.people.filter((id: string) => id.startsWith("uzbekistan"))).toEqual([]);
+
+    fireEvent.click(uzbekistan());
+    expect(peopleCount()).toBe("90 famous people");
+  });
+
+  it("leaves out a whole continent", async () => {
+    const onEnter = await renderHostLobby();
+
+    fireEvent.click(continent("Asia"));
+
+    expect(uzbekistan().checked).toBe(true);
+    const { body } = await postedBy("Create a room", onEnter);
+    expect(body.people).toHaveLength(60);
+    expect(body.people.filter((id: string) => id.startsWith("japan"))).toEqual([]);
+  });
+
+  it("needs at least 50 people", async () => {
+    await renderHostLobby();
+
+    fireEvent.click(continent("Africa"));
+    expect(createButton().disabled).toBe(false);
+    fireEvent.click(uzbekistan());
+
+    expect(createButton().disabled).toBe(true);
+    expect(screen.getByRole("alert").textContent).toContain("20 more to go");
+  });
+
+  it("can play with the best-known half of every group", async () => {
+    server["GET /people"] = [...PEOPLE, ...peopleFrom("France", "Europe", 60)];
+    const onEnter = await renderHostLobby();
+
+    fireEvent.click(bestKnownOnly());
+
+    const { body } = await postedBy("Create a room", onEnter);
+    expect(body.people).toHaveLength(20 + 15 + 10 + 30);
+    expect(body.people).toContain("ghana-20");
+    expect(body.people).not.toContain("ghana-21");
+  });
+
+  it("chooses a bigger board, and says so when there are fewer people than that", async () => {
+    const onEnter = await renderHostLobby();
+
+    fireEvent.click(screen.getByRole("radio", { name: "75" }));
+    expect(screen.queryByText(/the board will have/)).toBeNull();
+    fireEvent.click(uzbekistan());
+    expect(screen.getByText(/the board will have 70 faces/)).toBeTruthy();
+
+    expect((await postedBy("Create a room", onEnter)).body.cards).toBe(75);
+  });
+
+  it("plays with everyone when the list doesn't load, and can try again", async () => {
+    server["GET /people"] = 500;
+    renderLobby();
+    expect(createButton().disabled).toBe(true); // still loading
+
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    expect(createButton().disabled).toBe(false);
+
+    server["GET /people"] = PEOPLE;
+    fireEvent.click(retry);
+    expect(await screen.findByRole("switch", { name: /Uzbekistan/ })).toBeTruthy();
+  });
+
+  it("asks for a name first", async () => {
+    await renderHostLobby();
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "  " } });
+
+    fireEvent.click(createButton());
+
+    expect(screen.getByRole("alert").textContent).toBe("Enter your name first.");
+  });
+});
+
+describe("an invited player", () => {
+  it("only has to give a name", async () => {
     const onEnter = renderLobby("ABC234");
 
-    expect(await requestAfterClicking("Join the game", onEnter)).toEqual([
-      "/rooms/ABC234/join",
-      { name: "Ann" },
-    ]);
+    expect(screen.getByText("ABC234")).toBeTruthy();
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(await postedBy("Join the game", onEnter)).toEqual({
+      path: "/rooms/ABC234/join",
+      body: { name: "Ann" },
+    });
+    expect(fetchMock).not.toHaveBeenCalledWith("/people", undefined);
   });
 
-  it("lets an invited player start their own room instead", () => {
+  it("can start their own room instead", async () => {
     renderLobby("ABC234");
 
     fireEvent.click(screen.getByRole("button", { name: "Start my own room instead" }));
 
-    expect(screen.getByRole("button", { name: "Create a room" })).toBeTruthy();
+    expect(await screen.findByRole("switch", { name: /Uzbekistan/ })).toBeTruthy();
     expect(screen.getByLabelText<HTMLInputElement>("Your name").value).toBe("Ann");
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("asks for a name first", () => {
-    renderLobby();
-    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "  " } });
-
-    fireEvent.click(screen.getByRole("button", { name: "Create a room" }));
-
-    expect(screen.getByRole("alert").textContent).toBe("Enter your name first.");
-    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

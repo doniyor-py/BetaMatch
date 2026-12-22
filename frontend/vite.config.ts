@@ -10,6 +10,7 @@ export default defineConfig({
     // traffic to FastAPI on :8000, so the browser only ever talks to one origin.
     proxy: {
       "/rooms": backend,
+      "/people": backend,
       "/credits": backend,
       "/ws": { target: backend, ws: true },
     },

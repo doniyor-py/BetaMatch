@@ -34,7 +34,8 @@ body {
 h1,
 h2,
 h3,
-p {
+p,
+fieldset {
   margin: 0;
 }
 
@@ -81,11 +82,21 @@ input[type="text"] {
   background: var(--surface);
 }
 
-input[type="text"]:focus-visible,
-button:focus-visible {
-  outline: 3px solid var(--accent-soft);
-  outline-offset: 1px;
-  border-color: var(--accent);
+input[type="checkbox"],
+input[type="radio"] {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+:is(button, input):focus-visible,
+.chip:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The label around it shows the focus instead. */
+.chip input:focus-visible {
+  outline: none;
 }
 
 .brand {
@@ -168,6 +179,102 @@ button:focus-visible {
   display: grid;
   gap: 0.35rem;
   font-weight: 600;
+}
+
+.field input {
+  font-weight: 400;
+}
+
+fieldset {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0; /* a fieldset is as wide as its content unless told otherwise */
+  padding: 0;
+  border: none;
+}
+
+legend {
+  margin-bottom: 0.35rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* A checkbox or radio button that looks like a small button. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.chip:has(input:checked, input:indeterminate) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  cursor: pointer;
+}
+
+.switch strong {
+  font-size: 0.95rem;
+}
+
+.switch small {
+  display: block;
+  color: var(--muted);
+}
+
+.switch input {
+  flex: none;
+  appearance: none;
+  position: relative;
+  width: 2.8rem;
+  height: 1.6rem;
+  border-radius: 999px;
+  background: var(--muted);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.switch input::before {
+  content: "";
+  position: absolute;
+  inset: 0.2rem auto auto 0.2rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: translate 0.15s ease;
+}
+
+.switch input:checked {
+  background: var(--accent);
+}
+
+.switch input:checked::before {
+  translate: 1.2rem;
 }
 
 .divider {

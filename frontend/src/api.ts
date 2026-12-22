@@ -1,4 +1,4 @@
-import type { PhotoCredit, Ticket } from "./types";
+import type { Person, PhotoCredit, Ticket } from "./types";
 
 /** A failed request, with a message that's safe to show the player. */
 export class ApiError extends Error {}
@@ -10,6 +10,16 @@ const FRIENDLY_MESSAGES: Record<number, string> = {
   503: "The server is full right now. Try again in a few minutes.",
 };
 
+async function messageFor(response: Response): Promise<string> {
+  if (response.status === 422) {
+    // When our own code turns something down, it says why in a sentence.
+    // FastAPI's own checks send a list with details for developers instead.
+    const body = await response.json().catch(() => null);
+    if (typeof body?.detail === "string") return `${body.detail}.`;
+  }
+  return FRIENDLY_MESSAGES[response.status] ?? `Something went wrong (${response.status}).`;
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
@@ -19,9 +29,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError("Can't reach the server. Check your connection and try again.");
   }
   if (!response.ok) {
-    throw new ApiError(
-      FRIENDLY_MESSAGES[response.status] ?? `Something went wrong (${response.status}).`,
-    );
+    throw new ApiError(await messageFor(response));
   }
   return (await response.json()) as T;
 }
@@ -39,8 +47,15 @@ function post(path: string, body: object): Promise<PlayerTicket> {
   });
 }
 
-export async function createRoom(name: string): Promise<Ticket> {
-  const { code, player_id } = await post("/rooms", { name });
+interface RoomOptions {
+  /** Ids of the people to play with. Leave it out to play with everyone. */
+  people?: string[];
+  /** How many faces are on the board. */
+  cards: number;
+}
+
+export async function createRoom(name: string, options: RoomOptions): Promise<Ticket> {
+  const { code, player_id } = await post("/rooms", { name, ...options });
   return { code, playerId: player_id, seat: 0 };
 }
 
@@ -48,6 +63,11 @@ export async function joinRoom(code: string, name: string): Promise<Ticket> {
   const path = `/rooms/${encodeURIComponent(code.trim().toUpperCase())}/join`;
   const { code: roomCode, player_id } = await post(path, { name });
   return { code: roomCode, playerId: player_id, seat: 1 };
+}
+
+/** Everyone a host can choose from. */
+export function getPeople(): Promise<Person[]> {
+  return request<Person[]>("/people");
 }
 
 export function getPhotoCredits(): Promise<PhotoCredit[]> {

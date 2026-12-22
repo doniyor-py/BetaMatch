@@ -13,22 +13,31 @@ afterEach(() => {
 });
 
 describe("createRoom", () => {
-  it("posts the name, and gives the host the first seat", async () => {
+  it.each([
+    ["everyone", { cards: 50 }, { name: "Ann", cards: 50 }],
+    ["chosen people", { cards: 75, people: ["adele"] }, { name: "Ann", cards: 75, people: ["adele"] }],
+  ])("posts the name and the options, and gives the host the first seat (%s)", async (_, options, body) => {
     const fetchMock = serverRespondsWith(201, { code: "ABC234", player_id: "p1" });
 
-    const ticket = await createRoom("Ann");
+    const ticket = await createRoom("Ann", options);
 
     expect(ticket).toEqual({ code: "ABC234", playerId: "p1", seat: 0 });
     const [path, init] = fetchMock.mock.calls[0];
-    expect([path, init.method, JSON.parse(init.body)]).toEqual(["/rooms", "POST", { name: "Ann" }]);
+    expect([path, init.method, JSON.parse(init.body)]).toEqual(["/rooms", "POST", body]);
   });
 
   it("explains when the server has no room for another game", async () => {
     serverRespondsWith(503, { detail: "from FastAPI" });
 
-    await expect(createRoom("Ann")).rejects.toThrow(
+    await expect(createRoom("Ann", { cards: 50 })).rejects.toThrow(
       "The server is full right now. Try again in a few minutes.",
     );
+  });
+
+  it("passes on what the server says is wrong with the choice", async () => {
+    serverRespondsWith(422, { detail: "Choose at least 50 people" });
+
+    await expect(createRoom("Ann", { cards: 50 })).rejects.toThrow("Choose at least 50 people.");
   });
 });
 
@@ -43,11 +52,11 @@ describe("joinRoom", () => {
   });
 
   it.each([
-    [404, "There's no room with that code."],
-    [409, "That room already has two players."],
-    [422, "Names must be 1 to 20 characters."],
-  ])("turns a %i into a message the player understands", async (status, message) => {
-    serverRespondsWith(status, { detail: "from FastAPI" });
+    [404, "from our own code", "There's no room with that code."],
+    [409, "from our own code", "That room already has two players."],
+    [422, [{ msg: "from FastAPI's own checks" }], "Names must be 1 to 20 characters."],
+  ])("turns a %i into a message the player understands", async (status, detail, message) => {
+    serverRespondsWith(status, { detail });
 
     const failure = joinRoom("ABC234", "Ben");
 

@@ -1,7 +1,10 @@
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { ApiError, createRoom, joinRoom } from "../api";
+import { chosenPeople, EVERYONE, MIN_PEOPLE } from "../choice";
 import type { Ticket } from "../types";
+import { usePeople } from "../usePeople";
+import { PeopleChoice } from "./PeopleChoice";
 import { PhotoCredits } from "./PhotoCredits";
 
 // Same limits as the backend (MAX_NAME_LENGTH in main.py, CODE_LENGTH in rooms.py).
@@ -20,8 +23,14 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
   const [name, setName] = useState("");
   const [code, setCode] = useState(invitedTo);
   const [invited, setInvited] = useState(invitedTo !== "");
+  const { people, failed, retry } = usePeople(!invited);
+  const [choice, setChoice] = useState(EVERYONE);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Without the list of people the server simply plays with everyone.
+  const chosen = people && chosenPeople(people, choice);
+  const canCreate = failed || (chosen !== null && chosen.length >= MIN_PEOPLE);
 
   async function enterWith(request: (name: string) => Promise<Ticket>) {
     const trimmed = name.trim();
@@ -40,7 +49,13 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
   }
 
   function create() {
-    void enterWith(createRoom);
+    const isEveryone = !chosen || chosen.length === people?.length;
+    void enterWith((trimmed) =>
+      createRoom(trimmed, {
+        cards: choice.cards,
+        people: isEveryone ? undefined : chosen.map((person) => person.id),
+      }),
+    );
   }
 
   function join() {
@@ -55,7 +70,7 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
     event.preventDefault();
     if (invited) {
       join();
-    } else {
+    } else if (canCreate) {
       create();
     }
   }
@@ -108,7 +123,19 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
           </>
         ) : (
           <>
-            <button type="submit" className="primary" disabled={busy}>
+            {people ? (
+              <PeopleChoice people={people} choice={choice} onChange={setChoice} />
+            ) : failed ? (
+              <p className="notice">
+                The list of people didn't load, so you'd play with everyone.{" "}
+                <button type="button" className="link" onClick={retry}>
+                  Try again
+                </button>
+              </p>
+            ) : (
+              <p className="muted">Loading the people…</p>
+            )}
+            <button type="submit" className="primary" disabled={busy || !canCreate}>
               Create a room
             </button>
             <div className="divider">or join a friend</div>
