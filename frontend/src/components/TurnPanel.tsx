@@ -1,5 +1,6 @@
 import type { Ref } from "react";
 
+import { traitOf } from "../traits";
 import type { AnsweredQuestion, ClientMessage, GameView, Person } from "../types";
 import { CardFace } from "./CardFace";
 import { PersonFacts } from "./PersonFacts";
@@ -113,7 +114,7 @@ function TurnBody({
       <>
         <h2>{opponent} asks:</h2>
         <p className="question">“{game.question}”</p>
-        <AnswerButtons send={send} />
+        <AnswerButtons game={game} send={send} />
       </>
     );
   }
@@ -150,19 +151,29 @@ function TurnBody({
   );
 }
 
-export function AnswerButtons({ send }: { send: Send }) {
+/** Yes, no and not sure, with the answer from the card when that's in there. */
+export function AnswerButtons({ game, send }: { game: GameView; send: Send }) {
+  const mine = game.cards.find((card) => card.id === game.your_character);
+  const fact = mine && game.question ? traitOf(game.question, game.cards)?.test(mine) : null;
   return (
-    <div className="answer-buttons">
-      <button type="button" className="yes" onClick={() => send({ type: "answer", answer: true })}>
-        Yes
-      </button>
-      <button type="button" className="no" onClick={() => send({ type: "answer", answer: false })}>
-        No
-      </button>
-      <button type="button" onClick={() => send({ type: "answer", answer: null })}>
-        Not sure
-      </button>
-    </div>
+    <>
+      {typeof fact === "boolean" && (
+        <p className="muted">
+          {mine?.name}'s card says <strong>{fact ? "yes" : "no"}</strong>.
+        </p>
+      )}
+      <div className="answer-buttons">
+        <button type="button" className="yes" onClick={() => send({ type: "answer", answer: true })}>
+          Yes
+        </button>
+        <button type="button" className="no" onClick={() => send({ type: "answer", answer: false })}>
+          No
+        </button>
+        <button type="button" onClick={() => send({ type: "answer", answer: null })}>
+          Not sure
+        </button>
+      </div>
+    </>
   );
 }
 

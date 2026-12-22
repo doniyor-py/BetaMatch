@@ -1,15 +1,27 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ThreadItem } from "../roomState";
-import { view } from "../test-helpers";
+import { person, view } from "../test-helpers";
 import type { GameView } from "../types";
 import { Conversation } from "./Conversation";
 
-function renderConversation(game: GameView | null, thread: ThreadItem[] = []) {
+function renderConversation(
+  game: GameView | null,
+  thread: ThreadItem[] = [],
+  flipped: string[] = [],
+) {
   const send = vi.fn();
   render(
-    <Conversation thread={thread} game={game} myName="Ann" mySeat={0} opponent="Ben" send={send} />,
+    <Conversation
+      thread={thread}
+      game={game}
+      flipped={new Set(flipped)}
+      myName="Ann"
+      mySeat={0}
+      opponent="Ben"
+      send={send}
+    />,
   );
   return send;
 }
@@ -92,5 +104,61 @@ describe("Conversation", () => {
     renderConversation(view({ phase: "answering", your_turn: false, question: "Hat?" }));
 
     expect(screen.getByRole("listitem").textContent).toBe("Ben Hat?Your answer?");
+  });
+
+  describe("ideas for a question", () => {
+    // Two of four are women, one is from Japan, all are alive.
+    const cards = [
+      person("Ann"),
+      person("Bea"),
+      person("Cal", { gender: "man" }),
+      person("Dai", { gender: "man", country: "Japan", continent: "Asia" }),
+    ];
+    const ideas = () => {
+      const group = screen.queryByRole("group", { name: "Ideas for a question" });
+      return group && [...group.querySelectorAll("button")].map((button) => button.textContent);
+    };
+
+    it("puts the idea in the box, so the player can still change it", () => {
+      const send = renderConversation(view({ cards }));
+
+      fireEvent.click(screen.getByRole("button", { name: "A woman?" }));
+      expect(send).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+
+      expect(send).toHaveBeenCalledWith({ type: "ask", text: "Is this person a woman?" });
+    });
+
+    it.each([
+      ["moves the cursor to the box for a player with a mouse", true],
+      ["doesn't open the keyboard of a phone", false],
+    ])("%s", (_, hasMouse) => {
+      vi.stubGlobal("matchMedia", () => ({ matches: hasMouse }));
+      renderConversation(view({ cards }));
+      screen.getByRole("textbox").blur();
+
+      fireEvent.click(screen.getByRole("button", { name: "A woman?" }));
+
+      expect(document.activeElement === screen.getByRole("textbox")).toBe(hasMouse);
+      vi.unstubAllGlobals();
+    });
+
+    it("only asks about faces that are still up", () => {
+      renderConversation(view({ cards }), [], ["ann", "bea"]);
+
+      // Only men are left, one of them from Japan.
+      expect(ideas()).toEqual(["From Africa?"]);
+    });
+
+    it("gives none while it's the other player's turn, or while chatting", () => {
+      renderConversation(view({ cards, your_turn: false }));
+      expect(ideas()).toBeNull();
+      cleanup();
+
+      renderConversation(view({ cards }));
+      expect(ideas()).not.toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Chat" }));
+      expect(ideas()).toBeNull();
+    });
   });
 });

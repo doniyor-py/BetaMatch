@@ -2,6 +2,7 @@ import { useEffect } from "react";
 
 import { tabTitle } from "../tabTitle";
 import type { Ticket } from "../types";
+import { useFlippedCards } from "../useFlippedCards";
 import { useRoomSocket } from "../useRoomSocket";
 import { Conversation } from "./Conversation";
 import { Game } from "./Game";
@@ -19,6 +20,7 @@ export function Room({ ticket, onLeave }: Props) {
   const room = useRoomSocket(ticket);
   const me = room.players[ticket.seat];
   const opponent = room.players[ticket.seat === 0 ? 1 : 0];
+  const board = useFlippedCards(ticket.code, room.game?.phase);
 
   useEffect(() => {
     if (room.status === "gone") {
@@ -88,9 +90,9 @@ export function Room({ ticket, onLeave }: Props) {
         <div className="play">
           {room.game ? (
             <Game
-              code={ticket.code}
               game={room.game}
               opponent={opponent?.name ?? "Your friend"}
+              board={board}
               error={room.error}
               send={room.send}
             />
@@ -102,6 +104,7 @@ export function Room({ ticket, onLeave }: Props) {
           <Conversation
             thread={room.thread}
             game={room.game}
+            flipped={board.flipped}
             myName={me?.name ?? "You"}
             mySeat={ticket.seat}
             opponent={opponent?.name}

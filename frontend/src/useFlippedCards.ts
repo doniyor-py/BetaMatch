@@ -47,3 +47,5 @@ export function useFlippedCards(code: string, phase: Phase | undefined) {
 
   return { flipped, toggle };
 }
+
+export type FlippedCards = ReturnType<typeof useFlippedCards>;

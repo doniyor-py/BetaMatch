@@ -887,6 +887,24 @@ button.no {
   font-size: 0.85rem;
 }
 
+.ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.ideas button {
+  padding: 0.2rem 0.6rem;
+  border-style: dashed;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.ideas button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
 .mode button[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent);

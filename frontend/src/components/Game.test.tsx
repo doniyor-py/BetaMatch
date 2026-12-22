@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { person, view } from "../test-helpers";
 import type { GameView } from "../types";
+import { useFlippedCards } from "../useFlippedCards";
 import { Game } from "./Game";
 
 const PEOPLE = [
@@ -10,9 +11,14 @@ const PEOPLE = [
   person("Cher", { country: "Armenia", continent: "Asia" }),
 ];
 
+function TestGame({ game, send }: { game: GameView; send: () => void }) {
+  const board = useFlippedCards("ABC234", game.phase);
+  return <Game game={game} opponent="Ben" board={board} error={null} send={send} />;
+}
+
 function renderGame(game: GameView) {
   const send = vi.fn();
-  render(<Game code="ABC234" game={game} opponent="Ben" error={null} send={send} />);
+  render(<TestGame game={game} send={send} />);
   return send;
 }
 

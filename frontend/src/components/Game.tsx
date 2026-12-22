@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from "react";
 
 import { matches, searchWords } from "../people";
 import type { ClientMessage, GameView, Person } from "../types";
-import { useFlippedCards } from "../useFlippedCards";
+import type { FlippedCards } from "../useFlippedCards";
 import { useInView } from "../useInView";
 import { Board } from "./Board";
 import { CardFace } from "./CardFace";
@@ -11,16 +11,16 @@ import { TurnPanel } from "./TurnPanel";
 import { TurnReminder } from "./TurnReminder";
 
 interface Props {
-  code: string;
   game: GameView;
   opponent: string;
+  board: FlippedCards;
   error: string | null;
   send: (message: ClientMessage) => void;
 }
 
-export function Game({ code, game, opponent, error, send }: Props) {
+export function Game({ game, opponent, board, error, send }: Props) {
   const { cards } = game;
-  const { flipped, toggle } = useFlippedCards(code, game.phase);
+  const { flipped, toggle } = board;
   const [mode, setMode] = useState<"flip" | "look" | "guess">("flip");
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [hideFlipped, setHideFlipped] = useState(false);

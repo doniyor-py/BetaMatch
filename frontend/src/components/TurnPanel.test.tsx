@@ -95,6 +95,16 @@ describe("TurnPanel", () => {
     expect(send).toHaveBeenCalledWith({ type: "answer", answer });
   });
 
+  it.each([
+    ["Is she from Asia?", "Hiro's card says yes."],
+    ["Is this person a woman?", "Hiro's card says no."],
+    ["Are they nice?", null],
+  ])("looks up the answer to %s on the card", (question, hint) => {
+    renderPanel(view({ phase: "answering", your_turn: false, question }));
+
+    expect(screen.queryByText(/card says/)?.textContent ?? null).toBe(hint);
+  });
+
   it("makes the asker wait for the answer", () => {
     renderPanel(view({ phase: "answering", your_turn: true, question: "Glasses?" }));
 

@@ -63,7 +63,7 @@ export function TurnReminder({ game, opponent, send, onSurprise, onStartGuess }:
           <p>
             {opponent} asks: <strong>“{game.question}”</strong>
           </p>
-          <AnswerButtons send={send} />
+          <AnswerButtons game={game} send={send} />
         </>
       );
     case "over": {
