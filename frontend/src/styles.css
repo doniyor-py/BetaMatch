@@ -680,8 +680,30 @@ button.link:hover:not(:disabled) {
   max-width: 560px;
   margin: 2rem auto;
   display: grid;
-  gap: 0.9rem;
+  gap: 1rem;
   text-align: center;
+  text-wrap: balance;
+}
+
+/* The room code, one letter on each tile: easy to read out to a friend. */
+.code-tiles {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.code-tiles > [aria-hidden] {
+  flex: 0 1 3rem;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 5 / 6;
+  margin-bottom: 4px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 4px var(--line);
+  color: var(--accent);
+  font-size: 1.6rem;
+  font-weight: 800;
 }
 
 .invite-link {

@@ -18,6 +18,14 @@ afterEach(() => {
 });
 
 describe("Waiting", () => {
+  it("shows the code letter by letter, and as one word for screen readers", () => {
+    render(<Waiting code="ABC234" opponent={undefined} />);
+
+    const { parentElement } = screen.getByText("ABC234");
+    const tiles = [...parentElement!.querySelectorAll("[aria-hidden]")];
+    expect(tiles.map((tile) => tile.textContent)).toEqual(["A", "B", "C", "2", "3", "4"]);
+  });
+
   it("copies the invite link", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     browserHas({ clipboard: { writeText } });
