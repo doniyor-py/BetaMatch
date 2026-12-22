@@ -1,16 +1,30 @@
 :root {
+  color-scheme: light dark;
   --bg: #f4f1ea;
   --surface: #ffffff;
   --ink: #1f2a2e;
   --muted: #5d6b70;
   --line: #e2ddd2;
   --accent: #0f766e;
+  --accent-strong: #0b5f58;
   --accent-ink: #ffffff;
   --accent-soft: #d8efec;
   --danger: #b42318;
   --danger-soft: #fde8e6;
+  --warning-line: #f2d38a;
+  --warning-soft: #fff4d6;
   --yes: #15803d;
   --no: #b42318;
+  --won: #dcfce7;
+  --lost: #fef3c7;
+  --gold: #f59e0b;
+  --gold-soft: #fde68a;
+  --photo: #e6f0ee; /* behind a photo that is still loading */
+  --bubble: #f1efe9;
+  /* Each player keeps one color everywhere: in the top bar and the conversation.
+     Blue and orange stay apart for most kinds of color blindness too. */
+  --seat-0: #1d4ed8;
+  --seat-1: #c2410c;
   --radius: 12px;
   --shadow: 0 1px 2px rgb(31 42 46 / 0.08), 0 4px 12px rgb(31 42 46 / 0.06);
 
@@ -18,6 +32,33 @@
   color: var(--ink);
   background: var(--bg);
   line-height: 1.45;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11181a;
+    --surface: #1b2427;
+    --ink: #e7ecec;
+    --muted: #9db0b4;
+    --line: #36454a;
+    --accent: #5eead4;
+    --accent-strong: #99f6e4;
+    --accent-ink: #06302c;
+    --accent-soft: #17403c;
+    --danger: #fda4a0;
+    --danger-soft: #4a1f1c;
+    --warning-line: #7a5f1c;
+    --warning-soft: #3d3112;
+    --no: #dc2626;
+    --won: #143a22;
+    --lost: #40310f;
+    --gold-soft: #7a5410;
+    --photo: #2a373b;
+    --bubble: #273337;
+    --seat-0: #93c5fd;
+    --seat-1: #fdba74;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3);
+  }
 }
 
 *,
@@ -73,7 +114,7 @@ button.primary {
 }
 
 button.primary:hover:not(:disabled) {
-  background: #0b5f58;
+  background: var(--accent-strong);
 }
 
 input[type="text"],
@@ -139,8 +180,8 @@ input[type="radio"] {
 }
 
 .banner {
-  background: #fff4d6;
-  border: 1px solid #f2d38a;
+  background: var(--warning-soft);
+  border: 1px solid var(--warning-line);
   padding: 0.6rem 1rem;
   border-radius: var(--radius);
 }
@@ -421,7 +462,7 @@ button.link:hover:not(:disabled) {
   width: 0.6rem;
   height: 0.6rem;
   border-radius: 50%;
-  background: #c4c4c4;
+  background: var(--muted);
 }
 
 .players li.online::before {
@@ -430,6 +471,14 @@ button.link:hover:not(:disabled) {
 
 .players li.offline {
   color: var(--muted);
+}
+
+.players .seat-0 {
+  color: var(--seat-0);
+}
+
+.players .seat-1 {
+  color: var(--seat-1);
 }
 
 /* Games won. */
@@ -461,7 +510,7 @@ button.link:hover:not(:disabled) {
 .avatar {
   flex: none;
   border-radius: 10px;
-  background: #e6f0ee;
+  background: var(--photo);
 }
 
 .card-name {
@@ -611,8 +660,8 @@ button.link:hover:not(:disabled) {
 }
 
 .face.revealed {
-  border-color: #f59e0b;
-  box-shadow: 0 0 0 4px #fde68a;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 4px var(--gold-soft);
   opacity: 1;
   filter: none;
 }
@@ -743,12 +792,12 @@ button.link:hover:not(:disabled) {
 /* The end of a game: a big colored banner, so nobody misses who won. */
 .turn.won {
   border: 2px solid var(--yes);
-  background: #dcfce7;
+  background: var(--won);
 }
 
 .turn.lost {
-  border: 2px solid #f59e0b;
-  background: #fef3c7;
+  border: 2px solid var(--gold);
+  background: var(--lost);
 }
 
 .turn-body h2.result {
@@ -768,7 +817,7 @@ button.link:hover:not(:disabled) {
 
 .turn.won .secret,
 .turn.lost .secret {
-  border-color: rgb(0 0 0 / 0.1);
+  border-color: rgb(128 128 128 / 0.3);
 }
 
 .question {
@@ -825,7 +874,7 @@ button.no {
   max-width: 92%;
   padding: 0.35rem 0.6rem;
   border-radius: 10px;
-  background: #f1efe9;
+  background: var(--bubble);
   overflow-wrap: anywhere;
 }
 
@@ -839,14 +888,12 @@ button.no {
   font-weight: 700;
 }
 
-/* Each player keeps one color everywhere: in the top bar and the conversation.
-   Blue and orange stay apart for most kinds of color blindness too. */
-.seat-0 {
-  color: #1d4ed8;
+.who.seat-0 {
+  color: var(--seat-0);
 }
 
-.seat-1 {
-  color: #c2410c;
+.who.seat-1 {
+  color: var(--seat-1);
 }
 
 /* A question: who asked and what on the left, the answer on the right. */
@@ -872,10 +919,15 @@ button.no {
   padding: 0.05rem 0.5rem;
   border-radius: 999px;
   background: var(--muted);
-  color: #fff;
+  color: var(--surface);
   font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
+}
+
+.pill.yes,
+.pill.no {
+  color: #fff;
 }
 
 .pill.yes {
@@ -973,7 +1025,7 @@ button.no {
 }
 
 .dialog::backdrop {
-  background: rgb(31 42 46 / 0.5);
+  background: rgb(10 18 20 / 0.6);
 }
 
 .dialog header {
