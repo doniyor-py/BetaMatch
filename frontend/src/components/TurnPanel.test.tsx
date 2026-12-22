@@ -62,6 +62,13 @@ describe("TurnPanel", () => {
     expect(screen.getByText(/Ben answered/).textContent).toBe("Ben answered Yes to “Glasses?”");
   });
 
+  it("tells the asker when the other player wasn't sure", () => {
+    const rich = { you_asked: true, question: "Rich?", answer: null, guess: null };
+    renderPanel(view({ your_turn: false, history: [rich] }));
+
+    expect(screen.getByText(/Ben answered/).textContent).toBe("Ben answered Not sure to “Rich?”");
+  });
+
   it("says when the other player's guess was wrong", () => {
     const guess = { you_asked: false, question: "Is it Oskar?", answer: false, guess: "oskar" };
     renderPanel(view({ your_turn: true, history: [guess] }));
@@ -78,6 +85,7 @@ describe("TurnPanel", () => {
   it.each([
     ["Yes", true],
     ["No", false],
+    ["Not sure", null],
   ])("lets the other player answer %s", (button, answer) => {
     const { send } = renderPanel(view({ phase: "answering", your_turn: false, question: "Glasses?" }));
 

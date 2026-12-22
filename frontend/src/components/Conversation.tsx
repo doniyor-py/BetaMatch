@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import type { ThreadItem } from "../roomState";
 import type { ClientMessage, GameView, Seat } from "../types";
+import { AnswerPill } from "./TurnPanel";
 
 // Same limits as MAX_QUESTION_LENGTH and MAX_CHAT_LENGTH in main.py.
 const MAX_MESSAGE_LENGTH = 200;
@@ -57,7 +58,7 @@ export function Conversation({ thread, game, myName, mySeat, opponent, send }: P
             <span>
               <Who speaker={pending.your_turn ? me : them} /> {pending.question}
             </span>
-            <span className="pill waiting">
+            <span className="pill">
               {pending.your_turn ? "Waiting…" : "Your answer?"}
             </span>
           </li>
@@ -83,17 +84,15 @@ function Line({ item, me, them }: { item: ThreadItem; me: Speaker; them: Speaker
         </li>
       );
     }
-    case "question": {
-      const label = item.guess ? (item.answer ? "Right!" : "Wrong") : item.answer ? "Yes" : "No";
+    case "question":
       return (
         <li className={item.you_asked ? "bubble qa mine" : "bubble qa"}>
           <span>
             <Who speaker={item.you_asked ? me : them} /> {item.question}
           </span>
-          <span className={item.answer ? "pill yes" : "pill no"}>{label}</span>
+          <AnswerPill question={item} />
         </li>
       );
-    }
     case "new_game":
       return <li className="marker">New game</li>;
     case "result":

@@ -52,12 +52,19 @@ describe("Conversation", () => {
     renderConversation(view(), [
       { id: 1, kind: "chat", from: "Ben", seat: 1, text: "hi" },
       { id: 2, kind: "question", you_asked: true, question: "Glasses?", answer: false, guess: null },
-      { id: 3, kind: "question", you_asked: false, question: "Is it Hiro?", answer: true, guess: "hiro" },
-      { id: 4, kind: "result", you_won: false },
+      { id: 3, kind: "question", you_asked: true, question: "Rich?", answer: null, guess: null },
+      { id: 4, kind: "question", you_asked: false, question: "Is it Hiro?", answer: true, guess: "hiro" },
+      { id: 5, kind: "result", you_won: false },
     ]);
 
     const lines = screen.getAllByRole("listitem").map((line) => line.textContent);
-    expect(lines).toEqual(["Ben hi", "Ann Glasses?No", "Ben Is it Hiro?Right!", "Ben won"]);
+    expect(lines).toEqual([
+      "Ben hi",
+      "Ann Glasses?No",
+      "Ann Rich?Not sure",
+      "Ben Is it Hiro?Right!",
+      "Ben won",
+    ]);
   });
 
   it("puts the player's own lines on their side, even if both have the same name", () => {

@@ -55,7 +55,8 @@ export type Phase = "choosing" | "asking" | "answering" | "over";
 export interface AnsweredQuestion {
   you_asked: boolean;
   question: string;
-  answer: boolean;
+  /** null: the other player wasn't sure. */
+  answer: boolean | null;
   /** The id of the character it named ("Is it <name>?"). The server answers those: a right guess wins. */
   guess: string | null;
 }
@@ -86,6 +87,6 @@ export type ClientMessage =
   | { type: "chat"; text: string }
   | { type: "choose"; character_id: string }
   | { type: "ask"; text: string }
-  | { type: "answer"; answer: boolean }
+  | { type: "answer"; answer: boolean | null }
   | { type: "guess"; character_id: string }
   | { type: "rematch" };

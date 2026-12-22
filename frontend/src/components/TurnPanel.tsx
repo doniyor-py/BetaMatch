@@ -1,6 +1,6 @@
 import type { Ref } from "react";
 
-import type { ClientMessage, GameView, Person } from "../types";
+import type { AnsweredQuestion, ClientMessage, GameView, Person } from "../types";
 import { CardFace } from "./CardFace";
 import { PersonFacts } from "./PersonFacts";
 
@@ -159,8 +159,19 @@ export function AnswerButtons({ send }: { send: Send }) {
       <button type="button" className="no" onClick={() => send({ type: "answer", answer: false })}>
         No
       </button>
+      <button type="button" onClick={() => send({ type: "answer", answer: null })}>
+        Not sure
+      </button>
     </div>
   );
+}
+
+/** "Yes" in green, "No" in red, and grey for a player who wasn't sure. */
+export function AnswerPill({ question }: { question: AnsweredQuestion }) {
+  const { answer, guess } = question;
+  if (answer === null) return <span className="pill">Not sure</span>;
+  const label = guess ? (answer ? "Right!" : "Wrong") : answer ? "Yes" : "No";
+  return <span className={answer ? "pill yes" : "pill no"}>{label}</span>;
 }
 
 /** One line about the move just made, so nobody has to look for it in the conversation. */
@@ -177,9 +188,8 @@ export function LastMove({ game, opponent }: Pick<Props, "game" | "opponent">) {
   }
   return (
     <p>
-      {last.you_asked ? opponent : "You"} answered{" "}
-      <span className={last.answer ? "pill yes" : "pill no"}>{last.answer ? "Yes" : "No"}</span> to
-      “{last.question}”
+      {last.you_asked ? opponent : "You"} answered <AnswerPill question={last} /> to “
+      {last.question}”
     </p>
   );
 }

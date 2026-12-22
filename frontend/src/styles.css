@@ -753,12 +753,13 @@ button.link:hover:not(:disabled) {
 
 .answer-buttons {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
 button.yes,
 button.no {
-  min-width: 5.5rem;
+  min-width: 5rem;
   color: #fff;
 }
 
@@ -845,6 +846,7 @@ button.no {
 .pill {
   padding: 0.05rem 0.5rem;
   border-radius: 999px;
+  background: var(--muted);
   color: #fff;
   font-size: 0.75rem;
   font-weight: 700;
@@ -857,10 +859,6 @@ button.no {
 
 .pill.no {
   background: var(--no);
-}
-
-.pill.waiting {
-  background: var(--muted);
 }
 
 .composer {
