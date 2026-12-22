@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
 import { initialRoomState, roomReducer } from "./roomState";
+import { isPlayedElsewhere } from "./ticket";
 import type { ClientMessage, Ticket } from "./types";
 
 // Close codes the backend uses when it refuses a socket (see main.py).
@@ -8,8 +9,11 @@ const CLOSE_ROOM_NOT_FOUND = 4004;
 const CLOSE_NOT_IN_ROOM = 4003;
 const MAX_RETRY_DELAY_MS = 10_000;
 
-/** "gone" means the server refused us for good, e.g. it restarted and the room is lost. */
-export type ConnectionStatus = "connecting" | "online" | "reconnecting" | "gone";
+/**
+ * "gone" means the server refused us for good, e.g. it restarted and the room is
+ * lost. "elsewhere" means this player went on in another tab.
+ */
+export type ConnectionStatus = "connecting" | "online" | "reconnecting" | "gone" | "elsewhere";
 
 export function socketUrl(
   { code, playerId }: Pick<Ticket, "code" | "playerId">,
@@ -34,6 +38,13 @@ export function useRoomSocket(ticket: Ticket) {
 
     function open() {
       clearTimeout(retryTimer);
+      // Two tabs with the same seat would keep taking it from each other.
+      if (isPlayedElsewhere(playerId)) {
+        stopped = true;
+        socket?.close();
+        setStatus("elsewhere");
+        return;
+      }
       socket = new WebSocket(socketUrl({ code, playerId }));
       socketRef.current = socket;
       socket.onopen = () => {
@@ -59,9 +70,11 @@ export function useRoomSocket(ticket: Ticket) {
 
     // A phone drops the connection while it's locked or in another app. When the
     // player is back, connect right away instead of waiting for the next try.
+    // The "storage" event says that another tab has saved something: maybe that
+    // it plays this seat now.
     function wakeUp() {
       if (stopped || document.visibilityState !== "visible") return;
-      if (socket?.readyState === WebSocket.CLOSED) {
+      if (socket?.readyState === WebSocket.CLOSED || isPlayedElsewhere(playerId)) {
         attempts = 0;
         open();
       }
@@ -70,10 +83,12 @@ export function useRoomSocket(ticket: Ticket) {
     open();
     document.addEventListener("visibilitychange", wakeUp);
     window.addEventListener("online", wakeUp);
+    window.addEventListener("storage", wakeUp);
     return () => {
       stopped = true;
       document.removeEventListener("visibilitychange", wakeUp);
       window.removeEventListener("online", wakeUp);
+      window.removeEventListener("storage", wakeUp);
       clearTimeout(retryTimer);
       socket?.close();
     };

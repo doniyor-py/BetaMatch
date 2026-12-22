@@ -6,26 +6,32 @@ const TICKET_KEY = "betamatch.ticket";
 // localStorage is shared by all tabs and stays after closing them. It remembers
 // the last seat, so a player who closed the tab can go back to their game.
 const LAST_SEAT_KEY = "betamatch.last-seat";
+const THIS_TAB = String(Math.random());
 
-function read(storage: () => Storage, key: string): Ticket | null {
+interface LastSeat extends Ticket {
+  tab: string;
+}
+
+function read<T>(storage: () => Storage, key: string): T | null {
   try {
-    return JSON.parse(storage().getItem(key) ?? "null") as Ticket | null;
+    return JSON.parse(storage().getItem(key) ?? "null") as T | null;
   } catch {
     return null; // storage blocked or the saved value is broken: start fresh
   }
 }
 
+/** Remember this seat, and that this tab is the one playing it. */
 export function saveTicket(ticket: Ticket): void {
   try {
     sessionStorage.setItem(TICKET_KEY, JSON.stringify(ticket));
-    localStorage.setItem(LAST_SEAT_KEY, JSON.stringify(ticket));
+    localStorage.setItem(LAST_SEAT_KEY, JSON.stringify({ ...ticket, tab: THIS_TAB }));
   } catch {
     // Storage is blocked: the game works, but a reload loses the seat.
   }
 }
 
 export function loadTicket(): Ticket | null {
-  return read(() => sessionStorage, TICKET_KEY);
+  return read<Ticket>(() => sessionStorage, TICKET_KEY);
 }
 
 export function clearTicket(): void {
@@ -40,7 +46,14 @@ export function clearTicket(): void {
 
 /** The seat this browser had last, also when its tab was closed. */
 export function loadLastSeat(): Ticket | null {
-  return read(() => localStorage, LAST_SEAT_KEY);
+  const seat = read<LastSeat>(() => localStorage, LAST_SEAT_KEY);
+  return seat && { code: seat.code, playerId: seat.playerId, seat: seat.seat };
+}
+
+/** Whether the same player has gone on in another tab. */
+export function isPlayedElsewhere(playerId: string): boolean {
+  const seat = read<LastSeat>(() => localStorage, LAST_SEAT_KEY);
+  return seat !== null && seat.playerId === playerId && seat.tab !== THIS_TAB;
 }
 
 /** The room code from an invite link like /?room=ABC234, or "" if there isn't one. */

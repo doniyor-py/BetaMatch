@@ -260,7 +260,7 @@ describe("a player who closed the tab", () => {
   const seat = { code: "ABC234", playerId: "p1", seat: 0 };
 
   beforeEach(() => {
-    localStorage.setItem("betamatch.last-seat", JSON.stringify(seat));
+    localStorage.setItem("betamatch.last-seat", JSON.stringify({ ...seat, tab: "closed" }));
   });
 
   it("can go back to a game that is still going", async () => {

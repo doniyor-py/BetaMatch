@@ -61,4 +61,19 @@ describe("Room", () => {
 
     expect(onLeave).toHaveBeenCalledWith(expect.stringContaining("has closed"));
   });
+
+  it("stops when the same player goes on in another tab", () => {
+    renderRoom(BOTH, GAME);
+    expect(document.title).toBe("Your turn · BetaMatch");
+
+    localStorage.setItem(
+      "betamatch.last-seat",
+      JSON.stringify({ code: "ABC234", playerId: "p1", seat: 0, tab: "another" }),
+    );
+    act(() => window.dispatchEvent(new Event("storage")));
+
+    expect(screen.getByRole("heading").textContent).toContain("another tab");
+    expect(screen.getByRole("button", { name: "Play here" })).toBeTruthy();
+    expect(document.title).toBe("BetaMatch");
+  });
 });

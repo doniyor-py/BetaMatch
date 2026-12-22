@@ -11,6 +11,7 @@ function resumeTicket(): Ticket | null {
   const ticket = loadTicket();
   const linked = roomFromUrl();
   if (!ticket || (linked && linked !== ticket.code)) return null;
+  saveTicket(ticket); // this is now the tab where the seat is played
   showRoomInUrl(ticket.code);
   return ticket;
 }

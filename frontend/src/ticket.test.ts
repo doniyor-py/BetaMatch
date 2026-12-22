@@ -35,6 +35,28 @@ describe("ticket", () => {
     expect(tab.loadLastSeat()).toEqual(ann);
   });
 
+  it("knows when the same player goes on in another tab", async () => {
+    const first = await openTab();
+    first.saveTicket(ann);
+    expect(first.isPlayedElsewhere("ann")).toBe(false);
+
+    const second = await openTab();
+    second.saveTicket(ann);
+
+    expect(first.isPlayedElsewhere("ann")).toBe(true);
+    expect(second.isPlayedElsewhere("ann")).toBe(false);
+  });
+
+  it("lets two tabs play each other", async () => {
+    const first = await openTab();
+    first.saveTicket(ann);
+    const second = await openTab();
+    second.saveTicket(ben);
+
+    expect(first.isPlayedElsewhere("ann")).toBe(false);
+    expect(second.isPlayedElsewhere("ben")).toBe(false);
+  });
+
   it("forgets the seat of a player who leaves, but not another tab's", async () => {
     const tab = await openTab();
     tab.saveTicket(ann);
@@ -43,7 +65,7 @@ describe("ticket", () => {
     expect(tab.loadLastSeat()).toBeNull();
 
     tab.saveTicket(ann);
-    localStorage.setItem("betamatch.last-seat", JSON.stringify(ben));
+    localStorage.setItem("betamatch.last-seat", JSON.stringify({ ...ben, tab: "other" }));
     tab.clearTicket();
     expect(tab.loadLastSeat()).toEqual(ben);
   });
@@ -60,6 +82,7 @@ describe("ticket", () => {
     tab.saveTicket(ann);
 
     expect(tab.loadTicket()).toBeNull();
+    expect(tab.isPlayedElsewhere("ann")).toBe(false);
     tab.clearTicket();
   });
 });

@@ -82,6 +82,21 @@ describe("useRoomSocket", () => {
     expect(FakeSocket.instances).toHaveLength(2);
   });
 
+  it("hands the game over to another tab of the same player", () => {
+    const { result } = renderHook(() => useRoomSocket(ticket));
+    act(() => latestSocket().serverAccepts());
+
+    localStorage.setItem("betamatch.last-seat", JSON.stringify({ ...ticket, tab: "another" }));
+    act(() => window.dispatchEvent(new Event("storage")));
+
+    expect(result.current.status).toBe("elsewhere");
+    expect(latestSocket().readyState).toBe(FakeSocket.CLOSED);
+    // Fighting over the seat would break the game in both tabs.
+    act(() => window.dispatchEvent(new Event("online")));
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(FakeSocket.instances).toHaveLength(1);
+  });
+
   it("stops trying when the server says the room is gone", () => {
     const { result } = renderHook(() => useRoomSocket(ticket));
 

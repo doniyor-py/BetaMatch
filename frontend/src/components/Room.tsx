@@ -40,16 +40,32 @@ export function Room({ ticket, onLeave }: Props) {
   }, [error, dismissError]);
 
   // Say in the tab's title when the game needs this player.
+  const isElsewhere = room.status === "elsewhere";
+  const gameHere = isElsewhere ? null : room.game;
   const opponentName = opponent?.name;
   useEffect(() => {
-    document.title = tabTitle(room.game, opponentName);
-  }, [room.game, opponentName]);
+    document.title = tabTitle(gameHere, opponentName);
+  }, [gameHere, opponentName]);
   // Back to the plain name when the player leaves the room.
   useEffect(() => {
     return () => {
       document.title = tabTitle(null, undefined);
     };
   }, []);
+
+  if (isElsewhere) {
+    return (
+      <main className="room">
+        <section className="card waiting">
+          <h2>You're playing this game in another tab</h2>
+          <p>Go on there, or bring the game back to this one.</p>
+          <button type="button" className="primary" onClick={() => window.location.reload()}>
+            Play here
+          </button>
+        </section>
+      </main>
+    );
+  }
 
   function leave() {
     if (window.confirm("Leave this room? You won't be able to come back to this game.")) {
