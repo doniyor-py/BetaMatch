@@ -125,6 +125,20 @@ def test_answering_passes_the_turn_and_records_the_question():
     ]
 
 
+def test_not_sure_lets_the_same_player_ask_something_else():
+    game = new_game(turn="ann")
+
+    game.ask("ann", "Older than 50?")
+    game.answer("ben", None)
+
+    assert (game.turn, game.phase, game.question) == ("ann", Phase.ASKING, None)
+    assert game.view_for("ann")["history"] == [
+        {"you_asked": True, "question": "Older than 50?", "answer": None, "guess": False}
+    ]
+    game.ask("ann", "Glasses?")
+    assert game.question == "Glasses?"
+
+
 def test_only_the_current_player_can_ask_or_guess():
     game = new_game(turn="ann")
 

@@ -255,6 +255,31 @@ def test_question_and_answer_reach_both_players(client):
     assert (asker_game["your_turn"], answerer_game["your_turn"]) == (False, True)
 
 
+def test_not_sure_lets_the_asker_ask_again(client):
+    with game_started(client) as (asker, answerer, _, _):
+        asker.send_json({"type": "ask", "text": "Wearing a hat?"})
+        answerer.receive_json()
+        answerer.send_json({"type": "answer", "answer": None})
+        asker.receive_json()
+        asker_game = asker.receive_json()
+
+    assert asker_game["history"][-1]["answer"] is None
+    assert asker_game["your_turn"] is True
+
+
+@pytest.mark.parametrize("message", [{}, {"answer": "yes"}, {"answer": 1}])
+def test_an_answer_that_makes_no_sense_is_rejected(client, message):
+    with game_started(client) as (asker, answerer, _, _):
+        asker.send_json({"type": "ask", "text": "Wearing a hat?"})
+        answerer.receive_json()
+        answerer.send_json({"type": "answer", **message})
+
+        assert answerer.receive_json() == {
+            "type": "error",
+            "message": "Answer yes, no or not sure",
+        }
+
+
 def test_move_out_of_turn_sends_an_error_only_to_that_player(client):
     with game_started(client) as (asker, answerer, _, _):
         answerer.send_json({"type": "ask", "text": "Hat?"})

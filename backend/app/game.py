@@ -92,7 +92,7 @@ class Phase(StrEnum):
 class AnsweredQuestion:
     asker: str  # player_id
     text: str
-    answer: bool
+    answer: bool | None  # None: the other player wasn't sure
     guess: bool = False  # named a character, so the server answered it
 
 
@@ -144,16 +144,20 @@ class Game:
         self.question = text
         self.phase = Phase.ANSWERING
 
-    def answer(self, player_id: str, yes: bool) -> None:
+    def answer(self, player_id: str, answer: bool | None) -> None:
+        """Answer yes, no, or None for "not sure"."""
         self._check_not_over()
         if self.phase is not Phase.ANSWERING:
             raise GameError("There's no question to answer")
         if player_id == self.turn:
             raise GameError("Wait for the other player to answer")
-        self.history.append(AnsweredQuestion(self.turn, self.question, yes))
+        self.history.append(AnsweredQuestion(self.turn, self.question, answer))
         self.question = None
         self.phase = Phase.ASKING
-        self.turn = player_id  # whoever answered asks next
+        # Whoever answered asks next. "Not sure" tells the asker nothing, so
+        # they get to ask something else.
+        if answer is not None:
+            self.turn = player_id
 
     def guess(self, player_id: str, character_id: str) -> bool:
         """Guess by picking a card: the same as asking "Is it <name>?"."""
