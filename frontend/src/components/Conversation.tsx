@@ -9,6 +9,9 @@ import { AnswerPill } from "./TurnPanel";
 const MAX_MESSAGE_LENGTH = 200;
 export const QUESTION_BOX_ID = "question";
 
+/** Returns false when the message couldn't be sent. */
+type Send = (message: ClientMessage) => boolean;
+
 interface Props {
   thread: ThreadItem[];
   game: GameView | null;
@@ -18,7 +21,7 @@ interface Props {
   mySeat: Seat;
   /** undefined until a friend has joined. */
   opponent: string | undefined;
-  send: (message: ClientMessage) => void;
+  send: Send;
 }
 
 interface Speaker {
@@ -119,7 +122,7 @@ interface ComposerProps {
   /** Questions to choose from, for a player who can't think of one. */
   ideas: Trait[];
   opponent: string;
-  send: (message: ClientMessage) => void;
+  send: Send;
 }
 
 function Composer({ canAsk, ideas, opponent, send }: ComposerProps) {
@@ -146,8 +149,9 @@ function Composer({ canAsk, ideas, opponent, send }: ComposerProps) {
     event.preventDefault();
     const trimmed = text.trim();
     if (!trimmed) return;
-    send(asking ? { type: "ask", text: trimmed } : { type: "chat", text: trimmed });
-    setText("");
+    if (send(asking ? { type: "ask", text: trimmed } : { type: "chat", text: trimmed })) {
+      setText("");
+    }
   }
 
   return (

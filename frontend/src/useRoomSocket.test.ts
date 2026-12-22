@@ -48,9 +48,21 @@ describe("useRoomSocket", () => {
     const { result } = renderHook(() => useRoomSocket(ticket));
     act(() => latestSocket().serverAccepts());
 
-    result.current.send({ type: "ask", text: "Hat?" });
+    expect(result.current.send({ type: "ask", text: "Hat?" })).toBe(true);
 
     expect(latestSocket().sent).toEqual([{ type: "ask", text: "Hat?" }]);
+  });
+
+  it("says so when a move can't be sent", () => {
+    const { result } = renderHook(() => useRoomSocket(ticket));
+    act(() => latestSocket().serverAccepts());
+    act(() => latestSocket().serverCloses(1006));
+
+    act(() => {
+      expect(result.current.send({ type: "ask", text: "Hat?" })).toBe(false);
+    });
+
+    expect(result.current.error).toBe("No connection right now. Try again in a moment.");
   });
 
   it("reconnects after the connection drops", () => {

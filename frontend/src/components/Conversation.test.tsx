@@ -11,7 +11,7 @@ function renderConversation(
   thread: ThreadItem[] = [],
   flipped: string[] = [],
 ) {
-  const send = vi.fn();
+  const send = vi.fn(() => true);
   render(
     <Conversation
       thread={thread}
@@ -39,6 +39,16 @@ describe("Conversation", () => {
 
     expect(send).toHaveBeenCalledWith({ type: "chat", text: "good luck!" });
     expect(screen.getByRole<HTMLInputElement>("textbox").value).toBe("");
+  });
+
+  it("keeps what the player wrote when it couldn't be sent", () => {
+    const send = renderConversation(view());
+    send.mockReturnValue(false);
+
+    type("Glasses?");
+    fireEvent.click(screen.getByRole("button", { name: "Ask" }));
+
+    expect(screen.getByRole<HTMLInputElement>("textbox").value).toBe("Glasses?");
   });
 
   it("sends a question on the player's turn", () => {

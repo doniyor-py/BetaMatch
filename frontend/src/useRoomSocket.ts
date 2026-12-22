@@ -94,11 +94,15 @@ export function useRoomSocket(ticket: Ticket) {
     };
   }, [code, playerId]);
 
-  const send = useCallback((message: ClientMessage) => {
+  /** Returns false, and says so on the page, when there's no connection to send it over. */
+  const send = useCallback((message: ClientMessage): boolean => {
     const socket = socketRef.current;
-    if (socket?.readyState === WebSocket.OPEN) {
-      socket.send(JSON.stringify(message));
+    if (socket?.readyState !== WebSocket.OPEN) {
+      dispatch({ type: "error", message: "No connection right now. Try again in a moment." });
+      return false;
     }
+    socket.send(JSON.stringify(message));
+    return true;
   }, []);
 
   const dismissError = useCallback(() => dispatch({ type: "dismiss_error" }), []);

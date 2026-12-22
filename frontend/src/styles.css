@@ -673,6 +673,11 @@ button.link:hover:not(:disabled) {
   translate: -50%;
 }
 
+/* Clear of the banner, whether that is in its own place or stuck to the top. */
+.banner ~ .layout .toast {
+  top: 11rem;
+}
+
 /* Game layout: play area on the left, the conversation on the right */
 
 .layout {
