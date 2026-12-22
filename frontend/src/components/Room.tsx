@@ -20,7 +20,7 @@ export function Room({ ticket, onLeave }: Props) {
   const room = useRoomSocket(ticket);
   const me = room.players[ticket.seat];
   const opponent = room.players[ticket.seat === 0 ? 1 : 0];
-  const board = useFlippedCards(ticket.code, room.game?.phase);
+  const board = useFlippedCards(ticket.playerId, room.game?.cards);
   const score = room.game?.score;
   // Nothing to brag about before somebody has won a game.
   const showScore = score !== undefined && score.you + score.them > 0;

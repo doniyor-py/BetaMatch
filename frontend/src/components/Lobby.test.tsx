@@ -255,3 +255,46 @@ describe("an invited player", () => {
     expect((await postedBy("Join the game", onEnter)).path).toBe("/rooms/ABC234/join");
   });
 });
+
+describe("a player who closed the tab", () => {
+  const seat = { code: "ABC234", playerId: "p1", seat: 0 };
+
+  beforeEach(() => {
+    localStorage.setItem("betamatch.last-seat", JSON.stringify(seat));
+  });
+
+  it("can go back to a game that is still going", async () => {
+    server["GET /rooms/ABC234"] = { ...ROOM, players: ["Ann", "Ben"], is_full: true };
+    const onEnter = renderLobby();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Go back to it" }));
+
+    expect(screen.getByText("Your game with Ben is still going.")).toBeTruthy();
+    expect(onEnter).toHaveBeenCalledWith(seat);
+  });
+
+  it("isn't told that the room is full when they're one of the two", async () => {
+    server["GET /rooms/ABC234"] = { ...ROOM, players: ["Ann", "Ben"], is_full: true };
+    renderLobby("ABC234");
+
+    expect(await screen.findByRole("button", { name: "Go back to it" })).toBeTruthy();
+    expect(createButton()).toBeTruthy();
+    expect(screen.queryByText(/already has two players/)).toBeNull();
+  });
+
+  it("isn't sent to a room that has closed", async () => {
+    server["GET /rooms/ABC234"] = 404;
+    await renderHostLobby();
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/rooms/ABC234", undefined));
+    expect(screen.queryByRole("button", { name: "Go back to it" })).toBeNull();
+  });
+
+  it("isn't offered their old room when they were invited to another", async () => {
+    server["GET /rooms/NEW234"] = { ...ROOM, code: "NEW234" };
+    renderLobby("NEW234");
+
+    await screen.findByText(/invited you/);
+    expect(fetchMock).not.toHaveBeenCalledWith("/rooms/ABC234", undefined);
+  });
+});

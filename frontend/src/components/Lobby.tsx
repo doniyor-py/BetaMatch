@@ -3,9 +3,11 @@ import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ApiError, createRoom, getRoom, joinRoom } from "../api";
 import { chosenPeople, loadChoice, MIN_PEOPLE, saveChoice } from "../choice";
 import { byGroup } from "../people";
+import { loadLastSeat } from "../ticket";
 import type { Person, RoomInfo, Ticket } from "../types";
 import { usePeople } from "../usePeople";
 import { CardFace } from "./CardFace";
+import { LastRoom } from "./LastRoom";
 import { PeopleChoice } from "./PeopleChoice";
 import { PhotoCredits } from "./PhotoCredits";
 
@@ -53,17 +55,21 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
   // Find out who sent the link, and whether it still works.
   useEffect(() => {
     if (!invitedTo) return;
-    function giveUp(problem: string) {
-      setDeadLink(`${problem} Ask your friend for a new link, or start a room yourself.`);
+    function giveUp(problem: string | null) {
+      setDeadLink(
+        problem && `${problem} Ask your friend for a new link, or start a room yourself.`,
+      );
       setInvited(false);
       setCode("");
     }
     getRoom(invitedTo).then(
       (room) => {
-        if (room.is_full) {
-          giveUp(`Room ${invitedTo} already has two players.`);
-        } else {
+        if (!room.is_full) {
           setInvitation(room);
+        } else if (loadLastSeat()?.code === invitedTo) {
+          giveUp(null); // they're one of the two: <LastRoom> lets them back in
+        } else {
+          giveUp(`Room ${invitedTo} already has two players.`);
         }
       },
       (failure: unknown) => {
@@ -145,6 +151,7 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
           {deadLink ?? notice}
         </p>
       )}
+      <LastRoom invitedTo={invitedTo} onEnter={onEnter} />
 
       <form className="card lobby-card" onSubmit={submit}>
         <label className="field">

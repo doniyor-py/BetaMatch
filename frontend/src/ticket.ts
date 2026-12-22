@@ -2,23 +2,45 @@ import type { Ticket } from "./types";
 
 // sessionStorage belongs to one tab: a reload keeps you in your seat, and two
 // tabs on one computer can play each other (handy for testing).
-const STORAGE_KEY = "betamatch.ticket";
+const TICKET_KEY = "betamatch.ticket";
+// localStorage is shared by all tabs and stays after closing them. It remembers
+// the last seat, so a player who closed the tab can go back to their game.
+const LAST_SEAT_KEY = "betamatch.last-seat";
 
-export function saveTicket(ticket: Ticket): void {
-  sessionStorage.setItem(STORAGE_KEY, JSON.stringify(ticket));
-}
-
-export function loadTicket(): Ticket | null {
+function read(storage: () => Storage, key: string): Ticket | null {
   try {
-    const saved = sessionStorage.getItem(STORAGE_KEY);
-    return saved ? (JSON.parse(saved) as Ticket) : null;
+    return JSON.parse(storage().getItem(key) ?? "null") as Ticket | null;
   } catch {
     return null; // storage blocked or the saved value is broken: start fresh
   }
 }
 
+export function saveTicket(ticket: Ticket): void {
+  try {
+    sessionStorage.setItem(TICKET_KEY, JSON.stringify(ticket));
+    localStorage.setItem(LAST_SEAT_KEY, JSON.stringify(ticket));
+  } catch {
+    // Storage is blocked: the game works, but a reload loses the seat.
+  }
+}
+
+export function loadTicket(): Ticket | null {
+  return read(() => sessionStorage, TICKET_KEY);
+}
+
 export function clearTicket(): void {
-  sessionStorage.removeItem(STORAGE_KEY);
+  const ticket = loadTicket();
+  if (!ticket) return;
+  sessionStorage.removeItem(TICKET_KEY);
+  // Another tab may have a seat of its own by now: leave that one alone.
+  if (loadLastSeat()?.playerId === ticket.playerId) {
+    localStorage.removeItem(LAST_SEAT_KEY);
+  }
+}
+
+/** The seat this browser had last, also when its tab was closed. */
+export function loadLastSeat(): Ticket | null {
+  return read(() => localStorage, LAST_SEAT_KEY);
 }
 
 /** The room code from an invite link like /?room=ABC234, or "" if there isn't one. */

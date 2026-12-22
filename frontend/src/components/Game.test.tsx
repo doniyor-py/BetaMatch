@@ -12,7 +12,7 @@ const PEOPLE = [
 ];
 
 function TestGame({ game, send }: { game: GameView; send: () => void }) {
-  const board = useFlippedCards("ABC234", game.phase);
+  const board = useFlippedCards("p1", game.cards);
   return <Game game={game} opponent="Ben" board={board} error={null} send={send} />;
 }
 

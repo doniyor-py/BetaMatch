@@ -1,63 +1,79 @@
 import { useCallback, useEffect, useState } from "react";
 
-import type { Phase } from "./types";
+import type { Person } from "./types";
 
 interface Flipped {
+  /** Which game this is about: the ids of its cards, in the order they were dealt. */
+  dealt: string;
   down: ReadonlySet<string>;
   /** What was down before the last flip of many cards at once, to undo it. */
   before: ReadonlySet<string> | null;
 }
 
-const NOTHING: Flipped = { down: new Set(), before: null };
+const NOTHING: Omit<Flipped, "dealt"> = { down: new Set(), before: null };
 
-function load(key: string): Flipped {
+const storageKey = (playerId: string) => `betamatch.flipped.${playerId}`;
+
+function load(playerId: string): Flipped {
   try {
-    const down = JSON.parse(sessionStorage.getItem(key) ?? "[]") as string[];
-    return { ...NOTHING, down: new Set(down) };
+    const { dealt, down } = JSON.parse(localStorage.getItem(storageKey(playerId)) ?? "");
+    return { ...NOTHING, dealt: String(dealt), down: new Set<string>(down) };
   } catch {
-    return NOTHING;
+    return { ...NOTHING, dealt: "" }; // nothing saved yet, or storage is blocked
+  }
+}
+
+function save(playerId: string, { dealt, down }: Flipped): void {
+  try {
+    localStorage.setItem(storageKey(playerId), JSON.stringify({ dealt, down: [...down] }));
+  } catch {
+    // Storage is blocked: only a reload loses them.
+  }
+}
+
+/** For when a player has left the room, so their old boards don't pile up. */
+export function forgetFlippedCards(playerId: string): void {
+  try {
+    localStorage.removeItem(storageKey(playerId));
+  } catch {
+    // Storage is blocked, so nothing was saved either.
   }
 }
 
 /**
- * The faces this player has flipped down. Only this browser needs them, so
- * they never go to the server; sessionStorage keeps them through a reload.
+ * The faces this player has flipped down. Only this browser needs them, so they
+ * never go to the server. localStorage keeps them through a reload, and for a
+ * player who comes back after closing the tab.
  */
-export function useFlippedCards(code: string, phase: Phase | undefined) {
-  const key = `betamatch.flipped.${code}`;
-  const [flipped, setFlipped] = useState(() => load(key));
-  const [lastPhase, setLastPhase] = useState(phase);
+export function useFlippedCards(playerId: string, cards: Person[] | undefined) {
+  const [flipped, setFlipped] = useState(() => load(playerId));
 
-  // A rematch (game over -> a new game) starts with every face up again.
-  // Adjusting state while rendering, instead of in an effect, avoids drawing
-  // one frame of the new game with the old board.
-  if (phase !== lastPhase) {
-    setLastPhase(phase);
-    if (lastPhase === "over") {
-      setFlipped(NOTHING);
-    }
+  // Other cards mean another game, which starts with every face up. Adjusting
+  // state while rendering, instead of in an effect, avoids drawing one frame of
+  // the new game with the old board.
+  const dealt = cards?.map((card) => card.id).join();
+  if (dealt !== undefined && dealt !== flipped.dealt) {
+    setFlipped({ ...NOTHING, dealt });
   }
 
-  useEffect(() => {
-    sessionStorage.setItem(key, JSON.stringify([...flipped.down]));
-  }, [key, flipped]);
+  useEffect(() => save(playerId, flipped), [playerId, flipped]);
 
   const toggle = useCallback((id: string) => {
-    setFlipped(({ down }) => {
+    setFlipped(({ dealt, down }) => {
       const next = new Set(down);
       if (!next.delete(id)) {
         next.add(id);
       }
-      return { down: next, before: null };
+      return { dealt, down: next, before: null };
     });
   }, []);
 
   const flipDown = useCallback((ids: string[]) => {
-    setFlipped(({ down }) => ({ down: new Set([...down, ...ids]), before: down }));
+    setFlipped(({ dealt, down }) => ({ dealt, down: new Set([...down, ...ids]), before: down }));
   }, []);
 
   const undo = useCallback(() => {
-    setFlipped(({ down, before }) => ({ down: before ?? down, before: null }));
+    setFlipped(({ dealt, down, before }) => ({ dealt, down: before ?? down, before: null }));
   }, []);
 
   return {

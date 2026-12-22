@@ -4,12 +4,15 @@ import { Lobby } from "./components/Lobby";
 import { Room } from "./components/Room";
 import { clearTicket, loadTicket, roomFromUrl, saveTicket, showRoomInUrl } from "./ticket";
 import type { Ticket } from "./types";
+import { forgetFlippedCards } from "./useFlippedCards";
 
 /** After a reload, go straight back to this tab's seat, unless the link points at another room. */
 function resumeTicket(): Ticket | null {
   const ticket = loadTicket();
   const linked = roomFromUrl();
-  return ticket && (!linked || linked === ticket.code) ? ticket : null;
+  if (!ticket || (linked && linked !== ticket.code)) return null;
+  showRoomInUrl(ticket.code);
+  return ticket;
 }
 
 export default function App() {
@@ -23,12 +26,16 @@ export default function App() {
     setTicket(next);
   }, []);
 
-  const leave = useCallback((message: string | null = null) => {
-    clearTicket();
-    showRoomInUrl(null);
-    setNotice(message);
-    setTicket(null);
-  }, []);
+  const leave = useCallback(
+    (message: string | null = null) => {
+      if (ticket) forgetFlippedCards(ticket.playerId);
+      clearTicket();
+      showRoomInUrl(null);
+      setNotice(message);
+      setTicket(null);
+    },
+    [ticket],
+  );
 
   if (ticket) {
     return <Room ticket={ticket} onLeave={leave} />;
