@@ -27,12 +27,13 @@ export function useRoomSocket(ticket: Ticket) {
   const { code, playerId } = ticket;
 
   useEffect(() => {
-    let socket: WebSocket;
+    let socket: WebSocket | undefined;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     let attempts = 0;
-    let stopped = false; // set when the component unmounts
+    let stopped = false; // set when this tab shouldn't connect anymore
 
     function open() {
+      clearTimeout(retryTimer);
       socket = new WebSocket(socketUrl({ code, playerId }));
       socketRef.current = socket;
       socket.onopen = () => {
@@ -43,6 +44,7 @@ export function useRoomSocket(ticket: Ticket) {
       socket.onclose = (event) => {
         if (stopped) return;
         if (event.code === CLOSE_ROOM_NOT_FOUND || event.code === CLOSE_NOT_IN_ROOM) {
+          stopped = true;
           setStatus("gone");
           return;
         }
@@ -55,11 +57,25 @@ export function useRoomSocket(ticket: Ticket) {
       };
     }
 
+    // A phone drops the connection while it's locked or in another app. When the
+    // player is back, connect right away instead of waiting for the next try.
+    function wakeUp() {
+      if (stopped || document.visibilityState !== "visible") return;
+      if (socket?.readyState === WebSocket.CLOSED) {
+        attempts = 0;
+        open();
+      }
+    }
+
     open();
+    document.addEventListener("visibilitychange", wakeUp);
+    window.addEventListener("online", wakeUp);
     return () => {
       stopped = true;
+      document.removeEventListener("visibilitychange", wakeUp);
+      window.removeEventListener("online", wakeUp);
       clearTimeout(retryTimer);
-      socket.close();
+      socket?.close();
     };
   }, [code, playerId]);
 

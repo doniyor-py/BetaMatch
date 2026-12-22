@@ -43,6 +43,7 @@ export function view(changes: Partial<GameView> = {}): GameView {
 /** Stands in for the browser's WebSocket so tests control when it opens, talks and drops. */
 export class FakeSocket {
   static readonly OPEN = 1;
+  static readonly CLOSED = 3;
   static instances: FakeSocket[] = [];
 
   readyState = 0;
@@ -60,7 +61,7 @@ export class FakeSocket {
   }
 
   close() {
-    this.readyState = 3;
+    this.readyState = FakeSocket.CLOSED;
   }
 
   // Helpers that play the server's part.
@@ -74,7 +75,7 @@ export class FakeSocket {
   }
 
   serverCloses(code: number) {
-    this.readyState = 3;
+    this.readyState = FakeSocket.CLOSED;
     this.onclose?.({ code });
   }
 }

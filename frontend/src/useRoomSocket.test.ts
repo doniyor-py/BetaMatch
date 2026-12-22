@@ -64,10 +64,29 @@ describe("useRoomSocket", () => {
     expect(FakeSocket.instances).toHaveLength(2);
   });
 
+  it.each([
+    ["the player comes back to the page", document, "visibilitychange"],
+    ["the phone is online again", window, "online"],
+  ])("reconnects at once when %s", (_, target, event) => {
+    renderHook(() => useRoomSocket(ticket));
+    act(() => latestSocket().serverAccepts());
+    act(() => target.dispatchEvent(new Event(event)));
+    expect(FakeSocket.instances).toHaveLength(1); // still connected: nothing to do
+
+    act(() => latestSocket().serverCloses(1006));
+    act(() => target.dispatchEvent(new Event(event)));
+    expect(FakeSocket.instances).toHaveLength(2);
+
+    // And the retry that was planned doesn't open a third one.
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(FakeSocket.instances).toHaveLength(2);
+  });
+
   it("stops trying when the server says the room is gone", () => {
     const { result } = renderHook(() => useRoomSocket(ticket));
 
     act(() => latestSocket().serverCloses(4004));
+    act(() => window.dispatchEvent(new Event("online")));
     act(() => vi.advanceTimersByTime(60_000));
 
     expect(result.current.status).toBe("gone");
