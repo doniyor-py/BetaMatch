@@ -15,11 +15,17 @@ export function Waiting({ code, opponent }: Props) {
       <h2>
         {opponent ? `Waiting for ${opponent.name} to come online…` : "Waiting for a friend to join…"}
       </h2>
-      <p>
-        Send them this link, or tell them the room code <strong className="code">{code}</strong>.
-        The game starts as soon as you're both here.
+      <p>Tell them the room code, or send them the link.</p>
+      <p className="code-tiles">
+        <span className="sr-only">{code}</span>
+        {[...code].map((letter, i) => (
+          <span key={i} aria-hidden="true">
+            {letter}
+          </span>
+        ))}
       </p>
       <InviteLink link={inviteLink(code)} />
+      <p className="muted">The game starts as soon as you're both here.</p>
     </section>
   );
 }

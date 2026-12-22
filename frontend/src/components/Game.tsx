@@ -7,6 +7,7 @@ import type { FlippedCards } from "../useFlippedCards";
 import { useInView } from "../useInView";
 import { Board } from "./Board";
 import { CardFace } from "./CardFace";
+import { Confetti } from "./Confetti";
 import { PersonFacts } from "./PersonFacts";
 import { TurnPanel } from "./TurnPanel";
 import { TurnReminder } from "./TurnReminder";
@@ -123,19 +124,26 @@ export function Game({ game, opponent, board, error, send }: Props) {
     );
   } else if (picked) {
     bar = (
-      <PickedPerson person={picked}>
-        <button type="button" onClick={() => toggle(picked.id)}>
-          {flipped.has(picked.id) ? "Put back up" : "Flip down"}
-        </button>
-        {canGuess && (
-          <button type="button" className="primary" onClick={() => guess(picked)}>
-            Guess {picked.card_name}
+      <>
+        <PickedPerson person={picked}>
+          <button type="button" onClick={() => toggle(picked.id)}>
+            {flipped.has(picked.id) ? "Put back up" : "Flip down"}
           </button>
-        )}
-        <button type="button" onClick={() => setPickedId(null)}>
-          Close
+          {canGuess && (
+            <button type="button" className="primary" onClick={() => guess(picked)}>
+              Guess {picked.card_name}
+            </button>
+          )}
+        </PickedPerson>
+        <button
+          type="button"
+          className="close"
+          aria-label="Close"
+          onClick={() => setPickedId(null)}
+        >
+          ×
         </button>
-      </PickedPerson>
+      </>
     );
   } else if (!panelInView) {
     bar = (
@@ -172,16 +180,26 @@ export function Game({ game, opponent, board, error, send }: Props) {
         {!choosing && (
           <>
             {lastOne && canGuess ? (
-              <p>
-                Only <strong>{lastOne.name}</strong> is left.{" "}
+              <div className="last-one">
+                <p>
+                  Only <strong>{lastOne.name}</strong> is left.
+                </p>
                 <button type="button" className="primary" onClick={() => guess(lastOne)}>
                   Guess {lastOne.card_name}
                 </button>
-              </p>
+              </div>
             ) : (
-              <p>
-                <strong>{stillUp.length}</strong> of {cards.length} faces still up
-              </p>
+              <div className="progress">
+                <p>
+                  <strong>{stillUp.length}</strong> of {cards.length} faces still up
+                </p>
+                {/* Full when a single face is left. The line above says it in numbers. */}
+                <progress
+                  value={cards.length - stillUp.length}
+                  max={cards.length - 1}
+                  aria-hidden="true"
+                />
+              </div>
             )}
             <div className="mode" role="group" aria-label="A click on a face">
               <button type="button" aria-pressed={mode === "flip"} onClick={() => setMode("flip")}>
@@ -221,6 +239,7 @@ export function Game({ game, opponent, board, error, send }: Props) {
       />
 
       {bar && <div className="action-bar">{bar}</div>}
+      {game.you_won && <Confetti />}
     </div>
   );
 }

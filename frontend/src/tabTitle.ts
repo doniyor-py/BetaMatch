@@ -1,3 +1,4 @@
+import { toMove } from "./turns";
 import type { GameView } from "./types";
 
 const APP_NAME = "BetaMatch";
@@ -13,15 +14,14 @@ export function tabTitle(game: GameView | null, opponent: string | undefined): s
 
 function statusFor(game: GameView | null, opponent: string): string | null {
   if (!game) return null;
+  if (game.phase === "over") return game.you_won ? "You won!" : `${opponent} won`;
+  if (!toMove(game).you) return null;
   switch (game.phase) {
     case "choosing":
-      return game.your_character ? null : "Pick your character";
+      return "Pick your character";
     case "asking":
-      return game.your_turn ? "Your turn" : null;
+      return "Your turn";
     case "answering":
-      // The player who asked waits; the other one has a question to answer.
-      return game.your_turn ? null : `${opponent} asked you`;
-    case "over":
-      return game.you_won ? "You won!" : `${opponent} won`;
+      return `${opponent} asked you`;
   }
 }

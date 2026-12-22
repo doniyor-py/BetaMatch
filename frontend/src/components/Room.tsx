@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 
 import { tabTitle } from "../tabTitle";
+import { toMove } from "../turns";
 import type { Ticket } from "../types";
 import { useFlippedCards } from "../useFlippedCards";
 import { useRoomSocket } from "../useRoomSocket";
@@ -24,6 +25,7 @@ export function Room({ ticket, onLeave }: Props) {
   const score = room.game?.score;
   // Nothing to brag about before somebody has won a game.
   const showScore = score !== undefined && score.you + score.them > 0;
+  const moves = room.game && toMove(room.game);
 
   useEffect(() => {
     if (room.status === "gone") {
@@ -85,19 +87,31 @@ export function Room({ ticket, onLeave }: Props) {
           Room <strong className="code">{ticket.code}</strong>
         </span>
         <ul className="players" aria-label="Players">
-          {room.players.map((player, seat) => (
-            <li key={seat} className={`seat-${seat} ${player.online ? "online" : "offline"}`}>
-              {player.name}
-              {seat === ticket.seat && " (you)"}
-              {showScore && (
-                <span className="score">
-                  {seat === ticket.seat ? score.you : score.them}
-                  <span className="sr-only"> won</span>
-                </span>
-              )}
-              <span className="sr-only">{player.online ? " online" : " offline"}</span>
-            </li>
-          ))}
+          {room.players.map((player, seat) => {
+            const who = seat === ticket.seat ? "you" : "them";
+            const classes = [
+              `seat-${seat}`,
+              player.online ? "online" : "offline",
+              moves?.[who] && "to-move", // the turn panel says it in words
+            ];
+            return (
+              <li
+                key={seat}
+                className={classes.filter(Boolean).join(" ")}
+                data-initial={[...player.name][0].toUpperCase()}
+              >
+                <span className="player-name">{player.name}</span>
+                {who === "you" && " (you)"}
+                {showScore && (
+                  <span className="score">
+                    {score[who]}
+                    <span className="sr-only"> won</span>
+                  </span>
+                )}
+                <span className="sr-only">{player.online ? " online" : " offline"}</span>
+              </li>
+            );
+          })}
         </ul>
         <button type="button" onClick={leave}>
           Leave

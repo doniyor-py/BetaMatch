@@ -1,34 +1,38 @@
 :root {
   color-scheme: light dark;
-  --bg: #f4f1ea;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --ink: #1f2a2e;
-  --muted: #5d6b70;
-  --line: #e2ddd2;
-  --accent: #0f766e;
-  --accent-strong: #0b5f58;
+  --soft: #f3f7f7; /* text boxes, messages, and photos that are still loading */
+  --ink: #26363b;
+  --muted: #5b6b71;
+  --line: #dbe4e5; /* outlines, and the edge under a white button */
+  --accent: #067a6f;
+  --accent-edge: #055850;
+  --accent-strong: #04685e;
   --accent-ink: #ffffff;
-  --accent-soft: #d8efec;
-  --danger: #b42318;
-  --danger-soft: #fde8e6;
-  --warning-line: #f2d38a;
-  --warning-soft: #fff4d6;
-  --yes: #15803d;
-  --no: #b42318;
-  --won: #dcfce7;
-  --lost: #fef3c7;
-  --gold: #c96a05;
-  --gold-soft: #fde68a;
-  --photo: #e6f0ee; /* behind a photo that is still loading */
-  --bubble: #f1efe9;
+  --accent-soft: #dcf6f2;
+  --accent-line: #7fd3c9;
+  --danger: #b91c22;
+  --danger-soft: #ffe5e5;
+  --warning-line: #f5cf6b;
+  --warning-soft: #fff5d6;
+  --yes: #358500;
+  --yes-edge: #276200;
+  --no: #dd2f34;
+  --no-edge: #aa1c20;
+  --won: #e0f7cf;
+  --lost: #fff0c9;
+  --gold: #bd7800;
+  --gold-soft: #ffe9ad;
   /* Each player keeps one color everywhere: in the top bar and the conversation.
      Blue and orange stay apart for most kinds of color blindness too. */
-  --seat-0: #1d4ed8;
-  --seat-1: #b43a0a;
-  --radius: 12px;
-  --shadow: 0 1px 2px rgb(31 42 46 / 0.08), 0 4px 12px rgb(31 42 46 / 0.06);
+  --seat-0: #1263d1;
+  --seat-1: #b84400;
+  --hero: #0a9a8a; /* the panel that welcomes players: large letters can do with less contrast */
+  --hero-edge: #07756a;
+  --radius: 18px;
 
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--ink);
   background: var(--bg);
   line-height: 1.45;
@@ -37,28 +41,29 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #11181a;
-    --surface: #1b2427;
-    --ink: #e7ecec;
-    --muted: #9db0b4;
-    --line: #36454a;
-    --accent: #5eead4;
-    --accent-strong: #99f6e4;
-    --accent-ink: #06302c;
-    --accent-soft: #17403c;
-    --danger: #fda4a0;
+    --surface: #182225;
+    --soft: #202c30;
+    --ink: #ecf2f2;
+    --muted: #a1b3b8;
+    --line: #35454b;
+    --accent: #45d6c4;
+    --accent-edge: #259788;
+    --accent-strong: #7be8da;
+    --accent-ink: #062f2a;
+    --accent-soft: #123c37;
+    --accent-line: #2b8c80;
+    --danger: #ffaaa6;
     --danger-soft: #4a1f1c;
     --warning-line: #7a5f1c;
     --warning-soft: #3d3112;
-    --no: #dc2626;
-    --won: #143a22;
-    --lost: #40310f;
-    --gold: #f59e0b;
-    --gold-soft: #7a5410;
-    --photo: #2a373b;
-    --bubble: #273337;
+    --won: #203d12;
+    --lost: #43340f;
+    --gold: #f5b013;
+    --gold-soft: #5a430c;
     --seat-0: #93c5fd;
     --seat-1: #fdba74;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3);
+    --hero: #0b675d;
+    --hero-edge: #074841;
   }
 }
 
@@ -89,26 +94,55 @@ input {
   color: inherit;
 }
 
-button {
-  cursor: pointer;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 0.55rem 1.1rem;
+/* Buttons, and labels that look like one, are keys: a face on top of an edge. */
+button,
+.chip,
+.person-option {
+  --edge: var(--line);
+  --depth: 4px;
+  position: relative;
+  margin: 0 0 var(--depth); /* a shadow, like the edge, takes no room by itself */
+  border: 2px solid var(--line);
   background: var(--surface);
-  font-weight: 600;
+  box-shadow: 0 var(--depth) var(--edge);
+  cursor: pointer;
+  touch-action: manipulation; /* two quick taps are two taps, not a zoom */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Pressing one pushes the face down onto its edge. */
+:is(button, .chip, .person-option):active:not(:disabled) {
+  translate: 0 var(--depth);
+  box-shadow: none;
+}
+
+/* The face moves away from under a pointer at its very top, and letting go
+   there would no longer count as a click. This covers the spot it left. */
+:is(button, .chip, .person-option):active::after {
+  content: "";
+  position: absolute;
+  inset: calc(-2px - var(--depth)) -2px -2px;
+}
+
+button {
+  padding: 0.55rem 1.1rem;
+  border-radius: 14px;
+  color: var(--accent);
+  font-weight: 700;
   white-space: nowrap;
 }
 
-button:hover:not(:disabled) {
-  border-color: var(--muted);
-}
-
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
+/* Only with a mouse: on a touch screen the last one tapped would stay like this.
+   ":where" adds no weight, so a button with a color of its own keeps that. */
+@media (hover: hover) {
+  button:where(:hover:not(:disabled)),
+  .chip:where(:hover) {
+    background: var(--soft);
+  }
 }
 
 button.primary {
+  --edge: var(--accent-edge);
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-ink);
@@ -118,13 +152,22 @@ button.primary:hover:not(:disabled) {
   background: var(--accent-strong);
 }
 
+/* Flat: an edge in the same grey as the face doesn't show. */
+button:disabled {
+  --edge: var(--line);
+  border-color: var(--line);
+  background: var(--line);
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
 input[type="text"],
 input[type="search"] {
   width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 0.6rem 0.8rem;
-  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 0.6rem 0.9rem;
+  background: var(--soft);
 }
 
 input[type="checkbox"],
@@ -133,9 +176,9 @@ input[type="radio"] {
   accent-color: var(--accent);
 }
 
-:is(button, input):focus-visible,
+:focus-visible,
 .chip:has(input:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -144,15 +187,17 @@ input[type="radio"] {
   outline: none;
 }
 
-.brand {
-  font-size: 2.4rem;
-  letter-spacing: -0.02em;
-  color: var(--accent);
+/* Here the ring covers the border, so there is one line around it and not two. */
+input:is([type="text"], [type="search"]):focus-visible {
+  outline-offset: -2px;
 }
 
-.tagline {
-  color: var(--muted);
-  text-wrap: balance; /* no single word on the last line */
+.brand {
+  /* Only for the name of the game: this font has no letters like ć and ğ. */
+  font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+  font-synthesis-weight: none; /* it is bold already */
+  font-weight: 800;
+  color: var(--accent);
 }
 
 .code {
@@ -162,16 +207,17 @@ input[type="radio"] {
 
 .card {
   background: var(--surface);
+  border: 2px solid var(--line);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
   padding: 1.25rem;
 }
 
 .error {
   color: var(--danger);
   background: var(--danger-soft);
-  padding: 0.5rem 0.75rem;
-  border-radius: 8px;
+  padding: 0.6rem 0.9rem;
+  border-radius: 14px;
+  font-weight: 600;
 }
 
 .notice {
@@ -182,7 +228,7 @@ input[type="radio"] {
 
 .banner {
   background: var(--warning-soft);
-  border: 1px solid var(--warning-line);
+  border: 2px solid var(--warning-line);
   padding: 0.6rem 1rem;
   border-radius: var(--radius);
 }
@@ -205,15 +251,41 @@ input[type="radio"] {
 .lobby {
   max-width: 440px;
   margin: 0 auto;
-  padding: 3rem 1.25rem;
+  padding: 2rem 1.25rem;
   display: grid;
   gap: 1.5rem;
 }
 
-.lobby header {
-  text-align: center;
+.lobby > header {
   display: grid;
-  gap: 0.35rem;
+  gap: 0.4rem;
+  margin-bottom: 6px;
+  padding: 1.75rem 1.25rem 2rem;
+  border-radius: 26px;
+  background: var(--hero);
+  box-shadow: 0 6px var(--hero-edge);
+  color: #fff;
+  text-align: center;
+}
+
+.lobby .brand {
+  color: inherit;
+  font-size: 2.75rem;
+  line-height: 1.15;
+}
+
+.tagline {
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance; /* no single word on the last line */
+}
+
+/* What a player does here: read why they're back, and start or join a room. */
+.start {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
 }
 
 .lobby-card {
@@ -231,28 +303,84 @@ input[type="radio"] {
   font-weight: 400;
 }
 
-/* Some of the people in the game, in a row that overlaps a little. */
-.stars {
+/* Seven cards held like a fan: the further from the middle, the more a card is
+   turned and the lower it is. */
+.hand {
   display: flex;
   justify-content: center;
-  height: 60px; /* already there while they load, so the page doesn't jump */
-  margin-top: 0.6rem;
+  margin-top: 1.6rem;
+  padding-bottom: 1.4rem;
 }
 
-.stars .avatar {
-  width: 60px;
-  height: 60px;
-  margin-inline: -5px;
-  border: 3px solid var(--bg);
-  border-radius: 50%;
+.hand .avatar {
+  --width: min(62px, 15.5vw);
+  width: var(--width);
+  height: calc(var(--width) * 1.23);
+  margin-inline: -7px;
+  padding: 4px 4px 14px;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 3px rgb(0 0 0 / 0.22);
+  object-fit: cover;
+  rotate: calc(var(--from-middle) * 6deg);
+  translate: 0 calc(var(--from-middle) * var(--from-middle) * 2.5px);
 }
 
-.last-room {
+.hand > :nth-child(1) { --from-middle: -3; }
+.hand > :nth-child(2) { --from-middle: -2; }
+.hand > :nth-child(3) { --from-middle: -1; }
+.hand > :nth-child(4) { --from-middle: 0; }
+.hand > :nth-child(5) { --from-middle: 1; }
+.hand > :nth-child(6) { --from-middle: 2; }
+.hand > :nth-child(7) { --from-middle: 3; }
+
+/* A card whose photo isn't known (yet): the shape of a head and shoulders. */
+.hand span:empty {
+  --shape: color-mix(in srgb, var(--hero) 45%, #fff);
+  background:
+    radial-gradient(circle at 50% 40%, var(--shape) 26%, transparent 27%) content-box,
+    radial-gradient(circle at 50% 118%, var(--shape) 46%, transparent 47%) content-box,
+    linear-gradient(color-mix(in srgb, var(--hero) 18%, #fff) 0 0) content-box,
+    #fff;
+}
+
+.hand .hidden-card {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  --width: min(74px, 18.5vw);
+  margin-top: -12px;
+  padding: 0;
+  color: var(--hero);
+  font-size: 2.75rem;
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hand > * {
+    animation: deal 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+    animation-delay: calc((var(--from-middle) + 3) * 45ms);
+  }
+}
+
+@keyframes deal {
+  from {
+    opacity: 0;
+    rotate: 0deg;
+    translate: 0 60px;
+  }
+}
+
+.last-room,
+.last-one {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 0.6rem;
+}
+
+.last-room p {
+  flex: 1 1 10rem;
 }
 
 fieldset {
@@ -280,22 +408,27 @@ legend {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.4rem 0.7rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
+  padding: 0.4rem 0.6rem;
+  border-radius: 12px;
+  color: var(--ink);
   font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
+  font-weight: 700;
 }
 
 .chip small {
   color: var(--muted);
-  font-weight: 400;
+  font-weight: 500;
 }
 
-.chip:has(input:checked, input:indeterminate),
-.chip[aria-pressed="true"] {
+.chip:has(input:checked, input:indeterminate) {
+  --edge: var(--accent-line);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+/* Without a box that is ticked, the outline has to say it: make it a strong one. */
+:is(.chip, .mode button, .ideas button)[aria-pressed="true"] {
+  --edge: var(--accent);
   border-color: var(--accent);
   background: var(--accent-soft);
 }
@@ -360,7 +493,7 @@ legend {
 .divider::after {
   content: "";
   flex: 1;
-  border-top: 1px solid var(--line);
+  border-top: 2px solid var(--line);
 }
 
 .join-row {
@@ -379,24 +512,74 @@ legend {
 }
 
 button.link {
+  --depth: 0px;
   justify-self: center;
   background: none;
   border: none;
+  box-shadow: none;
   padding: 0;
-  color: var(--accent);
 }
 
 button.link:hover:not(:disabled) {
   text-decoration: underline;
 }
 
+/* The rules, as steps on a path. */
 .how-to {
   display: grid;
-  gap: 0.35rem;
+  align-content: start;
+  gap: 0.9rem;
   margin: 0;
-  padding-left: 1.25rem;
-  color: var(--muted);
-  font-size: 0.95rem;
+  padding: 0 0.25rem;
+  counter-reset: step;
+  list-style: none;
+}
+
+.how-to li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.how-to li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.35rem;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: var(--step);
+  box-shadow: 0 4px var(--step-edge);
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.how-to li:nth-child(1) { --step: #067a6f; --step-edge: #055850; }
+.how-to li:nth-child(2) { --step: #1470e8; --step-edge: #0f53ac; }
+.how-to li:nth-child(3) { --step: #c94a00; --step-edge: #953700; }
+.how-to li:nth-child(4) { --step: #9256d7; --step-edge: #6b2ab4; }
+
+/* With room for it: the welcome and the rules on the left, the form on the right. */
+@media (min-width: 900px) {
+  .lobby {
+    grid-template-columns: minmax(0, 1fr) 440px;
+    grid-template-rows: auto auto 1fr;
+    gap: 2rem 2.5rem;
+    max-width: 1020px;
+    padding-top: 3rem;
+  }
+
+  .lobby > header {
+    padding-block: 2.5rem 3rem;
+  }
+
+  .start {
+    grid-area: 1 / 2 / span 3;
+  }
 }
 
 /* Room */
@@ -431,8 +614,7 @@ button.link:hover:not(:disabled) {
 }
 
 .brand.small {
-  font-size: 1.3rem;
-  font-weight: 800;
+  font-size: 1.4rem;
 }
 
 .room-code {
@@ -445,51 +627,88 @@ button.link:hover:not(:disabled) {
 
 .players {
   display: flex;
-  gap: 1rem;
+  gap: 0.6rem;
   margin: 0 0 0 auto;
   padding: 0;
   list-style: none;
 }
 
 .players li {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-weight: 600;
-}
-
-.players li::before {
-  content: "";
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 50%;
-  background: var(--muted);
-}
-
-.players li.online::before {
-  background: #22c55e;
-}
-
-.players li.offline {
-  color: var(--muted);
+  min-width: 0;
+  padding: 0.2rem 0.8rem 0.2rem 0.2rem;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  color: var(--seat);
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .players .seat-0 {
-  color: var(--seat-0);
+  --seat: var(--seat-0);
 }
 
 .players .seat-1 {
-  color: var(--seat-1);
+  --seat: var(--seat-1);
+}
+
+/* It's this player's move. */
+.players .to-move {
+  border-color: var(--seat);
+  background: color-mix(in srgb, var(--seat) 12%, var(--surface));
+}
+
+/* Their initial, in a circle of their color. */
+.players li::before {
+  content: attr(data-initial);
+  content: attr(data-initial) / ""; /* nothing for a screen reader to say */
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--seat);
+  color: var(--surface);
+}
+
+/* A green or grey dot on that circle: online or not. */
+.players li::after {
+  content: "";
+  position: absolute;
+  bottom: 0.1rem;
+  left: 1.6rem;
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  background: #22c55e;
+}
+
+.players .offline {
+  --seat: var(--muted);
+}
+
+.players .offline::after {
+  background: var(--muted);
+}
+
+.player-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Games won. */
 .score {
-  min-width: 1.5rem;
+  min-width: 1.6rem;
+  margin-right: -0.3rem;
   padding: 0 0.4rem;
   border-radius: 999px;
-  background: var(--line);
+  background: var(--gold-soft);
   color: var(--ink);
-  font-size: 0.85rem;
   text-align: center;
 }
 
@@ -497,8 +716,30 @@ button.link:hover:not(:disabled) {
   max-width: 560px;
   margin: 2rem auto;
   display: grid;
-  gap: 0.9rem;
+  gap: 1rem;
   text-align: center;
+  text-wrap: balance;
+}
+
+/* The room code, one letter on each tile: easy to read out to a friend. */
+.code-tiles {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.code-tiles > [aria-hidden] {
+  flex: 0 1 3rem;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 5 / 6;
+  margin-bottom: 4px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 4px var(--line);
+  color: var(--accent);
+  font-size: 1.6rem;
+  font-weight: 800;
 }
 
 .invite-link {
@@ -511,16 +752,22 @@ button.link:hover:not(:disabled) {
 .avatar {
   flex: none;
   border-radius: 10px;
-  background: var(--photo);
+  background: var(--soft);
 }
 
 .card-name {
   --size: 0.85rem;
   --min-size: 11px;
-  /* 100cqi is the card's inner width, and 0.7em is room enough for an average
+  --side: 0px;
+  padding-inline: var(--side);
+  /* 100cqi is the card's inner width, and 0.73em is room enough for an average
      letter, so "Shakespeare" shrinks to fit instead of being split. A name that
      would need less than the minimum gets a shorter card_name in people.csv. */
-  font-size: clamp(var(--min-size), 100cqi / (var(--longest-word) * 0.7), var(--size));
+  font-size: clamp(
+    var(--min-size),
+    (100cqi - 2 * var(--side)) / (var(--longest-word) * 0.73),
+    var(--size)
+  );
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -565,25 +812,64 @@ button.link:hover:not(:disabled) {
   padding-block: 0.4rem;
 }
 
+/* How close this player is to finding who it is. */
+.progress {
+  flex: 1 1 11rem;
+  display: grid;
+  gap: 0.3rem;
+}
+
+progress {
+  /* A lighter stripe near the top makes it look round. */
+  --fill: linear-gradient(transparent 22%, rgb(255 255 255 / 0.35) 22% 45%, transparent 45%) var(--accent);
+  appearance: none;
+  width: 100%;
+  height: 0.9rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+/* Every browser engine has its own names for the parts of a progress bar. */
+progress::-webkit-progress-bar {
+  background: none;
+}
+
+progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--fill);
+  transition: inline-size 0.4s ease-out;
+}
+
+progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--fill);
+}
+
 .tick {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .board {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
   gap: 0.6rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.board li {
+  display: grid; /* makes every card in a row as tall as the one with the longest name */
+}
+
 .face {
-  width: 100%;
-  height: 100%; /* every card in a row is as tall as the one with the longest name */
+  --depth: 3px;
   display: grid;
   /* minmax(0, ...) keeps a long name from making the card wider than its column. */
   grid-template-columns: minmax(0, 1fr);
@@ -593,23 +879,8 @@ button.link:hover:not(:disabled) {
   container-type: inline-size; /* lets the name below size itself to the card */
   scroll-margin-block: 1rem 8rem; /* room for the bar for a picked card */
   white-space: normal;
-  padding: 0.45rem 0.3rem 0.5rem;
-  border: 2px solid transparent;
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  transition:
-    transform 0.15s ease,
-    opacity 0.15s ease,
-    filter 0.15s ease;
-}
-
-/* Only with a mouse: on a touch screen the last face tapped would keep this. */
-@media (hover: hover) {
-  .face:hover {
-    transform: translateY(-2px);
-    border-color: var(--line);
-  }
+  padding: 0.35rem 0.25rem 0.45rem;
+  color: var(--ink);
 }
 
 .face .avatar {
@@ -619,10 +890,12 @@ button.link:hover:not(:disabled) {
   aspect-ratio: 1;
 }
 
+/* A key that stays down. */
 .face.down {
-  opacity: 0.35;
-  filter: grayscale(1);
+  translate: 0 var(--depth);
   box-shadow: none;
+  opacity: 0.4;
+  filter: grayscale(1);
 }
 
 /* The card falls over, like in the board game. */
@@ -648,23 +921,34 @@ button.link:hover:not(:disabled) {
   text-decoration: line-through;
 }
 
-.board.picking .face:not(.down) {
-  border-color: var(--accent-soft);
+.face.picked,
+.face.revealed {
+  opacity: 1;
+  filter: none;
 }
 
 .face.picked {
+  --edge: var(--accent);
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent);
-  transform: translateY(-2px);
-  opacity: 1;
-  filter: none;
+  background: var(--accent-soft);
 }
 
 .face.revealed {
+  --edge: var(--gold);
   border-color: var(--gold);
-  box-shadow: 0 0 0 4px var(--gold-soft);
-  opacity: 1;
-  filter: none;
+  background: var(--gold-soft);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .face:is(.picked, .revealed) {
+    animation: pop 0.35s ease-out;
+  }
+}
+
+@keyframes pop {
+  40% {
+    scale: 1.08;
+  }
 }
 
 /* Under the board, but always on screen: it sticks to the bottom of the window
@@ -677,11 +961,11 @@ button.link:hover:not(:disabled) {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem 1rem;
-  padding: 0.7rem 0.9rem;
-  border: 1px solid var(--accent);
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: 0 4px 24px rgb(0 0 0 / 0.25);
+  box-shadow: 0 6px 28px rgb(0 0 0 / 0.2); /* the one thing that floats above the rest */
 }
 
 .action-bar > p,
@@ -704,6 +988,14 @@ button.link:hover:not(:disabled) {
   padding: 0.45rem 0.9rem;
 }
 
+.action-bar .close {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
 .actions,
 .flip-offer {
   display: flex;
@@ -719,8 +1011,21 @@ button.link:hover:not(:disabled) {
   z-index: 2;
   width: max-content;
   max-width: calc(100vw - 2rem);
-  box-shadow: 0 4px 24px rgb(0 0 0 / 0.25);
+  border: 2px solid currentColor;
   translate: -50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: hop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1);
+  }
+}
+
+@keyframes hop {
+  from {
+    opacity: 0;
+    translate: -50% -3rem;
+  }
 }
 
 /* Clear of the banner, whether that is in its own place or stuck to the top. */
@@ -751,7 +1056,13 @@ button.link:hover:not(:disabled) {
   gap: 1rem 1.25rem;
   /* As tall as a question with its answer buttons. Otherwise the board would
      jump when one comes in, just as the player clicks on a face. */
-  min-height: 11.75rem;
+  min-height: 13.75rem;
+}
+
+/* This player's move: the panel lights up. */
+.turn.to-move {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
 }
 
 .secret {
@@ -759,7 +1070,11 @@ button.link:hover:not(:disabled) {
   align-items: center;
   gap: 0.75rem;
   padding-right: 1.25rem;
-  border-right: 1px solid var(--line);
+  border-right: 2px solid var(--line);
+}
+
+.to-move .secret {
+  border-color: var(--accent-line);
 }
 
 .secret > div {
@@ -787,17 +1102,17 @@ button.link:hover:not(:disabled) {
 }
 
 .turn-body h2 {
-  font-size: 1.15rem;
+  font-size: 1.25rem;
 }
 
 /* The end of a game: a big colored banner, so nobody misses who won. */
 .turn.won {
-  border: 2px solid var(--yes);
+  border-color: var(--yes);
   background: var(--won);
 }
 
 .turn.lost {
-  border: 2px solid var(--gold);
+  border-color: var(--gold);
   background: var(--lost);
 }
 
@@ -821,9 +1136,36 @@ button.link:hover:not(:disabled) {
   border-color: rgb(128 128 128 / 0.3);
 }
 
+/* A speech bubble, under the name of the player who asks. */
 .question {
+  position: relative;
+  justify-self: start;
+  margin-top: 0.35rem;
+  padding: 0.5rem 0.9rem;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
   font-size: 1.1rem;
-  font-weight: 600;
+  font-weight: 700;
+}
+
+/* Its tail: a small square on its corner, with an outline on two sides. */
+.question::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 1.5rem;
+  width: 14px;
+  height: 14px;
+  border: solid var(--line);
+  border-width: 2px 0 0 2px;
+  background: inherit;
+  rotate: 45deg;
+}
+
+.to-move .question,
+.to-move .question::before {
+  border-color: var(--accent-line);
 }
 
 .answer-buttons {
@@ -839,13 +1181,51 @@ button.no {
 }
 
 button.yes {
+  --edge: var(--yes-edge);
   background: var(--yes);
   border-color: var(--yes);
 }
 
 button.no {
+  --edge: var(--no-edge);
   background: var(--no);
   border-color: var(--no);
+}
+
+/* Paper that falls once from the top of the window, over everything else. */
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti i {
+  position: absolute;
+  top: -1rem;
+  width: 0.6rem;
+  height: 0.9rem;
+  border-radius: 3px;
+  background: #ffc21a;
+  animation: drop 2.2s ease-in both;
+}
+
+.confetti i:nth-child(4n + 1) { background: #1cb5a3; }
+.confetti i:nth-child(4n + 2) { background: #4b93f7; }
+.confetti i:nth-child(4n + 3) { background: #ff7a3d; }
+
+@keyframes drop {
+  to {
+    top: 105%;
+    rotate: 2turn;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
+  }
 }
 
 /* Conversation: questions, answers and chat in one thread */
@@ -863,24 +1243,26 @@ button.no {
   display: grid;
   align-content: start;
   gap: 0.4rem;
-  height: clamp(140px, 100dvh - 23rem, 400px); /* leaves room for the box below it */
+  height: clamp(140px, 100dvh - 24rem, 400px); /* leaves room for the box below it */
   margin: 0;
   padding: 0;
   overflow-y: auto;
   list-style: none;
 }
 
+/* The corner on the side of the player who says it is sharp. */
 .bubble {
   justify-self: start;
   max-width: 92%;
-  padding: 0.35rem 0.6rem;
-  border-radius: 10px;
-  background: var(--bubble);
+  padding: 0.4rem 0.75rem;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--soft);
   overflow-wrap: anywhere;
 }
 
 .bubble.mine {
   justify-self: end;
+  border-radius: 14px 14px 4px 14px;
   background: var(--accent-soft);
 }
 
@@ -903,7 +1285,6 @@ button.no {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.6rem;
-  border-left: 3px solid var(--line);
 }
 
 .marker {
@@ -916,11 +1297,11 @@ button.no {
 }
 
 .pill {
-  padding: 0.05rem 0.5rem;
-  border-radius: 999px;
+  padding: 0.1rem 0.5rem;
+  border-radius: 8px;
   background: var(--muted);
   color: var(--surface);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -951,42 +1332,26 @@ button.no {
 /* On your turn the box asks a question: make that obvious. */
 .composer.asking input {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  background: var(--surface);
 }
 
-.mode {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.mode button {
-  padding: 0.2rem 0.7rem;
-  font-size: 0.85rem;
-}
-
+.mode,
 .ideas {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem;
+  gap: 0.35rem;
 }
 
+/* Small keys. */
+.mode button,
 .ideas button {
-  padding: 0.2rem 0.6rem;
-  border-style: dashed;
+  --depth: 2px;
+  padding: 0.2rem 0.65rem;
+  border-radius: 10px;
+  color: var(--ink);
   font-size: 0.85rem;
-  font-weight: 500;
 }
 
-.ideas button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.mode button[aria-pressed="true"] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-ink);
-}
 
 /* A text box next to a button takes whatever width the button leaves. */
 .composer-row input,
@@ -1007,11 +1372,10 @@ button.no {
   width: min(560px, calc(100vw - 1.5rem));
   max-height: min(720px, calc(100dvh - 1.5rem));
   padding: 1.25rem;
-  border: none;
-  border-radius: var(--radius);
+  border: 2px solid var(--line);
+  border-radius: 24px;
   color: var(--ink);
   background: var(--surface);
-  box-shadow: var(--shadow);
   /* Not the small, centered text of the link it sits next to. */
   font-size: 1rem;
   text-align: left;
@@ -1052,7 +1416,7 @@ button.no {
 .credits li {
   display: grid;
   padding: 0.5rem 0;
-  border-top: 1px solid var(--line);
+  border-top: 2px solid var(--line);
   font-size: 0.9rem;
   overflow-wrap: anywhere;
 }
@@ -1082,7 +1446,9 @@ button.no {
 }
 
 .bulk button {
-  padding: 0.3rem 0.8rem;
+  --depth: 3px;
+  padding: 0.25rem 0.6rem;
+  border-radius: 12px;
   font-size: 0.9rem;
 }
 
@@ -1107,19 +1473,20 @@ button.no {
 }
 
 .person-option {
-  position: relative;
+  --depth: 3px;
+  --edge: var(--accent-line);
   display: grid;
   justify-items: center;
   align-content: start;
   gap: 0.2rem;
-  height: 100%;
+  height: calc(100% - var(--depth));
   container-type: inline-size;
   padding: 0.4rem 0.2rem;
-  border: 2px solid var(--accent);
-  border-radius: 10px;
-  font-weight: 600;
+  border-color: var(--accent-line);
+  border-radius: 14px;
+  background: var(--accent-soft);
+  font-weight: 700;
   text-align: center;
-  cursor: pointer;
 }
 
 .person-option .avatar {
@@ -1136,7 +1503,9 @@ button.no {
 }
 
 .person-option:has(input:not(:checked)) {
+  --edge: var(--line);
   border-color: var(--line);
+  background: var(--surface);
   color: var(--muted);
 }
 
@@ -1207,6 +1576,10 @@ button.no {
   }
 
   /* The players get a row of their own. */
+  .topbar {
+    column-gap: 0.6rem;
+  }
+
   .topbar > button {
     margin-left: auto;
     padding: 0.35rem 0.9rem;
@@ -1218,14 +1591,17 @@ button.no {
     margin: 0;
   }
 
+  .players li {
+    flex: auto; /* shares out what is left, after each got room for their name */
+  }
+
   .board {
     grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
     gap: 0.4rem;
   }
 
-  /* No space at the sides: the longest names need all of it. */
   .face {
-    padding: 0.3rem 0 0.35rem;
+    padding: 0.25rem 0 0.35rem;
     scroll-margin-bottom: 11rem;
   }
 
@@ -1243,6 +1619,10 @@ button.no {
 
   .card-name {
     --size: 0.75rem;
+    /* A little space at the sides, except for words of ten letters and more:
+       those need all of the card. */
+    --side: clamp(0px, (10 - var(--longest-word)) * 3px, 3px);
+    font-weight: 600; /* a bit narrower than bold */
   }
 
   .secret {
@@ -1250,35 +1630,79 @@ button.no {
     border-right: none;
   }
 
+  /* A sheet at the bottom of the screen. */
+  .action-bar {
+    bottom: 0;
+    margin-inline: -0.75rem;
+    padding-bottom: calc(0.8rem + env(safe-area-inset-bottom));
+    border-width: 2px 0;
+    border-radius: 22px 22px 0 0;
+  }
+
+  /* Wide buttons, easy to hit with a thumb. */
+  .action-bar :is(.actions, .answer-buttons, .flip-offer) {
+    flex: 1 1 100%;
+  }
+
+  .action-bar :is(.actions, .answer-buttons, .flip-offer) button {
+    flex: 1;
+  }
+
+  .action-bar .close {
+    position: absolute;
+    top: 0.7rem;
+    right: 1rem;
+  }
+
+  .action-bar:has(.close) .picked-person {
+    padding-right: 3rem;
+  }
+
   .people-dialog {
     width: 100vw;
     max-width: none;
     max-height: none;
     padding: 0.9rem 0.9rem env(safe-area-inset-bottom);
+    border: none;
     border-radius: 0;
   }
 
   /* One row to swipe through, which leaves more room for the faces. */
+  .ideas,
   .people-dialog .chips {
     flex: none;
     flex-wrap: nowrap;
-    margin-inline: -0.9rem;
-    padding: 2px 0.9rem;
+    margin: -5px calc(-1 * var(--side));
+    padding: 5px var(--side); /* what scrolls also cuts off: leave room for the outline of the focus */
     overflow-x: auto;
     scrollbar-width: none;
     white-space: nowrap;
   }
 
+  .ideas {
+    --side: 1.25rem;
+  }
+
+  .people-dialog .chips {
+    --side: 0.9rem;
+  }
+
+  /* The welcome fills the top of the screen. */
   .lobby {
-    gap: 1rem;
-    padding-block: 1.25rem;
+    gap: 1.25rem;
+    padding-top: 0;
+  }
+
+  .lobby > header {
+    margin-inline: -1.25rem;
+    border-radius: 0 0 26px 26px;
   }
 }
 
 /* Small phones: still four faces in a row, except on the very smallest. */
 @media (max-width: 400px) {
   .board {
-    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(79px, 1fr));
   }
 
   .card-name {
