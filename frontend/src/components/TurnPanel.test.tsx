@@ -7,9 +7,18 @@ import { TurnPanel } from "./TurnPanel";
 
 function renderPanel(game: GameView) {
   const send = vi.fn();
+  const onSurprise = vi.fn();
   const onStartGuess = vi.fn();
-  render(<TurnPanel game={game} opponent="Ben" send={send} onStartGuess={onStartGuess} />);
-  return { send, onStartGuess };
+  render(
+    <TurnPanel
+      game={game}
+      opponent="Ben"
+      send={send}
+      onSurprise={onSurprise}
+      onStartGuess={onStartGuess}
+    />,
+  );
+  return { send, onSurprise, onStartGuess };
 }
 
 const hiding = () => screen.getByText("You're hiding").nextElementSibling?.textContent;
@@ -21,6 +30,16 @@ describe("TurnPanel", () => {
     expect(screen.getByRole("heading").textContent).toBe("Pick your character");
     expect(screen.getByText(/Ben has already picked theirs/)).toBeTruthy();
     expect(screen.queryByText("You're hiding")).toBeNull();
+  });
+
+  it("can pick a character for a player who can't decide", () => {
+    const { onSurprise } = renderPanel(
+      view({ phase: "choosing", your_turn: false, your_character: null }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Surprise me" }));
+
+    expect(onSurprise).toHaveBeenCalledOnce();
   });
 
   it("waits for the other player once this one has picked", () => {

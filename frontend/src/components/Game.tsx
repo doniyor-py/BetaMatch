@@ -48,6 +48,10 @@ export function Game({ code, game, opponent, error, send }: Props) {
     setMode("flip");
   }
 
+  function surprise() {
+    setPickedId(cards[Math.floor(Math.random() * cards.length)].id);
+  }
+
   let bar: ReactNode = null;
   if (choosing && picked) {
     // Keep the card picked after confirming, until the server says it's chosen.
@@ -101,7 +105,13 @@ export function Game({ code, game, opponent, error, send }: Props) {
 
   return (
     <div className="game">
-      <TurnPanel game={game} opponent={opponent} send={send} onStartGuess={startGuess} />
+      <TurnPanel
+        game={game}
+        opponent={opponent}
+        send={send}
+        onSurprise={surprise}
+        onStartGuess={startGuess}
+      />
 
       {error && (
         <p className="error" role="alert">

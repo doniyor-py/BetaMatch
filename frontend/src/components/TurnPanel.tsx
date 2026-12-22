@@ -1,4 +1,4 @@
-import type { ClientMessage, GameView } from "../types";
+import type { ClientMessage, GameView, Person } from "../types";
 import { CardFace } from "./CardFace";
 import { PersonFacts } from "./PersonFacts";
 
@@ -6,6 +6,8 @@ interface Props {
   game: GameView;
   opponent: string;
   send: (message: ClientMessage) => void;
+  /** Pick a character at random, for players who can't decide. */
+  onSurprise: () => void;
   /** Switch the board to guess mode, where a click picks a card. */
   onStartGuess: () => void;
 }
@@ -28,15 +30,22 @@ export function TurnPanel(props: Props) {
         </div>
       )}
       <div className="turn-body">
-        <TurnBody {...props} />
+        <TurnBody {...props} mine={mine} />
       </div>
     </section>
   );
 }
 
-function TurnBody({ game, opponent, send, onStartGuess }: Props) {
+function TurnBody({
+  game,
+  mine,
+  opponent,
+  send,
+  onSurprise,
+  onStartGuess,
+}: Props & { mine: Person | undefined }) {
   if (game.phase === "choosing") {
-    if (!game.your_character) {
+    if (!mine) {
       return (
         <>
           <h2>Pick your character</h2>
@@ -44,6 +53,11 @@ function TurnBody({ game, opponent, send, onStartGuess }: Props) {
             Choose a face on the board to hide. {opponent}{" "}
             {game.they_chose ? "has already picked theirs." : "is picking theirs too."}
           </p>
+          <div>
+            <button type="button" onClick={onSurprise}>
+              Surprise me
+            </button>
+          </div>
         </>
       );
     }

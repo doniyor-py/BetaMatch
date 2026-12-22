@@ -45,6 +45,17 @@ describe("choosing a character", () => {
     );
   });
 
+  it("can pick someone at random, still to be confirmed", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.99);
+    const send = renderGame(choosing);
+
+    click("Surprise me");
+    click("Hide Lena");
+
+    expect(send).toHaveBeenCalledWith({ type: "choose", character_id: "lena" });
+    vi.restoreAllMocks();
+  });
+
   it("flips cards instead of picking once the player has chosen", () => {
     renderGame(view({ phase: "choosing", your_turn: false, they_chose: false }));
 
