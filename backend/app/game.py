@@ -109,13 +109,15 @@ class Game:
     winner: str | None = None
 
     @classmethod
-    def start(cls, player_ids: list[str], cards: Sequence[Person]) -> Self:
-        """A new game with these cards. Luck decides who asks first, but that
-        only matters once both have chosen a character."""
+    def start(
+        cls, player_ids: list[str], cards: Sequence[Person], turn: str | None = None
+    ) -> Self:
+        """A new game with these cards. Unless told otherwise, luck decides who
+        asks first. That only matters once both have chosen a character."""
         first, second = player_ids
         return cls(
             player_ids=(first, second),
-            turn=random.choice(player_ids),
+            turn=turn or random.choice(player_ids),
             cards=tuple(cards),
         )
 

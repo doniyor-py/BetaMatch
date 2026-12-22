@@ -230,3 +230,27 @@ def test_a_rematch_deals_people_who_were_not_on_the_last_board():
     assert room.game is not first
     assert not {*room.game.cards} & {*first.cards}
     assert (len(room.game.cards), room.game.secrets) == (50, {})
+
+
+def test_whoever_lost_asks_first_in_the_rematch():
+    room, ann, ben = full_room()
+
+    for winner, loser in [(ann, ben), (ann, ben), (ben, ann)]:
+        win(room, winner)
+        room.start_game()
+        assert room.game.turn == loser
+
+
+def test_the_score_counts_every_game_in_the_room():
+    room, ann, ben = full_room()
+    assert room.view_for(ann)["score"] == {"you": 0, "them": 0}
+
+    win(room, ann)
+    assert room.view_for(ann)["score"] == {"you": 1, "them": 0}
+    room.start_game()
+    win(room, ben)
+    room.start_game()
+    win(room, ben)
+
+    assert room.view_for(ann)["score"] == {"you": 1, "them": 2}
+    assert room.view_for(ben)["score"] == {"you": 2, "them": 1}

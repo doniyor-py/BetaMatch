@@ -10,6 +10,7 @@ import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import Any
 
 from app.game import Game, GameError
 from app.people import Deck
@@ -49,6 +50,7 @@ class Room:
     )
     deck: Deck = field(default_factory=Deck)  # the people the host chose
     game: Game | None = None  # None until both players are online
+    past_winners: list[str] = field(default_factory=list)  # player IDs
     # Clock time when the room last had nobody connected, or None while a
     # player is connected. A new room counts as empty until its host connects.
     empty_since: float | None = None
@@ -73,9 +75,26 @@ class Room:
 
     def start_game(self) -> None:
         """Deal the cards for the first game, or for a rematch."""
-        if self.game is not None and self.game.winner is None:
-            raise GameError("Finish this game first")
-        self.game = Game.start([p.id for p in self.players], self.deck.deal())
+        first_to_ask = None  # luck decides
+        if self.game is not None:
+            if self.game.winner is None:
+                raise GameError("Finish this game first")
+            self.past_winners.append(self.game.winner)
+            # Asking first helps a little, so that goes to whoever lost.
+            first_to_ask = self.game.opponent(self.game.winner)
+        self.game = Game.start([p.id for p in self.players], self.deck.deal(), first_to_ask)
+
+    def wins(self, player_id: str) -> int:
+        won_this_game = self.game is not None and self.game.winner == player_id
+        return self.past_winners.count(player_id) + won_this_game
+
+    def view_for(self, player_id: str) -> dict[str, Any]:
+        """What one player may see of the current game, plus the score."""
+        opponent = self.game.opponent(player_id)
+        return {
+            **self.game.view_for(player_id),
+            "score": {"you": self.wins(player_id), "them": self.wins(opponent)},
+        }
 
 
 class RoomManager:

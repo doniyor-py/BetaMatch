@@ -330,6 +330,10 @@ def test_rematch_starts_a_new_game_for_both(client):
     assert [game["phase"] for game in fresh] == ["choosing", "choosing"]
     assert [game["your_character"] for game in fresh] == [None, None]
     assert [game["history"] for game in fresh] == [[], []]
+    assert [game["score"] for game in fresh] == [
+        {"you": 1, "them": 0},
+        {"you": 0, "them": 1},
+    ]
 
 
 def test_a_game_uses_only_the_people_the_host_chose(client):

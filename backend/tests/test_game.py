@@ -65,10 +65,11 @@ def test_choosing_an_unknown_character_is_rejected():
     assert game.secrets == {}
 
 
-def test_luck_decides_who_asks_first():
+def test_luck_decides_who_asks_first_unless_told_otherwise():
     turns = Counter(Game.start(["ann", "ben"], CARDS).turn for _ in range(200))
 
     assert turns["ann"] > 50 and turns["ben"] > 50
+    assert Game.start(["ann", "ben"], CARDS, turn="ben").turn == "ben"
 
 
 def test_no_questions_or_guesses_while_choosing():

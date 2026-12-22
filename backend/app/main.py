@@ -147,7 +147,7 @@ def everyone_online(room: Room) -> bool:
 
 
 def game_message(room: Room, player_id: str) -> dict[str, Any]:
-    return {"type": "game", **room.game.view_for(player_id)}
+    return {"type": "game", **room.view_for(player_id)}
 
 
 async def send_game_state(room: Room) -> None:
