@@ -29,6 +29,8 @@
 body {
   margin: 0;
   min-height: 100vh;
+  /* Keep clear of the notch when a phone is held sideways. */
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 }
 
 h1,
@@ -108,6 +110,7 @@ input[type="radio"] {
 
 .tagline {
   color: var(--muted);
+  text-wrap: balance; /* no single word on the last line */
 }
 
 .code {
@@ -437,10 +440,11 @@ button.link:hover:not(:disabled) {
 
 .card-name {
   --size: 0.85rem;
+  --min-size: 11px;
   /* 100cqi is the card's inner width, and 0.7em is room enough for an average
-     letter, so "Shakespeare" shrinks to fit instead of being split. Never below
-     11px: a name that needs less gets a shorter card_name in people.csv. */
-  font-size: clamp(11px, 100cqi / (var(--longest-word) * 0.7), var(--size));
+     letter, so "Shakespeare" shrinks to fit instead of being split. A name that
+     would need less than the minimum gets a shorter card_name in people.csv. */
+  font-size: clamp(var(--min-size), 100cqi / (var(--longest-word) * 0.7), var(--size));
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -586,7 +590,7 @@ button.link:hover:not(:disabled) {
    until the end of the board is in view. */
 .action-bar {
   position: sticky;
-  bottom: 0.6rem;
+  bottom: calc(0.6rem + env(safe-area-inset-bottom));
   z-index: 1;
   display: flex;
   flex-wrap: wrap;
@@ -632,58 +636,6 @@ button.link:hover:not(:disabled) {
   grid-template-columns: minmax(0, 1fr) 320px;
   gap: 1rem;
   align-items: start;
-}
-
-@media (max-width: 860px) {
-  .layout {
-    grid-template-columns: 1fr;
-  }
-
-  /* One column: put the conversation, where you ask and read answers, right
-     under the turn panel instead of below the whole board. "display: contents"
-     lets the game's parts and the conversation be ordered as siblings. */
-  .play,
-  .game {
-    display: contents;
-  }
-
-  .turn {
-    order: 1;
-  }
-
-  .game > .error {
-    order: 2;
-  }
-
-  .side {
-    order: 3;
-  }
-
-  .board-tools {
-    order: 4;
-  }
-
-  .board-tools input[type="search"] {
-    max-width: none;
-  }
-
-  .no-faces {
-    order: 5;
-  }
-
-  .board {
-    order: 6;
-  }
-
-  .action-bar {
-    order: 7;
-  }
-
-  /* Only as tall as its lines (up to a limit), so it doesn't push the board down. */
-  .layout .thread {
-    height: auto;
-    max-height: 220px;
-  }
 }
 
 /* Turn panel */
@@ -1068,19 +1020,88 @@ button.no {
   filter: grayscale(1);
 }
 
-/* Phones: four faces per row and a tighter frame, so the board needs less scrolling. */
+/* From here on: smaller screens. These rules come last, so they win. */
+
+@media (max-width: 940px) {
+  /* One column: put the conversation, where you ask and read answers, right
+     under the turn panel instead of below the whole board. "display: contents"
+     lets the game's parts and the conversation be ordered as siblings. */
+  .layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .play,
+  .game {
+    display: contents;
+  }
+
+  .turn {
+    order: 1;
+  }
+
+  .game > .error {
+    order: 2;
+  }
+
+  .side {
+    order: 3;
+  }
+
+  .board-tools {
+    order: 4;
+  }
+
+  .board-tools input[type="search"] {
+    max-width: none;
+  }
+
+  .no-faces {
+    order: 5;
+  }
+
+  .board {
+    order: 6;
+  }
+
+  .action-bar {
+    order: 7;
+  }
+
+  /* Only as tall as its lines (up to a limit), so it doesn't push the board down. */
+  .thread {
+    height: auto;
+    max-height: 200px;
+  }
+}
+
+/* Phones: smaller faces, four in a row on most, and a tighter frame. */
 @media (max-width: 560px) {
   .room {
     padding: 0.75rem 0.75rem 1.5rem;
   }
 
+  /* The players get a row of their own. */
+  .topbar > button {
+    margin-left: auto;
+    padding: 0.35rem 0.9rem;
+  }
+
+  .players {
+    order: 1;
+    width: 100%;
+    margin: 0;
+  }
+
   .board {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
     gap: 0.4rem;
   }
 
+  /* No space at the sides: the longest names need all of it. */
   .face {
-    padding: 0.3rem 0.2rem 0.35rem;
+    padding: 0.3rem 0 0.35rem;
     scroll-margin-bottom: 11rem;
   }
 
@@ -1090,6 +1111,10 @@ button.no {
 
   .people-list ul {
     grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  }
+
+  .waiting {
+    margin-block: 0;
   }
 
   .card-name {
@@ -1105,7 +1130,7 @@ button.no {
     width: 100vw;
     max-width: none;
     max-height: none;
-    padding: 0.9rem 0.9rem 0;
+    padding: 0.9rem 0.9rem env(safe-area-inset-bottom);
     border-radius: 0;
   }
 
@@ -1119,11 +1144,20 @@ button.no {
     scrollbar-width: none;
     white-space: nowrap;
   }
+
+  .lobby {
+    gap: 1rem;
+    padding-block: 1.25rem;
+  }
 }
 
-/* Small phones: "Shakespeare" needs a little more of the card's width. */
-@media (max-width: 380px) {
-  .face {
-    padding-inline: 0.1rem;
+/* Small phones: still four faces in a row, except on the very smallest. */
+@media (max-width: 400px) {
+  .board {
+    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+  }
+
+  .card-name {
+    --min-size: 10.5px;
   }
 }

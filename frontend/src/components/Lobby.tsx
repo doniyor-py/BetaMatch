@@ -170,6 +170,8 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
                 maxLength={CODE_LENGTH}
                 placeholder="Room code"
                 aria-label="Room code"
+                autoCapitalize="characters"
+                autoComplete="off"
                 onChange={(event) => setCode(event.target.value.toUpperCase())}
                 onKeyDown={joinOnEnter}
               />
