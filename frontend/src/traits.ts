@@ -2,8 +2,9 @@ import { plain } from "./people";
 import type { AnsweredQuestion, Category, Person } from "./types";
 
 /**
- * A yes/no question that the cards themselves can answer. That makes two things
- * possible: suggesting good questions, and helping with the answer.
+ * A yes/no question that the cards themselves can answer. That makes three
+ * things possible: suggesting good questions, helping with the answer, and
+ * flipping down everyone an answer rules out.
  */
 export interface Trait {
   /** Questions of one kind are alike, so only the best of each kind is suggested. */
@@ -202,4 +203,13 @@ export function suggestQuestions(up: Person[], history: AnsweredQuestion[], limi
     .filter(({ split }, i) => splits.indexOf(split) === i)
     .slice(0, limit)
     .map(({ trait }) => trait);
+}
+
+/** The cards that can't be the other player's character after this answer. */
+export function ruledOut({ question, answer, guess }: AnsweredQuestion, cards: Person[]): Person[] {
+  if (guess) {
+    return answer ? [] : cards.filter((card) => card.id === guess);
+  }
+  const trait = answer === null ? null : traitOf(question, cards);
+  return trait ? cards.filter((card) => trait.test(card) === !answer) : [];
 }

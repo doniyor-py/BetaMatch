@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { person } from "./test-helpers";
-import { suggestQuestions, traitOf } from "./traits";
-import type { AnsweredQuestion } from "./types";
+import { ruledOut, suggestQuestions, traitOf } from "./traits";
+import type { AnsweredQuestion, Person } from "./types";
 
 const messi = person("Messi", {
   gender: "man",
@@ -29,6 +29,12 @@ const caesar = person("Caesar", {
   died: -44,
 });
 const CARDS = [messi, adele, caesar];
+
+function answered(question: string, answer: boolean | null, guess: string | null = null): AnsweredQuestion {
+  return { you_asked: true, question, answer, guess };
+}
+
+const names = (people: Person[]) => people.map((p) => p.name);
 
 describe("traitOf", () => {
   it.each([
@@ -90,7 +96,6 @@ describe("suggestQuestions", () => {
     person("E", { born: 1985 }),
     person("F"),
   ];
-  const womanAsked = { you_asked: true, question: "is it a woman", answer: null, guess: null };
   const ask = (history: AnsweredQuestion[] = [], up = people) =>
     suggestQuestions(up, history).map((trait) => trait.label);
 
@@ -99,14 +104,37 @@ describe("suggestQuestions", () => {
   });
 
   it("doesn't suggest what was already asked, however it was typed", () => {
-    expect(ask([womanAsked])).not.toContain("A woman?");
+    expect(ask([answered("is it a woman", null)])).not.toContain("A woman?");
   });
 
   it("may suggest what only the other player asked", () => {
-    expect(ask([{ ...womanAsked, you_asked: false }])).toContain("A woman?");
+    const theirs = { ...answered("Is this person a woman?", true), you_asked: false };
+
+    expect(ask([theirs])).toContain("A woman?");
   });
 
   it("has nothing to suggest when all faces are alike", () => {
     expect(ask([], [person("A"), person("B")])).toEqual([]);
+  });
+});
+
+describe("ruledOut", () => {
+  it("is everyone the answer doesn't fit", () => {
+    expect(names(ruledOut(answered("Is it a woman?", true), CARDS))).toEqual(["Messi", "Caesar"]);
+    expect(names(ruledOut(answered("Is it a woman?", false), CARDS))).toEqual(["Adele"]);
+  });
+
+  it("keeps people whose card doesn't say", () => {
+    expect(names(ruledOut(answered("Is it an actor?", true), CARDS))).toEqual(["Caesar"]);
+  });
+
+  it("is the person who was guessed wrong", () => {
+    expect(names(ruledOut(answered("messi?", false, "messi"), CARDS))).toEqual(["Messi"]);
+    expect(ruledOut(answered("messi?", true, "messi"), CARDS)).toEqual([]);
+  });
+
+  it("is nobody when the answer or the question says nothing", () => {
+    expect(ruledOut(answered("Is it a woman?", null), CARDS)).toEqual([]);
+    expect(ruledOut(answered("Is it funny?", true), CARDS)).toEqual([]);
   });
 });

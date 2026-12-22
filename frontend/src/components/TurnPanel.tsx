@@ -1,4 +1,4 @@
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 
 import { traitOf } from "../traits";
 import type { AnsweredQuestion, ClientMessage, GameView, Person } from "../types";
@@ -11,6 +11,8 @@ interface Props {
   game: GameView;
   opponent: string;
   send: Send;
+  /** An offer to flip down the faces that the last answer ruled out. */
+  flipOffer: ReactNode;
   /** Pick a character at random, for players who can't decide. */
   onSurprise: () => void;
   /** Switch the board to guess mode, where a click picks a card. */
@@ -47,6 +49,7 @@ function TurnBody({
   mine,
   opponent,
   send,
+  flipOffer,
   onSurprise,
   onStartGuess,
 }: Props & { mine: Person | undefined }) {
@@ -120,19 +123,27 @@ function TurnBody({
   }
 
   if (!game.your_turn) {
+    const gotAnswers = game.history.some((question) => question.you_asked);
     return (
       <>
         <h2>{opponent}'s turn</h2>
         <LastMove game={game} opponent={opponent} />
-        <p className="muted">
-          {game.history.length > 0
-            ? "While they think, flip down the faces your answers ruled out."
-            : "They're thinking of a question…"}
-        </p>
+        {flipOffer || (
+          <p className="muted">
+            {gotAnswers
+              ? "While they think, flip down the faces your answers ruled out."
+              : "They're thinking of a question…"}
+          </p>
+        )}
       </>
     );
   }
 
+  const makeAGuess = (
+    <button type="button" className="link" onClick={onStartGuess}>
+      Make a guess
+    </button>
+  );
   // Any name works as an example, as long as it's on the board.
   const example = game.cards.find((card) => card.id !== game.your_character);
 
@@ -140,13 +151,15 @@ function TurnBody({
     <>
       <h2>Your turn</h2>
       <LastMove game={game} opponent={opponent} />
-      <p className="muted">
-        Ask a yes/no question in the conversation. To guess, ask “Is it {example?.name}?” or{" "}
-        <button type="button" className="link" onClick={onStartGuess}>
-          Make a guess
-        </button>
-        . A wrong guess ends your turn.
-      </p>
+      {flipOffer}
+      {game.history.length > 0 ? (
+        <p className="muted">Ask a yes/no question, or {makeAGuess}.</p>
+      ) : (
+        <p className="muted">
+          Ask a yes/no question in the conversation. To guess, ask “Is it {example?.name}?” or{" "}
+          {makeAGuess}. A wrong guess ends your turn.
+        </p>
+      )}
     </>
   );
 }

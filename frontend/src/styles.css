@@ -635,7 +635,8 @@ button.link:hover:not(:disabled) {
   padding: 0.45rem 0.9rem;
 }
 
-.actions {
+.actions,
+.flip-offer {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;

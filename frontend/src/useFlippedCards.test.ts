@@ -19,6 +19,28 @@ describe("useFlippedCards", () => {
     expect(result.current.flipped.size).toBe(0);
   });
 
+  it("flips many cards at once, and undoes it", () => {
+    const { result } = renderHook(() => useFlippedCards("ABC234", "asking"));
+    act(() => result.current.toggle("hiro"));
+    expect(result.current.undo).toBeNull();
+
+    act(() => result.current.flipDown(["hiro", "lena"]));
+    expect([...result.current.flipped]).toEqual(["hiro", "lena"]);
+
+    act(() => result.current.undo!());
+    expect([...result.current.flipped]).toEqual(["hiro"]);
+    expect(result.current.undo).toBeNull();
+  });
+
+  it("can't undo anymore after the next flip", () => {
+    const { result } = renderHook(() => useFlippedCards("ABC234", "asking"));
+
+    act(() => result.current.flipDown(["hiro"]));
+    act(() => result.current.toggle("lena"));
+
+    expect(result.current.undo).toBeNull();
+  });
+
   it("remembers flipped cards after a reload", () => {
     const first = renderHook(() => useFlippedCards("ABC234", "asking"));
     act(() => first.result.current.toggle("lena"));

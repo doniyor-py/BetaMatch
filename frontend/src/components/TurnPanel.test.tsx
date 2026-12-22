@@ -14,6 +14,7 @@ function renderPanel(game: GameView) {
       game={game}
       opponent="Ben"
       send={send}
+      flipOffer={<button>Flip them down</button>}
       onSurprise={onSurprise}
       onStartGuess={onStartGuess}
     />,
@@ -60,6 +61,7 @@ describe("TurnPanel", () => {
     renderPanel(view({ your_turn: false, history: [glasses] }));
 
     expect(screen.getByText(/Ben answered/).textContent).toBe("Ben answered Yes to “Glasses?”");
+    expect(screen.getByRole("button", { name: "Flip them down" })).toBeTruthy();
   });
 
   it("tells the asker when the other player wasn't sure", () => {

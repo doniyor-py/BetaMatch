@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { person, view } from "../test-helpers";
-import type { GameView } from "../types";
+import { LENA, person, view } from "../test-helpers";
+import type { AnsweredQuestion, GameView } from "../types";
 import { useFlippedCards } from "../useFlippedCards";
 import { Game } from "./Game";
 
@@ -171,6 +171,58 @@ describe("guessing", () => {
     fireEvent.click(face("Lena"));
 
     expect(isDown("Lena")).toBe(true);
+  });
+});
+
+describe("flipping down everyone an answer rules out", () => {
+  const cards = [person("Ann"), person("Bea"), person("Cal", { gender: "man" }), LENA];
+  const answered = (question: string, answer: boolean | null): AnsweredQuestion[] => [
+    { you_asked: true, question, answer, guess: null },
+  ];
+  const afterAsking = (question: string, answer: boolean | null) =>
+    view({ cards, your_character: "ann", your_turn: false, history: answered(question, answer) });
+
+  it("does it in one click, and can undo it", () => {
+    renderGame(afterAsking("Is it a man?", true));
+
+    click("Flip down the 3 faces it rules out");
+    expect(cards.map((card) => isDown(card.name))).toEqual([true, true, false, true]);
+    expect(screen.queryByRole("button", { name: /it rules out/ })).toBeNull();
+
+    click("Undo flip");
+    expect(cards.some((card) => isDown(card.name))).toBe(false);
+  });
+
+  it("only counts faces that are still up", () => {
+    renderGame(afterAsking("Is it a man?", true));
+
+    fireEvent.click(face("Ann"));
+    fireEvent.click(face("Bea"));
+
+    expect(screen.getByRole("button", { name: "Flip down the face it rules out" })).toBeTruthy();
+  });
+
+  it.each([
+    ["the cards don't know the answer", afterAsking("Are they tall?", true)],
+    ["the other player wasn't sure", afterAsking("Is it a man?", null)],
+    ["nothing was asked yet", view({ cards })],
+  ])("offers nothing when %s", (_, game) => {
+    renderGame(game);
+
+    expect(screen.queryByRole("button", { name: /it rules out/ })).toBeNull();
+  });
+});
+
+describe("the other player's turn", () => {
+  const answered = { question: "Tall?", answer: null, guess: null };
+
+  it.each([
+    ["is on its own", false, "They're thinking of a question…"],
+    ["has faces to flip", true, "While they think, flip down the faces your answers ruled out."],
+  ])("says so when the player %s", (_, you_asked, text) => {
+    renderGame(view({ your_turn: false, history: [{ ...answered, you_asked }] }));
+
+    expect(screen.getByText(text)).toBeTruthy();
   });
 });
 

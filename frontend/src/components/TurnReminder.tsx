@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import type { ClientMessage, GameView } from "../types";
 import { QUESTION_BOX_ID } from "./Conversation";
 import { AnswerButtons, LastMove } from "./TurnPanel";
@@ -6,12 +8,20 @@ interface Props {
   game: GameView;
   opponent: string;
   send: (message: ClientMessage) => void;
+  flipOffer: ReactNode;
   onSurprise: () => void;
   onStartGuess: () => void;
 }
 
 /** The turn panel in short, for a player who has scrolled down to the board. */
-export function TurnReminder({ game, opponent, send, onSurprise, onStartGuess }: Props) {
+export function TurnReminder({
+  game,
+  opponent,
+  send,
+  flipOffer,
+  onSurprise,
+  onStartGuess,
+}: Props) {
   switch (game.phase) {
     case "choosing":
       if (game.your_character) {
@@ -30,7 +40,10 @@ export function TurnReminder({ game, opponent, send, onSurprise, onStartGuess }:
     case "asking":
       if (!game.your_turn) {
         return game.history.length > 0 ? (
-          <LastMove game={game} opponent={opponent} />
+          <>
+            <LastMove game={game} opponent={opponent} />
+            {flipOffer}
+          </>
         ) : (
           <p>{opponent} is thinking of a question…</p>
         );
@@ -40,6 +53,7 @@ export function TurnReminder({ game, opponent, send, onSurprise, onStartGuess }:
           <p>
             <strong>Your turn</strong>
           </p>
+          {flipOffer}
           <div className="actions">
             <button
               type="button"

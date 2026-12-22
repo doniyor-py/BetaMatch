@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 
 import { matches, searchWords } from "../people";
+import { ruledOut } from "../traits";
 import type { ClientMessage, GameView, Person } from "../types";
 import type { FlippedCards } from "../useFlippedCards";
 import { useInView } from "../useInView";
@@ -20,7 +21,7 @@ interface Props {
 
 export function Game({ game, opponent, board, error, send }: Props) {
   const { cards } = game;
-  const { flipped, toggle } = board;
+  const { flipped, toggle, flipDown, undo } = board;
   const [mode, setMode] = useState<"flip" | "look" | "guess">("flip");
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [hideFlipped, setHideFlipped] = useState(false);
@@ -62,6 +63,28 @@ export function Game({ game, opponent, board, error, send }: Props) {
   function surprise() {
     setPickedId(cards[Math.floor(Math.random() * cards.length)].id);
   }
+
+  // What this player's latest answer rules out, minus what is down already.
+  const lastAnswer = game.history.filter((question) => question.you_asked).at(-1);
+  const isOut = lastAnswer ? ruledOut(lastAnswer, stillUp) : [];
+  const flipOffer = game.phase !== "over" && (isOut.length > 0 || undo) && (
+    <div className="flip-offer">
+      {isOut.length > 0 && (
+        <button
+          type="button"
+          className="primary"
+          onClick={() => flipDown(isOut.map((card) => card.id))}
+        >
+          Flip down the {isOut.length === 1 ? "face" : `${isOut.length} faces`} it rules out
+        </button>
+      )}
+      {undo && (
+        <button type="button" onClick={undo}>
+          Undo flip
+        </button>
+      )}
+    </div>
+  );
 
   let bar: ReactNode = null;
   if (choosing && picked) {
@@ -118,6 +141,7 @@ export function Game({ game, opponent, board, error, send }: Props) {
         game={game}
         opponent={opponent}
         send={send}
+        flipOffer={flipOffer}
         onSurprise={surprise}
         onStartGuess={startGuess}
       />
@@ -131,6 +155,7 @@ export function Game({ game, opponent, board, error, send }: Props) {
         game={game}
         opponent={opponent}
         send={send}
+        flipOffer={flipOffer}
         onSurprise={surprise}
         onStartGuess={startGuess}
       />
