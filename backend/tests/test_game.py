@@ -119,10 +119,10 @@ def test_answering_passes_the_turn_and_records_the_question():
 
     assert (game.turn, game.phase) == ("ben", Phase.ASKING)
     assert game.view_for("ann")["history"] == [
-        {"you_asked": True, "question": "Glasses?", "answer": True, "guess": False}
+        {"you_asked": True, "question": "Glasses?", "answer": True, "guess": None}
     ]
     assert game.view_for("ben")["history"] == [
-        {"you_asked": False, "question": "Glasses?", "answer": True, "guess": False}
+        {"you_asked": False, "question": "Glasses?", "answer": True, "guess": None}
     ]
 
 
@@ -134,7 +134,7 @@ def test_not_sure_lets_the_same_player_ask_something_else():
 
     assert (game.turn, game.phase, game.question) == ("ann", Phase.ASKING, None)
     assert game.view_for("ann")["history"] == [
-        {"you_asked": True, "question": "Older than 50?", "answer": None, "guess": False}
+        {"you_asked": True, "question": "Older than 50?", "answer": None, "guess": None}
     ]
     game.ask("ann", "Glasses?")
     assert game.question == "Glasses?"
@@ -189,7 +189,7 @@ def test_wrong_guess_passes_the_turn():
 
     assert (game.phase, game.turn, game.winner) == (Phase.ASKING, "ben", None)
     assert game.view_for("ben")["history"] == [
-        {"you_asked": False, "question": "Is it Zuri?", "answer": False, "guess": True}
+        {"you_asked": False, "question": "Is it Zuri?", "answer": False, "guess": "zuri"}
     ]
 
 
@@ -216,7 +216,7 @@ def test_asking_for_the_right_name_wins_without_an_answer():
 
     assert (game.phase, game.winner, game.question) == (Phase.OVER, "ann", None)
     assert game.view_for("ann")["history"] == [
-        {"you_asked": True, "question": "Is it Lena?", "answer": True, "guess": True}
+        {"you_asked": True, "question": "Is it Lena?", "answer": True, "guess": "lena"}
     ]
 
 

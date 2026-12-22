@@ -93,7 +93,7 @@ class AnsweredQuestion:
     asker: str  # player_id
     text: str
     answer: bool | None  # None: the other player wasn't sure
-    guess: bool = False  # named a character, so the server answered it
+    guess: str | None = None  # id of the character it named: the server answered it
 
 
 @dataclass
@@ -170,7 +170,7 @@ class Game:
     def _settle_guess(self, player_id: str, text: str, character: Person) -> bool:
         opponent = self.opponent(player_id)
         correct = self.secrets[opponent].id == character.id
-        self.history.append(AnsweredQuestion(player_id, text, answer=correct, guess=True))
+        self.history.append(AnsweredQuestion(player_id, text, correct, guess=character.id))
         if correct:
             self.winner = player_id
             self.phase = Phase.OVER

@@ -250,7 +250,7 @@ def test_question_and_answer_reach_both_players(client):
 
     assert (waiting["phase"], waiting["question"]) == ("answering", "Wearing a hat?")
     assert asker_game["history"] == [
-        {"you_asked": True, "question": "Wearing a hat?", "answer": True, "guess": False}
+        {"you_asked": True, "question": "Wearing a hat?", "answer": True, "guess": None}
     ]
     assert (asker_game["your_turn"], answerer_game["your_turn"]) == (False, True)
 
@@ -315,7 +315,7 @@ def test_asking_for_the_right_name_ends_the_game_for_both(client):
 
     assert (asker_end["phase"], asker_end["you_won"]) == ("over", True)
     assert (answerer_end["phase"], answerer_end["you_won"]) == ("over", False)
-    assert answerer_end["history"][-1]["guess"] is True
+    assert answerer_end["history"][-1]["guess"] == secret
 
 
 def test_rematch_starts_a_new_game_for_both(client):
