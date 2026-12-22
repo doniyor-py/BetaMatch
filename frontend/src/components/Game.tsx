@@ -179,9 +179,17 @@ export function Game({ game, opponent, board, error, send }: Props) {
                 </button>
               </p>
             ) : (
-              <p>
-                <strong>{stillUp.length}</strong> of {cards.length} faces still up
-              </p>
+              <div className="progress">
+                <p>
+                  <strong>{stillUp.length}</strong> of {cards.length} faces still up
+                </p>
+                {/* Full when a single face is left. The line above says it in numbers. */}
+                <progress
+                  value={cards.length - stillUp.length}
+                  max={cards.length - 1}
+                  aria-hidden="true"
+                />
+              </div>
             )}
             <div className="mode" role="group" aria-label="A click on a face">
               <button type="button" aria-pressed={mode === "flip"} onClick={() => setMode("flip")}>

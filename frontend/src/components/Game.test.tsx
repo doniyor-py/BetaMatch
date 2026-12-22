@@ -84,6 +84,18 @@ describe("the board", () => {
     expect(screen.getByText(/faces still up/).textContent).toBe("1 of 2 faces still up");
   });
 
+  it("fills the bar as faces go down, until a single one is left", () => {
+    renderGame(view({ cards: [LENA, ...PEOPLE], your_turn: false }));
+    const filled = () => document.querySelector("progress")?.position;
+    expect(filled()).toBe(0);
+
+    fireEvent.click(face("Lena"));
+    expect(filled()).toBe(0.5);
+
+    fireEvent.click(face("Cher"));
+    expect(filled()).toBe(1);
+  });
+
   it("offers the last face still up as a guess", () => {
     const send = renderGame(view());
 

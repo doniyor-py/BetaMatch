@@ -812,10 +812,46 @@ button.link:hover:not(:disabled) {
   padding-block: 0.4rem;
 }
 
+/* How close this player is to finding who it is. */
+.progress {
+  flex: 1 1 11rem;
+  display: grid;
+  gap: 0.3rem;
+}
+
+progress {
+  /* A lighter stripe near the top makes it look round. */
+  --fill: linear-gradient(transparent 22%, rgb(255 255 255 / 0.35) 22% 45%, transparent 45%) var(--accent);
+  appearance: none;
+  width: 100%;
+  height: 0.9rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+/* Every browser engine has its own names for the parts of a progress bar. */
+progress::-webkit-progress-bar {
+  background: none;
+}
+
+progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--fill);
+  transition: inline-size 0.4s ease-out;
+}
+
+progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--fill);
+}
+
 .tick {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.4rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
