@@ -524,14 +524,44 @@ button.link:hover:not(:disabled) {
   text-decoration: underline;
 }
 
+/* The rules, as steps on a path. */
 .how-to {
   display: grid;
-  gap: 0.35rem;
+  align-content: start;
+  gap: 0.9rem;
   margin: 0;
-  padding-left: 1.25rem;
-  color: var(--muted);
-  font-size: 0.95rem;
+  padding: 0 0.25rem;
+  counter-reset: step;
+  list-style: none;
 }
+
+.how-to li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.how-to li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.35rem;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: var(--step);
+  box-shadow: 0 4px var(--step-edge);
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+
+.how-to li:nth-child(1) { --step: #067a6f; --step-edge: #055850; }
+.how-to li:nth-child(2) { --step: #1470e8; --step-edge: #0f53ac; }
+.how-to li:nth-child(3) { --step: #c94a00; --step-edge: #953700; }
+.how-to li:nth-child(4) { --step: #9256d7; --step-edge: #6b2ab4; }
 
 /* With room for it: the welcome and the rules on the left, the form on the right. */
 @media (min-width: 900px) {
