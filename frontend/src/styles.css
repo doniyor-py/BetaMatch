@@ -1079,9 +1079,36 @@ button.link:hover:not(:disabled) {
   border-color: rgb(128 128 128 / 0.3);
 }
 
+/* A speech bubble, under the name of the player who asks. */
 .question {
+  position: relative;
+  justify-self: start;
+  margin-top: 0.35rem;
+  padding: 0.5rem 0.9rem;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
   font-size: 1.1rem;
-  font-weight: 600;
+  font-weight: 700;
+}
+
+/* Its tail: a small square on its corner, with an outline on two sides. */
+.question::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 1.5rem;
+  width: 14px;
+  height: 14px;
+  border: solid var(--line);
+  border-width: 2px 0 0 2px;
+  background: inherit;
+  rotate: 45deg;
+}
+
+.to-move .question,
+.to-move .question::before {
+  border-color: var(--accent-line);
 }
 
 .answer-buttons {
