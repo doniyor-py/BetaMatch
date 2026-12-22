@@ -1171,6 +1171,42 @@ button.no {
   border-color: var(--no);
 }
 
+/* Paper that falls once from the top of the window, over everything else. */
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti i {
+  position: absolute;
+  top: -1rem;
+  width: 0.6rem;
+  height: 0.9rem;
+  border-radius: 3px;
+  background: #ffc21a;
+  animation: drop 2.2s ease-in both;
+}
+
+.confetti i:nth-child(4n + 1) { background: #1cb5a3; }
+.confetti i:nth-child(4n + 2) { background: #4b93f7; }
+.confetti i:nth-child(4n + 3) { background: #ff7a3d; }
+
+@keyframes drop {
+  to {
+    top: 105%;
+    rotate: 2turn;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
+  }
+}
+
 /* Conversation: questions, answers and chat in one thread */
 
 .conversation {

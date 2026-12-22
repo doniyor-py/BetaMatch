@@ -7,6 +7,7 @@ import type { FlippedCards } from "../useFlippedCards";
 import { useInView } from "../useInView";
 import { Board } from "./Board";
 import { CardFace } from "./CardFace";
+import { Confetti } from "./Confetti";
 import { PersonFacts } from "./PersonFacts";
 import { TurnPanel } from "./TurnPanel";
 import { TurnReminder } from "./TurnReminder";
@@ -229,6 +230,7 @@ export function Game({ game, opponent, board, error, send }: Props) {
       />
 
       {bar && <div className="action-bar">{bar}</div>}
+      {game.you_won && <Confetti />}
     </div>
   );
 }

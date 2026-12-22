@@ -172,6 +172,15 @@ describe("the board", () => {
     expect(face("Lena").className).toBe("face revealed");
     expect(face("Hiro").className).toBe("face");
   });
+
+  it.each([
+    ["the winner", true],
+    ["not the loser", false],
+  ])("throws confetti for %s", (_, you_won) => {
+    renderGame(view({ phase: "over", their_character: "lena", you_won }));
+
+    expect(document.querySelector(".confetti") !== null).toBe(you_won);
+  });
 });
 
 describe("guessing", () => {
