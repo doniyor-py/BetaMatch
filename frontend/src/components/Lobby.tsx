@@ -143,98 +143,100 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
       <header>
         <h1 className="brand">BetaMatch</h1>
         <p className="tagline">Guess who your friend is hiding before they guess yours.</p>
-        {!invited && !failed && <Stars people={chosen ?? []} />}
+        <HandOfCards people={chosen ?? []} />
       </header>
 
-      {(deadLink ?? notice) && (
-        <p className="notice" role="status">
-          {deadLink ?? notice}
-        </p>
-      )}
-      <LastRoom invitedTo={invitedTo} onEnter={onEnter} />
-
-      <form className="card lobby-card" onSubmit={submit}>
-        <label className="field">
-          <span>Your name</span>
-          <input
-            type="text"
-            value={name}
-            maxLength={MAX_NAME_LENGTH}
-            autoFocus={!savedName}
-            autoComplete="nickname"
-            onChange={(event) => setName(event.target.value)}
-          />
-        </label>
-
-        {invited ? (
-          <>
-            <p>
-              {invitation ? (
-                <>
-                  <strong>{invitation.players[0]}</strong> invited you to a game with{" "}
-                  {invitation.cards} famous faces.
-                </>
-              ) : (
-                <>
-                  You're invited to room <strong className="code">{invitedTo}</strong>.
-                </>
-              )}
-            </p>
-            <button type="submit" className="primary" disabled={busy}>
-              Join the game
-            </button>
-            <button
-              type="button"
-              className="link"
-              disabled={busy}
-              onClick={() => setInvited(false)}
-            >
-              Start my own room instead
-            </button>
-          </>
-        ) : (
-          <>
-            {people ? (
-              <PeopleChoice people={people} choice={choice} onChange={setChoice} />
-            ) : failed ? (
-              <p className="notice">
-                The list of people didn't load, so you'd play with everyone.{" "}
-                <button type="button" className="link" onClick={retry}>
-                  Try again
-                </button>
-              </p>
-            ) : (
-              <p className="muted">Loading the people…</p>
-            )}
-            <button type="submit" className="primary" disabled={busy || !canCreate}>
-              Create a room
-            </button>
-            <div className="divider">or join a friend</div>
-            <div className="join-row">
-              <input
-                type="text"
-                value={code}
-                maxLength={CODE_LENGTH}
-                placeholder="Room code"
-                aria-label="Room code"
-                autoCapitalize="characters"
-                autoComplete="off"
-                onChange={(event) => setCode(event.target.value.toUpperCase())}
-                onKeyDown={joinOnEnter}
-              />
-              <button type="button" disabled={busy} onClick={join}>
-                Join
-              </button>
-            </div>
-          </>
-        )}
-
-        {error && (
-          <p className="error" role="alert">
-            {error}
+      <div className="start">
+        {(deadLink ?? notice) && (
+          <p className="notice" role="status">
+            {deadLink ?? notice}
           </p>
         )}
-      </form>
+        <LastRoom invitedTo={invitedTo} onEnter={onEnter} />
+
+        <form className="card lobby-card" onSubmit={submit}>
+          <label className="field">
+            <span>Your name</span>
+            <input
+              type="text"
+              value={name}
+              maxLength={MAX_NAME_LENGTH}
+              autoFocus={!savedName}
+              autoComplete="nickname"
+              onChange={(event) => setName(event.target.value)}
+            />
+          </label>
+
+          {invited ? (
+            <>
+              <p>
+                {invitation ? (
+                  <>
+                    <strong>{invitation.players[0]}</strong> invited you to a game with{" "}
+                    {invitation.cards} famous faces.
+                  </>
+                ) : (
+                  <>
+                    You're invited to room <strong className="code">{invitedTo}</strong>.
+                  </>
+                )}
+              </p>
+              <button type="submit" className="primary" disabled={busy}>
+                Join the game
+              </button>
+              <button
+                type="button"
+                className="link"
+                disabled={busy}
+                onClick={() => setInvited(false)}
+              >
+                Start my own room instead
+              </button>
+            </>
+          ) : (
+            <>
+              {people ? (
+                <PeopleChoice people={people} choice={choice} onChange={setChoice} />
+              ) : failed ? (
+                <p className="notice">
+                  The list of people didn't load, so you'd play with everyone.{" "}
+                  <button type="button" className="link" onClick={retry}>
+                    Try again
+                  </button>
+                </p>
+              ) : (
+                <p className="muted">Loading the people…</p>
+              )}
+              <button type="submit" className="primary" disabled={busy || !canCreate}>
+                Create a room
+              </button>
+              <div className="divider">or join a friend</div>
+              <div className="join-row">
+                <input
+                  type="text"
+                  value={code}
+                  maxLength={CODE_LENGTH}
+                  placeholder="Room code"
+                  aria-label="Room code"
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  onChange={(event) => setCode(event.target.value.toUpperCase())}
+                  onKeyDown={joinOnEnter}
+                />
+                <button type="button" disabled={busy} onClick={join}>
+                  Join
+                </button>
+              </div>
+            </>
+          )}
+
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+        </form>
+      </div>
 
       <ol className="how-to">
         {!invited && <li>Create a room and send the link to a friend.</li>}
@@ -248,11 +250,14 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
   );
 }
 
-const STARS = 7;
+const STARS = 6; // with the hidden card in the middle, that makes a hand of seven
 const STARS_PER_GROUP = 10;
 
-/** Some of the best-known people in the game, from each of the groups in turn. Just for show. */
-function Stars({ people }: { people: Person[] }) {
+/**
+ * Some of the best-known people in the game, from each of the groups in turn,
+ * around a card that nobody knows yet. Just for show.
+ */
+function HandOfCards({ people }: { people: Person[] }) {
   const [random] = useState(Math.random); // others on every visit, but not on every click
   const groups = byGroup(people).map(([, members]) =>
     [...members].sort((a, b) => b.fame - a.fame).slice(0, STARS_PER_GROUP),
@@ -263,11 +268,16 @@ function Stars({ people }: { people: Person[] }) {
     const round = Math.floor(i / groups.length);
     stars.add(best[(Math.floor(random * best.length) + round) % best.length]);
   }
+  const cards = [...stars].map((person) => <CardFace key={person.id} card={person} decorative />);
+  // Blank ones until the people have loaded, and for a friend with an invitation.
+  while (cards.length < STARS) {
+    cards.push(<span key={cards.length} className="avatar" />);
+  }
   return (
-    <div className="stars" aria-hidden="true">
-      {[...stars].map((person) => (
-        <CardFace key={person.id} card={person} decorative />
-      ))}
+    <div className="hand" aria-hidden="true">
+      {cards.slice(0, STARS / 2)}
+      <span className="avatar hidden-card">?</span>
+      {cards.slice(STARS / 2)}
     </div>
   );
 }

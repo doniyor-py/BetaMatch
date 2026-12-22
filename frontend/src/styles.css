@@ -200,11 +200,6 @@ input:is([type="text"], [type="search"]):focus-visible {
   color: var(--accent);
 }
 
-.tagline {
-  color: var(--muted);
-  text-wrap: balance; /* no single word on the last line */
-}
-
 .code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: 0.12em;
@@ -256,15 +251,41 @@ input:is([type="text"], [type="search"]):focus-visible {
 .lobby {
   max-width: 440px;
   margin: 0 auto;
-  padding: 3rem 1.25rem;
+  padding: 2rem 1.25rem;
   display: grid;
   gap: 1.5rem;
 }
 
-.lobby header {
-  text-align: center;
+.lobby > header {
   display: grid;
-  gap: 0.35rem;
+  gap: 0.4rem;
+  margin-bottom: 6px;
+  padding: 1.75rem 1.25rem 2rem;
+  border-radius: 26px;
+  background: var(--hero);
+  box-shadow: 0 6px var(--hero-edge);
+  color: #fff;
+  text-align: center;
+}
+
+.lobby .brand {
+  color: inherit;
+  font-size: 2.75rem;
+  line-height: 1.15;
+}
+
+.tagline {
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance; /* no single word on the last line */
+}
+
+/* What a player does here: read why they're back, and start or join a room. */
+.start {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
 }
 
 .lobby-card {
@@ -282,28 +303,84 @@ input:is([type="text"], [type="search"]):focus-visible {
   font-weight: 400;
 }
 
-/* Some of the people in the game, in a row that overlaps a little. */
-.stars {
+/* Seven cards held like a fan: the further from the middle, the more a card is
+   turned and the lower it is. */
+.hand {
   display: flex;
   justify-content: center;
-  height: 60px; /* already there while they load, so the page doesn't jump */
-  margin-top: 0.6rem;
+  margin-top: 1.6rem;
+  padding-bottom: 1.4rem;
 }
 
-.stars .avatar {
-  width: 60px;
-  height: 60px;
-  margin-inline: -5px;
-  border: 3px solid var(--bg);
-  border-radius: 50%;
+.hand .avatar {
+  --width: min(62px, 15.5vw);
+  width: var(--width);
+  height: calc(var(--width) * 1.23);
+  margin-inline: -7px;
+  padding: 4px 4px 14px;
+  border-radius: 11px;
+  background: #fff;
+  box-shadow: 0 3px rgb(0 0 0 / 0.22);
+  object-fit: cover;
+  rotate: calc(var(--from-middle) * 6deg);
+  translate: 0 calc(var(--from-middle) * var(--from-middle) * 2.5px);
 }
 
-.last-room {
+.hand > :nth-child(1) { --from-middle: -3; }
+.hand > :nth-child(2) { --from-middle: -2; }
+.hand > :nth-child(3) { --from-middle: -1; }
+.hand > :nth-child(4) { --from-middle: 0; }
+.hand > :nth-child(5) { --from-middle: 1; }
+.hand > :nth-child(6) { --from-middle: 2; }
+.hand > :nth-child(7) { --from-middle: 3; }
+
+/* A card whose photo isn't known (yet): the shape of a head and shoulders. */
+.hand span:empty {
+  --shape: color-mix(in srgb, var(--hero) 45%, #fff);
+  background:
+    radial-gradient(circle at 50% 40%, var(--shape) 26%, transparent 27%) content-box,
+    radial-gradient(circle at 50% 118%, var(--shape) 46%, transparent 47%) content-box,
+    linear-gradient(color-mix(in srgb, var(--hero) 18%, #fff) 0 0) content-box,
+    #fff;
+}
+
+.hand .hidden-card {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  --width: min(74px, 18.5vw);
+  margin-top: -12px;
+  padding: 0;
+  color: var(--hero);
+  font-size: 2.75rem;
+  font-weight: 800;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hand > * {
+    animation: deal 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+    animation-delay: calc((var(--from-middle) + 3) * 45ms);
+  }
+}
+
+@keyframes deal {
+  from {
+    opacity: 0;
+    rotate: 0deg;
+    translate: 0 60px;
+  }
+}
+
+.last-room,
+.last-one {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 0.6rem;
+}
+
+.last-room p {
+  flex: 1 1 10rem;
 }
 
 fieldset {
@@ -454,6 +531,25 @@ button.link:hover:not(:disabled) {
   padding-left: 1.25rem;
   color: var(--muted);
   font-size: 0.95rem;
+}
+
+/* With room for it: the welcome and the rules on the left, the form on the right. */
+@media (min-width: 900px) {
+  .lobby {
+    grid-template-columns: minmax(0, 1fr) 440px;
+    grid-template-rows: auto auto 1fr;
+    gap: 2rem 2.5rem;
+    max-width: 1020px;
+    padding-top: 3rem;
+  }
+
+  .lobby > header {
+    padding-block: 2.5rem 3rem;
+  }
+
+  .start {
+    grid-area: 1 / 2 / span 3;
+  }
 }
 
 /* Room */
@@ -1328,9 +1424,15 @@ button.no {
     white-space: nowrap;
   }
 
+  /* The welcome fills the top of the screen. */
   .lobby {
-    gap: 1rem;
-    padding-block: 1.25rem;
+    gap: 1.25rem;
+    padding-top: 0;
+  }
+
+  .lobby > header {
+    margin-inline: -1.25rem;
+    border-radius: 0 0 26px 26px;
   }
 }
 
