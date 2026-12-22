@@ -1,9 +1,9 @@
-import { useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
 
-import { ApiError, createRoom, joinRoom } from "../api";
+import { ApiError, createRoom, getRoom, joinRoom } from "../api";
 import { chosenPeople, loadChoice, MIN_PEOPLE, saveChoice } from "../choice";
 import { byGroup } from "../people";
-import type { Person, Ticket } from "../types";
+import type { Person, RoomInfo, Ticket } from "../types";
 import { usePeople } from "../usePeople";
 import { CardFace } from "./CardFace";
 import { PeopleChoice } from "./PeopleChoice";
@@ -43,10 +43,37 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
   const [name, setName] = useState(savedName);
   const [code, setCode] = useState(invitedTo);
   const [invited, setInvited] = useState(invitedTo !== "");
+  const [invitation, setInvitation] = useState<RoomInfo | null>(null);
+  const [deadLink, setDeadLink] = useState<string | null>(null);
   const { people, failed, retry } = usePeople(!invited);
   const [choice, setChoice] = useState(loadChoice);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Find out who sent the link, and whether it still works.
+  useEffect(() => {
+    if (!invitedTo) return;
+    function giveUp(problem: string) {
+      setDeadLink(`${problem} Ask your friend for a new link, or start a room yourself.`);
+      setInvited(false);
+      setCode("");
+    }
+    getRoom(invitedTo).then(
+      (room) => {
+        if (room.is_full) {
+          giveUp(`Room ${invitedTo} already has two players.`);
+        } else {
+          setInvitation(room);
+        }
+      },
+      (failure: unknown) => {
+        // Any other problem, like a bad connection, may be over when they click "Join".
+        if (failure instanceof ApiError && failure.status === 404) {
+          giveUp(`Room ${invitedTo} has closed.`);
+        }
+      },
+    );
+  }, [invitedTo]);
 
   // Without the list of people the server simply plays with everyone.
   const chosen = people && chosenPeople(people, choice);
@@ -113,7 +140,11 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
         {!invited && !failed && <Stars people={chosen ?? []} />}
       </header>
 
-      {notice && <p className="notice">{notice}</p>}
+      {(deadLink ?? notice) && (
+        <p className="notice" role="status">
+          {deadLink ?? notice}
+        </p>
+      )}
 
       <form className="card lobby-card" onSubmit={submit}>
         <label className="field">
@@ -131,7 +162,16 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
         {invited ? (
           <>
             <p>
-              You're invited to room <strong className="code">{invitedTo}</strong>.
+              {invitation ? (
+                <>
+                  <strong>{invitation.players[0]}</strong> invited you to a game with{" "}
+                  {invitation.cards} famous faces.
+                </>
+              ) : (
+                <>
+                  You're invited to room <strong className="code">{invitedTo}</strong>.
+                </>
+              )}
             </p>
             <button type="submit" className="primary" disabled={busy}>
               Join the game

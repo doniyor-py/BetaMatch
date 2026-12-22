@@ -1,7 +1,15 @@
-import type { Person, PhotoCredit, Ticket } from "./types";
+import type { Person, PhotoCredit, RoomInfo, Ticket } from "./types";
 
 /** A failed request, with a message that's safe to show the player. */
-export class ApiError extends Error {}
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    /** The HTTP status, or undefined when the server didn't answer at all. */
+    readonly status?: number,
+  ) {
+    super(message);
+  }
+}
 
 const FRIENDLY_MESSAGES: Record<number, string> = {
   404: "There's no room with that code.",
@@ -29,7 +37,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError("Can't reach the server. Check your connection and try again.");
   }
   if (!response.ok) {
-    throw new ApiError(await messageFor(response));
+    throw new ApiError(await messageFor(response), response.status);
   }
   return (await response.json()) as T;
 }
@@ -47,6 +55,11 @@ function post(path: string, body: object): Promise<PlayerTicket> {
   });
 }
 
+/** Codes are typed by hand, so forgive spaces and small letters. */
+function roomPath(code: string): string {
+  return `/rooms/${encodeURIComponent(code.trim().toUpperCase())}`;
+}
+
 interface RoomOptions {
   /** Ids of the people to play with. Leave it out to play with everyone. */
   people?: string[];
@@ -60,9 +73,12 @@ export async function createRoom(name: string, options: RoomOptions): Promise<Ti
 }
 
 export async function joinRoom(code: string, name: string): Promise<Ticket> {
-  const path = `/rooms/${encodeURIComponent(code.trim().toUpperCase())}/join`;
-  const { code: roomCode, player_id } = await post(path, { name });
+  const { code: roomCode, player_id } = await post(`${roomPath(code)}/join`, { name });
   return { code: roomCode, playerId: player_id, seat: 1 };
+}
+
+export function getRoom(code: string): Promise<RoomInfo> {
+  return request<RoomInfo>(roomPath(code));
 }
 
 /** Everyone a host can choose from. */

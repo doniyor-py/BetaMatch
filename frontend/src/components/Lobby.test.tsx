@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { person } from "../test-helpers";
-import type { Person } from "../types";
+import type { Person, RoomInfo } from "../types";
 import { Lobby } from "./Lobby";
 
 /** `count` people from one place, the most famous first. */
@@ -18,6 +18,7 @@ const PEOPLE = [
   ...peopleFrom("Japan", "Asia", 30),
   ...peopleFrom("Uzbekistan", "Asia", 20),
 ];
+const ROOM: RoomInfo = { code: "ABC234", players: ["Ben"], is_full: false, cards: 75 };
 
 /** What the server answers, by "METHOD path". A number is an error status. */
 let server: Record<string, unknown>;
@@ -34,6 +35,7 @@ beforeEach(() => {
   server = {
     "GET /people": PEOPLE,
     "POST /rooms": { code: "ABC234", player_id: "p1" },
+    "GET /rooms/ABC234": ROOM,
     "POST /rooms/ABC234/join": { code: "ABC234", player_id: "p2" },
   };
   vi.stubGlobal("fetch", fetchMock);
@@ -210,10 +212,13 @@ describe("a host choosing people", () => {
 });
 
 describe("an invited player", () => {
-  it("only has to give a name", async () => {
+  it("sees who invited them and only has to give a name", async () => {
     const onEnter = renderLobby("ABC234");
 
-    expect(screen.getByText("ABC234")).toBeTruthy();
+    expect(await screen.findByText(/invited you/)).toHaveProperty(
+      "textContent",
+      "Ben invited you to a game with 75 famous faces.",
+    );
     expect(screen.queryByRole("switch")).toBeNull();
     expect(await postedBy("Join the game", onEnter)).toEqual({
       path: "/rooms/ABC234/join",
@@ -229,5 +234,24 @@ describe("an invited player", () => {
 
     expect(await screen.findByRole("switch", { name: /Uzbekistan/ })).toBeTruthy();
     expect(screen.getByLabelText<HTMLInputElement>("Your name").value).toBe("Ann");
+  });
+
+  it.each([
+    ["has closed", 404],
+    ["already has two players", { ...ROOM, is_full: true }],
+  ])("is told when the room %s, and can start one", async (reason, answer) => {
+    server["GET /rooms/ABC234"] = answer;
+    renderLobby("ABC234");
+
+    expect((await screen.findByText(/Ask your friend/)).textContent).toContain(reason);
+    expect(screen.queryByRole("button", { name: "Join the game" })).toBeNull();
+    expect(createButton()).toBeTruthy();
+  });
+
+  it("can still try to join when the room couldn't be looked up", async () => {
+    server["GET /rooms/ABC234"] = 500;
+    const onEnter = renderLobby("ABC234");
+
+    expect((await postedBy("Join the game", onEnter)).path).toBe("/rooms/ABC234/join");
   });
 });

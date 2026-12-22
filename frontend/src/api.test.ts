@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ApiError, createRoom, joinRoom } from "./api";
+import { ApiError, createRoom, getRoom, joinRoom } from "./api";
 
 function serverRespondsWith(status: number, body: unknown = {}) {
   const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
@@ -68,5 +68,23 @@ describe("joinRoom", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
 
     await expect(joinRoom("ABC234", "Ben")).rejects.toThrow("Can't reach the server");
+  });
+});
+
+describe("getRoom", () => {
+  it("looks a room up by its code", async () => {
+    const room = { code: "ABC234", players: ["Ann"], is_full: false, cards: 50 };
+    const fetchMock = serverRespondsWith(200, room);
+
+    expect(await getRoom("abc234")).toEqual(room);
+    expect(fetchMock.mock.calls[0][0]).toBe("/rooms/ABC234");
+  });
+
+  it("tells a closed room apart from a server that can't be reached", async () => {
+    serverRespondsWith(404);
+    await expect(getRoom("ABC234")).rejects.toMatchObject({ status: 404 });
+
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    await expect(getRoom("ABC234")).rejects.toMatchObject({ status: undefined });
   });
 });

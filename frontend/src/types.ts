@@ -35,6 +35,15 @@ export interface PhotoCredit {
   source: string;
 }
 
+/** What anyone with the code may know about a room. */
+export interface RoomInfo {
+  code: string;
+  players: string[];
+  is_full: boolean;
+  /** How many faces are on the board. */
+  cards: number;
+}
+
 /** 0 for the host, 1 for the player who joined: presence lists players in join order. */
 export type Seat = 0 | 1;
 
