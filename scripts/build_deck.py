@@ -1,12 +1,14 @@
-"""Build the "famous people" deck from Wikidata and Wikimedia Commons.
+"""Build the deck of famous people from Wikidata and Wikimedia Commons.
 
-    python3 scripts/build_deck.py            # download only the missing photos
-    python3 scripts/build_deck.py --refresh  # download every photo again
+    python3 scripts/build_deck.py                    # look up new people only
+    python3 scripts/build_deck.py --refresh "Adele"  # look these people up again
+    python3 scripts/build_deck.py --refresh          # look everyone up again
 
-Reads scripts/people.csv, saves photos in frontend/public/faces and writes
-backend/app/decks/famous.json. Only freely licensed photos are kept, each with
-the credit its licence asks for. Standard library only, so there is nothing to
-install.
+Reads scripts/people.csv, saves a square photo of each person in
+frontend/public/faces and writes backend/app/people.json. Only freely licensed
+photos are kept, each with the credit its licence asks for. Standard library
+only, so there is nothing to install: photos are cropped with `sips`, which is
+part of macOS.
 """
 
 import argparse
@@ -15,29 +17,61 @@ import html
 import http.client
 import json
 import re
+import shutil
 import ssl
+import subprocess
 import sys
+import tempfile
 import time
 import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Iterator
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PEOPLE_CSV = ROOT / "scripts" / "people.csv"
 FACES_DIR = ROOT / "frontend" / "public" / "faces"
-DECK_JSON = ROOT / "backend" / "app" / "decks" / "famous.json"
+PEOPLE_JSON = ROOT / "backend" / "app" / "people.json"
 
-WIKIDATA_API = "https://www.wikidata.org/w/api.php"
+CATEGORIES = {"sport", "music", "screen", "science", "arts", "history"}
+CONTINENTS = {"Africa", "Asia", "Europe", "North America", "South America", "Oceania"}
+
+WIKIDATA_QUERY = "https://query.wikidata.org/sparql"
 COMMONS_API = "https://commons.wikimedia.org/w/api.php"
 # Wikimedia asks every client to say who it is and where to find its owner.
 USER_AGENT = "BetaMatchDeckBuilder/1.0 (https://github.com/doniyor-py/BetaMatch)"
 
-THUMB_WIDTH = 330  # one of Wikimedia's standard thumbnail sizes
+THUMB_WIDTHS = (330, 500, 960, 1280, 1920, 3840)  # Wikimedia's standard sizes
+FACE_SIZE = 256  # width and height of a saved photo, in pixels
+JPEG_QUALITY = 60
+BATCH_SIZE = 20  # how many people or photos to look up with one request
 PAUSE = 0.5  # seconds before every request
 MAX_ATTEMPTS = 5
-IMAGE_TYPES = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+
+# Asks for exactly the facts a card needs; a whole Wikidata page about one person
+# can be 300 kB. "wdt:" means the best value Wikidata has for a property.
+FACTS_QUERY = """
+SELECT ?article ?about ?gender ?born ?died ?fame ?photo WHERE {
+  VALUES ?article { %s }
+  ?article schema:about ?person .
+  ?person wikibase:sitelinks ?fame .
+  OPTIONAL { ?person schema:description ?about . FILTER(LANG(?about) = "en") }
+  OPTIONAL { ?person wdt:P21 ?gender }
+  OPTIONAL { ?person wdt:P569 ?born }
+  OPTIONAL { ?person wdt:P570 ?died }
+  OPTIONAL { ?person wdt:P18 ?photo }
+}
+"""
+
+# Wikidata's ids for the values. Anyone else simply gets no gender in the deck.
+GENDERS = {
+    "Q6581072": "woman",
+    "Q1052281": "woman",
+    "Q6581097": "man",
+    "Q2449503": "man",
+}
 
 # Letters that don't split into a plain letter plus an accent.
 PLAIN_LETTERS = str.maketrans(
@@ -52,6 +86,9 @@ FREE_LICENSE = re.compile(
     r"|cc by( sa)?( \d\.\d( [a-z]+)?)?"  # the last part is a country: "3.0 de"
     r"|ogl 3(\.0)?",  # UK Open Government Licence: reuse with credit, like CC BY
 )
+
+# Where to cut the square out of a photo: left, top and size.
+Crop = tuple[float, float, float]
 
 
 class SkipPerson(Exception):
@@ -91,6 +128,90 @@ def strip_html(markup: str) -> str:
     return " ".join(html.unescape(text).split())
 
 
+def short_description(text: str) -> str:
+    """Tidy up one of Wikidata's descriptions.
+
+    "English association football player (born 1975)" -> "English footballer"
+    """
+    text = re.sub(r"\s*\([^)]*\d[^)]*\)", "", text)  # the years are kept separately
+    text = text.replace("association football player", "footballer")
+    text = text.replace("association football", "football").strip()
+    return text[:1].upper() + text[1:]
+
+
+def read_year(date: str | None) -> int | None:
+    """Return the year of "1975-05-02T00:00:00Z"; years BC are negative."""
+    if date is None:
+        return None
+    year = int(re.match(r"-?\d+", date)[0])
+    # The query service counts 1 BC as year 0, so 100 BC arrives as -99.
+    return year if year > 0 else year - 1
+
+
+def read_facts(row: dict[str, dict]) -> dict:
+    """Turn one row of the facts query into what the deck needs."""
+    values = {name: cell["value"] for name, cell in row.items()}
+    # Values that are things or files come as links: the last part is the id.
+    gender = values.get("gender", "").rpartition("/")[2]
+    photo = values.get("photo", "").rpartition("/")[2]
+    return {
+        "about": short_description(values.get("about", "")),
+        "gender": GENDERS.get(gender),
+        "born": read_year(values.get("born")),
+        "died": read_year(values.get("died")),
+        "fame": int(values["fame"]),
+        "photo": urllib.parse.unquote(photo) or None,
+    }
+
+
+def read_crop(text: str) -> Crop | None:
+    """Read "left top size", all three as percentages of the photo's width."""
+    if not text:
+        return None
+    left, top, size = map(float, text.split())
+    return left, top, size
+
+
+def thumb_width(crop: Crop | None) -> int:
+    """Return the smallest standard width with enough pixels left after the crop."""
+    needed = FACE_SIZE * 100 / (crop[2] if crop else 100)
+    return next((width for width in THUMB_WIDTHS if width >= needed), THUMB_WIDTHS[-1])
+
+
+def crop_box(width: int, height: int, crop: Crop | None) -> tuple[int, int, int]:
+    """Return the left, top and size in pixels of the square to keep.
+
+    Without a crop that is the biggest square at the top, where most faces are.
+    """
+    if crop is None:
+        size = min(width, height)
+        left, top = (width - size) // 2, 0
+    else:
+        left, top, size = (round(part * width / 100) for part in crop)
+        size = min(size, width, height)
+        left, top = min(left, width - size), min(top, height - size)
+    if left == top == 0:
+        # To sips, an offset of exactly 0, 0 means the middle of the photo.
+        left, top = min(1, width - size), min(1, height - size)
+    return left, top, size
+
+
+def article_url(title: str) -> str:
+    """Return the address of an English Wikipedia article, as Wikidata writes it."""
+    path = urllib.parse.quote(title.replace(" ", "_"), safe=";@$!*(),/~:")
+    return f"https://en.wikipedia.org/wiki/{path}"
+
+
+def file_name(source: str) -> str:
+    """Return the name of the file that a Commons page is about."""
+    return urllib.parse.unquote(source.partition("/File:")[2]).replace("_", " ")
+
+
+def chunks(items: list, size: int) -> Iterator[list]:
+    for start in range(0, len(items), size):
+        yield items[start : start + size]
+
+
 # --- Network -------------------------------------------------------------------
 
 
@@ -124,160 +245,256 @@ def fetch(url: str) -> bytes:
     raise FetchError(f"{problem} after {MAX_ATTEMPTS} attempts")
 
 
-def call_api(api: str, **params: str | int) -> dict:
+def find_facts(titles: list[str]) -> dict[str, dict]:
+    """Look people up on Wikidata by the title of their English Wikipedia article."""
+    title_of = {article_url(title): title for title in titles}
+    facts: dict[str, dict] = {}
+    for batch in chunks(list(title_of), BATCH_SIZE):
+        query = FACTS_QUERY % " ".join(f"<{url}>" for url in batch)
+        params = urllib.parse.urlencode({"query": query, "format": "json"})
+        answer = json.loads(fetch(f"{WIKIDATA_QUERY}?{params}"))
+        for row in answer["results"]["bindings"]:
+            # Two equally good values make two rows; the first one will do.
+            facts.setdefault(title_of[row["article"]["value"]], read_facts(row))
+    return facts
+
+
+def ask_commons(**params: str | int) -> dict:
     query = urllib.parse.urlencode({**params, "format": "json", "formatversion": 2})
-    data = json.loads(fetch(f"{api}?{query}"))
+    data = json.loads(fetch(f"{COMMONS_API}?{query}"))
     # MediaWiki reports its own errors with a normal 200 response.
     if "error" in data:
         raise FetchError(f"API error: {data['error'].get('code')}")
     return data
 
 
-def find_image(title: str) -> str:
-    """Return the Commons file name of a person's main picture on Wikidata."""
-    data = call_api(
-        WIKIDATA_API,
-        action="wbgetentities",
-        sites="enwiki",
-        titles=title,
-        props="claims",
-    )
-    entity = next(iter(data["entities"].values()))
-    if "missing" in entity:
-        raise SkipPerson("title not found")
-
-    claims = entity.get("claims") or {}  # an empty list when there are none
-    images = [
-        claim
-        for claim in claims.get("P18", [])
-        if claim["rank"] != "deprecated" and claim["mainsnak"]["snaktype"] == "value"
-    ]
-    if not images:
-        raise SkipPerson("no image")
-    # False sorts before True, so a "preferred" picture comes first.
-    best = min(images, key=lambda claim: claim["rank"] != "preferred")
-    return best["mainsnak"]["datavalue"]["value"]
+def find_photos(names: list[str], width: int) -> dict[str, dict]:
+    """Return the Commons page of each file, with a thumbnail of that width."""
+    photos = {}
+    for batch in chunks(names, BATCH_SIZE):
+        query = ask_commons(
+            action="query",
+            prop="imageinfo",
+            iiprop="url|extmetadata",
+            iiextmetadatafilter="Artist|LicenseShortName|LicenseUrl",
+            iiurlwidth=width,
+            redirects=1,  # a file that was renamed leaves a redirect behind
+            titles="|".join(f"File:{name}" for name in batch),
+        )["query"]
+        pages = {page["title"]: page for page in query["pages"]}
+        steps = query.get("normalized", []) + query.get("redirects", [])
+        moved = {step["from"]: step["to"] for step in steps}
+        for name in batch:
+            title = f"File:{name}"
+            while title in moved:
+                title = moved[title]
+            photos[name] = pages[title]
+    return photos
 
 
-def find_photo(file_name: str) -> tuple[str, dict]:
-    """Return the thumbnail URL and the credit of a freely licensed file."""
-    data = call_api(
-        COMMONS_API,
-        action="query",
-        prop="imageinfo",
-        iiprop="url|extmetadata",
-        iiurlwidth=THUMB_WIDTH,
-        titles=f"File:{file_name}",
-    )
-    page = data["query"]["pages"][0]
+def read_credit(page: dict) -> dict:
+    """Return the credit of a photo, or skip the person if it isn't free to use."""
     if not page.get("imageinfo"):
-        raise SkipPerson("no image")
+        raise SkipPerson("photo not found")
     info = page["imageinfo"][0]
     metadata = {key: field["value"] for key, field in info["extmetadata"].items()}
-
     license_name = metadata.get("LicenseShortName")
     if not is_free_license(license_name):
         raise SkipPerson(f"licence not free: {license_name or 'none given'}")
-
-    credit = {
+    return {
         "author": strip_html(metadata.get("Artist", "")) or "Unknown author",
         "license": license_name,
         "license_url": metadata.get("LicenseUrl") or None,
         "source": info["descriptionurl"],
     }
-    return info["thumburl"], credit
+
+
+# --- Photos --------------------------------------------------------------------
+
+
+def sips(*arguments: str | int | Path) -> str:
+    """Run macOS's own image tool."""
+    command = ["sips", *map(str, arguments)]
+    return subprocess.run(command, capture_output=True, text=True, check=True).stdout
+
+
+def save_face(url: str, crop: Crop | None, face: Path) -> None:
+    """Download a photo and save a small square of it as a JPEG."""
+    with tempfile.TemporaryDirectory() as folder:
+        photo, square = Path(folder, "photo"), Path(folder, "square.png")
+        photo.write_bytes(fetch(url))
+        size = sips("-g", "pixelWidth", "-g", "pixelHeight", photo)
+        width, height = map(int, re.findall(r"pixel(?:Width|Height): (\d+)", size))
+        left, top, side = crop_box(width, height, crop)
+        # In two steps, because in one sips would shrink the photo before cropping.
+        cut = ("--cropToHeightWidth", side, side, "--cropOffset", top, left)
+        sips("-s", "format", "png", *cut, photo, "--out", square)
+        shrink = ("--resampleHeightWidth", FACE_SIZE, FACE_SIZE)
+        jpeg = ("-s", "format", "jpeg", "-s", "formatOptions", JPEG_QUALITY)
+        sips(*shrink, *jpeg, square, "--out", face)
 
 
 # --- Building the deck ---------------------------------------------------------
 
 
 def read_people() -> list[dict]:
+    """Read people.csv, and stop at the first mistake in it."""
     with PEOPLE_CSV.open(encoding="utf-8", newline="") as file:
         people = list(csv.DictReader(file))
     seen: set[str] = set()
     for person in people:
-        person["id"] = slugify(person["name"])
+        name = person["name"]
+        person["id"] = slugify(name)
         # Only names that are too long for a card need a shorter one.
-        person["card_name"] = person.get("card_name") or person["name"]
+        person["card_name"] = person["card_name"] or name
         if not person["id"] or person["id"] in seen:
-            sys.exit(f"{person['name']!r} needs its own id, but got {person['id']!r}")
+            sys.exit(f"{name!r} needs its own id, but got {person['id']!r}")
+        if person["category"] not in CATEGORIES:
+            sys.exit(f"{name}: unknown category {person['category']!r}")
+        if person["continent"] not in CONTINENTS:
+            sys.exit(f"{name}: unknown continent {person['continent']!r}")
+        try:
+            person["crop"] = read_crop(person["crop"])
+        except ValueError:
+            sys.exit(f"{name}: the crop must be three numbers, left top size")
         seen.add(person["id"])
     return people
 
 
-def read_old_sources() -> dict[str, str]:
-    """Return which Commons file each photo came from on the last run."""
-    if not DECK_JSON.exists():
+def read_deck() -> dict[str, dict]:
+    """Return what the last run wrote, by id."""
+    if not PEOPLE_JSON.exists():
         return {}
-    deck = json.loads(DECK_JSON.read_text(encoding="utf-8"))
-    return {entry["id"]: entry["credit"]["source"] for entry in deck}
+    deck = json.loads(PEOPLE_JSON.read_text(encoding="utf-8"))
+    return {entry["id"]: entry for entry in deck}
 
 
-def build_entry(person: dict, old_source: str | None, refresh: bool) -> dict:
-    thumb_url, credit = find_photo(find_image(person["enwiki"]))
+def needs_lookup(person: dict, entry: dict | None) -> bool:
+    """Is this person new, or did their photo change?"""
+    if entry is None or not (FACES_DIR / f"{person['id']}.jpg").exists():
+        return True
+    return person["photo"] not in ("", file_name(entry["credit"]["source"]))
 
-    # The URL can end in "?utm_source=...", so look only at its path.
-    extension = Path(urllib.parse.urlsplit(thumb_url).path).suffix.lower()
-    if extension not in IMAGE_TYPES:
-        raise SkipPerson(f"download failed: unexpected file type {extension!r}")
-    photo = FACES_DIR / f"{person['id']}{extension}"
 
-    # If Wikidata now points to another picture, keeping the old file would
-    # credit the wrong photographer.
-    replaced = old_source is not None and old_source != credit["source"]
-    if refresh or replaced or not photo.exists():
-        photo.write_bytes(fetch(thumb_url))
-
+def make_entry(person: dict, facts: dict, credit: dict) -> dict:
+    """Put one person together; what the CSV says wins over Wikidata."""
     return {
         "id": person["id"],
         "name": person["name"],
         "card_name": person["card_name"],
         "category": person["category"],
-        "image": f"/faces/{photo.name}",
+        "country": person["country"],
+        "continent": person["continent"],
+        "about": person["about"] or facts["about"],
+        "gender": facts["gender"],
+        "born": facts["born"],
+        "died": facts["died"],
+        "fame": facts["fame"],
+        "image": f"/faces/{person['id']}.jpg",
         "credit": credit,
     }
 
 
-def print_report(total: int, deck: list[dict], skipped: list[tuple[str, str]]) -> None:
-    print(f"\nKept {len(deck)} of {total} people.")
+def look_up(people: list[dict], deck: dict[str, dict]) -> list[tuple[str, str]]:
+    """Add these people to the deck. Returns who was skipped, and why."""
+    print(f"Looking up {len(people)} people...", flush=True)
+    facts = find_facts([person["enwiki"] for person in people])
+    for person in people:
+        # Without a photo in the CSV, use the main one on Wikidata.
+        main_photo = facts.get(person["enwiki"], {}).get("photo")
+        person["photo"] = person["photo"] or main_photo
+
+    names_by_width: dict[int, list[str]] = {}
+    for person in people:
+        if person["photo"]:
+            width = thumb_width(person["crop"])
+            names_by_width.setdefault(width, []).append(person["photo"])
+    photos = {}
+    for width, names in names_by_width.items():
+        photos |= find_photos(names, width)
+
+    skipped = []
+    for number, person in enumerate(people, start=1):
+        print(f"[{number}/{len(people)}] {person['name']}", flush=True)
+        deck.pop(person["id"], None)
+        try:
+            if person["enwiki"] not in facts:
+                raise SkipPerson("title not found")
+            if not person["photo"]:
+                raise SkipPerson("no photo")
+            page = photos[person["photo"]]
+            credit = read_credit(page)
+            face = FACES_DIR / f"{person['id']}.jpg"
+            save_face(page["imageinfo"][0]["thumburl"], person["crop"], face)
+        except SkipPerson as reason:
+            skipped.append((person["name"], str(reason)))
+        except (FetchError, subprocess.CalledProcessError) as error:
+            skipped.append((person["name"], f"download failed: {error}"))
+        else:
+            deck[person["id"]] = make_entry(person, facts[person["enwiki"]], credit)
+    return skipped
+
+
+def write_deck(people: list[dict], deck: dict[str, dict]) -> None:
+    """Save the deck, in the order of the CSV."""
+    entries = [deck[person["id"]] for person in people if person["id"] in deck]
+    PEOPLE_JSON.write_text(
+        json.dumps(entries, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+
+
+def print_report(
+    people: list[dict], deck: dict[str, dict], skipped: list[tuple[str, str]]
+) -> None:
+    kept = {person["id"] for person in people} & deck.keys()
+    print(f"\n{len(kept)} of {len(people)} people are in the deck.")
     if skipped:
         print(f"Skipped {len(skipped)}:")
         for name, reason in skipped:
             print(f"  - {name}: {reason}")
 
-    used = {Path(entry["image"]).name for entry in deck}
+    used = {f"{person_id}.jpg" for person_id in kept}
     unused = sorted({photo.name for photo in FACES_DIR.glob("[!.]*")} - used)
     if unused:
         print(f"Photos no longer in the deck: {', '.join(unused)}")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build the famous people deck.")
+    parser = argparse.ArgumentParser(description="Build the deck of famous people.")
     parser.add_argument(
-        "--refresh", action="store_true", help="download photos that already exist"
+        "--refresh",
+        nargs="*",
+        metavar="NAME",
+        help="look these people up again, or everyone if no name is given",
     )
     refresh = parser.parse_args().refresh
+    if not shutil.which("sips"):
+        sys.exit("Cropping the photos needs `sips`, which only macOS has.")
 
     people = read_people()
-    old_sources = read_old_sources()
+    unknown = set(refresh or []) - {person["name"] for person in people}
+    if unknown:
+        sys.exit(f"Not in people.csv: {', '.join(sorted(unknown))}")
     FACES_DIR.mkdir(parents=True, exist_ok=True)
-    DECK_JSON.parent.mkdir(parents=True, exist_ok=True)
 
-    deck: list[dict] = []
+    deck = read_deck()
+    to_look_up = []
+    for person in people:
+        entry = deck.get(person["id"])
+        asked_for = refresh == [] or person["name"] in (refresh or [])
+        if asked_for or needs_lookup(person, entry):
+            to_look_up.append(person)
+        else:
+            # The facts are still good, but the CSV may say something new.
+            deck[person["id"]] = make_entry(person, entry, entry["credit"])
+
     skipped: list[tuple[str, str]] = []
-    for number, person in enumerate(people, start=1):
-        print(f"[{number}/{len(people)}] {person['name']}", flush=True)
-        try:
-            deck.append(build_entry(person, old_sources.get(person["id"]), refresh))
-        except SkipPerson as reason:
-            skipped.append((person["name"], str(reason)))
-        except FetchError as error:
-            skipped.append((person["name"], f"download failed: {error}"))
-
-    DECK_JSON.write_text(
-        json.dumps(deck, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
-    print_report(len(people), deck, skipped)
+    try:
+        skipped = look_up(to_look_up, deck)
+    finally:
+        # Even after Ctrl+C, so the next run only has to do the rest.
+        write_deck(people, deck)
+    print_report(people, deck, skipped)
 
 
 if __name__ == "__main__":
