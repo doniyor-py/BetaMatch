@@ -10,8 +10,8 @@ const kinds = (state: RoomState) => state.thread.map((item) => item.kind);
 describe("roomReducer", () => {
   it("replaces the player list on presence", () => {
     const players = [
-      { name: "Ann", online: true },
-      { name: "Ben", online: false },
+      { name: "Ann", online: true, left: false },
+      { name: "Ben", online: false, left: false },
     ];
 
     const state = roomReducer(initialRoomState, { type: "presence", players });

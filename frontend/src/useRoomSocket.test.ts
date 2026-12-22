@@ -34,7 +34,7 @@ describe("useRoomSocket", () => {
   it("applies what the server sends", () => {
     const { result } = renderHook(() => useRoomSocket(ticket));
 
-    const players = [{ name: "Ann", online: true }];
+    const players = [{ name: "Ann", online: true, left: false }];
     act(() => {
       latestSocket().serverAccepts();
       latestSocket().serverSends({ type: "presence", players });

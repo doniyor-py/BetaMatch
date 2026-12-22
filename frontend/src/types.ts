@@ -57,6 +57,8 @@ export interface Ticket {
 export interface PresencePlayer {
   name: string;
   online: boolean;
+  /** They pressed "Leave". Without that, someone who is offline may be back. */
+  left: boolean;
 }
 
 export type Phase = "choosing" | "asking" | "answering" | "over";
@@ -100,4 +102,5 @@ export type ClientMessage =
   | { type: "ask"; text: string }
   | { type: "answer"; answer: boolean | null }
   | { type: "guess"; character_id: string }
-  | { type: "rematch" };
+  | { type: "rematch" }
+  | { type: "leave" };

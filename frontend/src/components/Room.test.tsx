@@ -1,7 +1,8 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FakeSocket, view } from "../test-helpers";
+import type { PresencePlayer } from "../types";
 import { Room } from "./Room";
 
 beforeEach(() => {
@@ -25,20 +26,22 @@ function renderRoom(...messages: object[]) {
   return { onLeave, socket };
 }
 
-const BOTH = {
+/** Who is there, with whatever a test says about Ben. */
+const presence = (ben: Partial<PresencePlayer> = {}) => ({
   type: "presence",
   players: [
-    { name: "Ann", online: true },
-    { name: "Ben", online: true },
+    { name: "Ann", online: true, left: false },
+    { name: "Ben", online: true, left: false, ...ben },
   ],
-};
+});
+const BOTH = presence();
 const GAME = { type: "game", ...view() };
 const players = () =>
   [...screen.getByRole("list", { name: "Players" }).children].map((player) => player.textContent);
 
 describe("Room", () => {
   it("shows the link to send while the host is alone", () => {
-    renderRoom({ type: "presence", players: [{ name: "Ann", online: true }] });
+    renderRoom({ type: "presence", players: [{ name: "Ann", online: true, left: false }] });
 
     expect(screen.getByRole<HTMLInputElement>("textbox", { name: "Invite link" }).value).toContain(
       "?room=ABC234",
@@ -52,6 +55,37 @@ describe("Room", () => {
     act(() => socket.serverSends({ type: "game", ...view({ score: { you: 2, them: 1 } }) }));
 
     expect(players()).toEqual(["Ann (you)2 won online", "Ben1 won online"]);
+  });
+
+  it("says that a player who lost their connection may be back", () => {
+    renderRoom(presence({ online: false }), GAME);
+
+    expect(screen.getByText(/Ben is offline/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start a new room" })).toBeNull();
+  });
+
+  it("offers a way out when the other player has left for good", () => {
+    const { onLeave } = renderRoom(presence({ online: false, left: true }), GAME);
+
+    expect(screen.getByText(/Ben has left the game/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Start a new room" }));
+
+    expect(onLeave).toHaveBeenCalledOnce();
+  });
+
+  it("says goodbye to the other player, once this one is sure", () => {
+    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+    vi.stubGlobal("confirm", confirm);
+    const { onLeave, socket } = renderRoom(BOTH, GAME);
+    const leave = screen.getByRole("button", { name: "Leave" });
+
+    fireEvent.click(leave);
+    expect(onLeave).not.toHaveBeenCalled();
+    expect(socket.sent).toEqual([]);
+
+    fireEvent.click(leave);
+    expect(onLeave).toHaveBeenCalledOnce();
+    expect(socket.sent).toEqual([{ type: "leave" }]);
   });
 
   it("sends the player back to the lobby when the room is gone", () => {

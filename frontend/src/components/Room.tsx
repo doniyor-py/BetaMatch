@@ -68,7 +68,11 @@ export function Room({ ticket, onLeave }: Props) {
   }
 
   function leave() {
-    if (window.confirm("Leave this room? You won't be able to come back to this game.")) {
+    if (
+      opponent?.left || // nothing left to lose
+      window.confirm("Leave this room? You won't be able to come back to this game.")
+    ) {
+      room.send({ type: "leave" });
       onLeave();
     }
   }
@@ -105,10 +109,21 @@ export function Room({ ticket, onLeave }: Props) {
           Connection lost. Reconnecting…
         </p>
       )}
-      {room.game && opponent && !opponent.online && (
+      {opponent?.left ? (
         <p className="banner" role="status">
-          {opponent.name} is offline. The game carries on when they're back.
+          {opponent.name} has left the game.{" "}
+          <button type="button" className="link" onClick={leave}>
+            Start a new room
+          </button>
         </p>
+      ) : (
+        room.game &&
+        opponent &&
+        !opponent.online && (
+          <p className="banner" role="status">
+            {opponent.name} is offline. The game carries on when they're back.
+          </p>
+        )
       )}
 
       <div className="layout">
