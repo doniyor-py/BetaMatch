@@ -17,14 +17,14 @@
   --no: #b42318;
   --won: #dcfce7;
   --lost: #fef3c7;
-  --gold: #f59e0b;
+  --gold: #c96a05;
   --gold-soft: #fde68a;
   --photo: #e6f0ee; /* behind a photo that is still loading */
   --bubble: #f1efe9;
   /* Each player keeps one color everywhere: in the top bar and the conversation.
      Blue and orange stay apart for most kinds of color blindness too. */
   --seat-0: #1d4ed8;
-  --seat-1: #c2410c;
+  --seat-1: #b43a0a;
   --radius: 12px;
   --shadow: 0 1px 2px rgb(31 42 46 / 0.08), 0 4px 12px rgb(31 42 46 / 0.06);
 
@@ -52,6 +52,7 @@
     --no: #dc2626;
     --won: #143a22;
     --lost: #40310f;
+    --gold: #f59e0b;
     --gold-soft: #7a5410;
     --photo: #2a373b;
     --bubble: #273337;
@@ -910,7 +911,6 @@ button.no {
   padding: 0.1rem 0.75rem;
   border-radius: 999px;
   background: var(--line);
-  color: var(--muted);
   font-size: 0.8rem;
   font-weight: 700;
 }
