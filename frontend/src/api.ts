@@ -1,4 +1,4 @@
-import type { CreditedPhoto, DeckName, Ticket } from "./types";
+import type { PhotoCredit, Ticket } from "./types";
 
 /** A failed request, with a message that's safe to show the player. */
 export class ApiError extends Error {}
@@ -16,7 +16,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     response = await fetch(path, init);
   } catch {
     // fetch only rejects when no response came back at all.
-    throw new ApiError("Can't reach the server. Is it running?");
+    throw new ApiError("Can't reach the server. Check your connection and try again.");
   }
   if (!response.ok) {
     throw new ApiError(
@@ -39,8 +39,8 @@ function post(path: string, body: object): Promise<PlayerTicket> {
   });
 }
 
-export async function createRoom(name: string, deck: DeckName): Promise<Ticket> {
-  const { code, player_id } = await post("/rooms", { name, deck });
+export async function createRoom(name: string): Promise<Ticket> {
+  const { code, player_id } = await post("/rooms", { name });
   return { code, playerId: player_id, seat: 0 };
 }
 
@@ -50,6 +50,6 @@ export async function joinRoom(code: string, name: string): Promise<Ticket> {
   return { code: roomCode, playerId: player_id, seat: 1 };
 }
 
-export function getPhotoCredits(): Promise<CreditedPhoto[]> {
-  return request<CreditedPhoto[]>("/decks/famous/credits");
+export function getPhotoCredits(): Promise<PhotoCredit[]> {
+  return request<PhotoCredit[]>("/credits");
 }

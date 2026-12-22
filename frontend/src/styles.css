@@ -130,6 +130,10 @@ button:focus-visible {
   border-radius: var(--radius);
 }
 
+.muted {
+  color: var(--muted);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -164,59 +168,6 @@ button:focus-visible {
   display: grid;
   gap: 0.35rem;
   font-weight: 600;
-}
-
-/* Two radio buttons that look like cards: the whole card is clickable, and the
-   arrow keys and screen readers work as for any radio group. */
-.deck-choice {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  border: none;
-}
-
-.deck-choice legend {
-  margin-bottom: 0.35rem;
-  padding: 0;
-  font-weight: 600;
-}
-
-.deck-option {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.4rem;
-  padding: 0.6rem 0.5rem;
-  border: 2px solid var(--line);
-  border-radius: 10px;
-  line-height: 1.25;
-  cursor: pointer;
-}
-
-.deck-option input {
-  flex: none;
-  margin: 0.15rem 0 0;
-  accent-color: var(--accent);
-}
-
-.deck-option strong {
-  font-size: 0.9rem;
-}
-
-.deck-option small {
-  display: block;
-  color: var(--muted);
-}
-
-.deck-option:has(input:checked) {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.deck-option:has(input:focus-visible) {
-  outline: 3px solid var(--accent-soft);
-  outline-offset: 1px;
 }
 
 .divider {
@@ -344,11 +295,22 @@ button.link:hover:not(:disabled) {
   gap: 0.5rem;
 }
 
-/* Card faces. Each place that shows one sets its size through ".avatar". */
+/* Card faces. Each place that shows one sets its size. */
 
-.photo {
-  object-fit: cover;
-  object-position: center top; /* heads are near the top of a portrait */
+.avatar {
+  flex: none;
+  border-radius: 10px;
+  background: #e6f0ee;
+}
+
+.face-name {
+  --size: 0.85rem;
+  /* 100cqi is the card's inner width, and 0.7em is room enough for an average
+     letter, so "Shakespeare" shrinks to fit instead of being split. Never below
+     11px: a name that needs less gets a shorter card_name in people.csv. */
+  font-size: clamp(11px, 100cqi / (var(--longest-word) * 0.7), var(--size));
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
 /* Stands in for a photo that couldn't be loaded. */
@@ -400,20 +362,9 @@ button.link:hover:not(:disabled) {
 
 .face .avatar {
   width: 100%;
-  max-width: 88px;
+  max-width: 96px;
+  height: auto;
   aspect-ratio: 1;
-  border-radius: 10px;
-  background: #e6f0ee;
-}
-
-.face-name {
-  --size: 0.85rem;
-  /* 100cqi is the card's inner width, and 0.7em is room enough for an average
-     letter, so "Shakespeare" shrinks to fit instead of being split. Never below
-     11px: a name that needs less gets a shorter card_name in people.csv. */
-  font-size: clamp(11px, 100cqi / (var(--longest-word) * 0.7), var(--size));
-  line-height: 1.2;
-  overflow-wrap: anywhere;
 }
 
 .face.down {
@@ -445,7 +396,7 @@ button.link:hover:not(:disabled) {
   filter: none;
 }
 
-/* Game layout: play area on the left, history (and chat) on the right */
+/* Game layout: play area on the left, the conversation on the right */
 
 .layout {
   display: grid;
@@ -506,10 +457,6 @@ button.link:hover:not(:disabled) {
   gap: 1rem;
 }
 
-.muted {
-  color: var(--muted);
-}
-
 /* Turn panel */
 
 .turn {
@@ -530,8 +477,6 @@ button.link:hover:not(:disabled) {
 .secret .avatar {
   width: 72px;
   height: 72px;
-  border-radius: 10px;
-  background: #e6f0ee;
 }
 
 .secret .label {
@@ -575,11 +520,8 @@ button.link:hover:not(:disabled) {
 }
 
 .reveal .avatar {
-  flex: none;
   width: 48px;
   height: 48px;
-  border-radius: 8px;
-  background: #e6f0ee;
 }
 
 .turn.won .secret,

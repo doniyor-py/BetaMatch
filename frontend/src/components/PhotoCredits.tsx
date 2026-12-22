@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { getPhotoCredits } from "../api";
-import type { CreditedPhoto } from "../types";
+import type { PhotoCredit } from "../types";
 
-/** A link that opens the credits of every photo in the famous deck. */
+/** A link that opens the credits of every photo. */
 export function PhotoCredits() {
   const [open, setOpen] = useState(false);
 
@@ -23,7 +23,7 @@ export function PhotoCredits() {
  */
 function CreditsDialog({ onClose }: { onClose: () => void }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [photos, setPhotos] = useState<CreditedPhoto[] | null>(null);
+  const [photos, setPhotos] = useState<PhotoCredit[] | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -54,8 +54,7 @@ function CreditsDialog({ onClose }: { onClose: () => void }) {
         </button>
       </header>
       <p className="muted">
-        Photos of the famous people come from Wikimedia Commons, resized and cropped to fit the
-        cards.
+        The photos come from Wikimedia Commons, resized and cropped to fit the cards.
       </p>
       {failed && (
         <p className="error" role="alert">
@@ -65,19 +64,19 @@ function CreditsDialog({ onClose }: { onClose: () => void }) {
       {!photos && !failed && <p className="muted">Loading…</p>}
       {photos && (
         <ul>
-          {photos.map(({ name, credit }) => (
-            <li key={name}>
-              <strong>{name}</strong>
-              <span>Photo: {credit.author}</span>
+          {photos.map((photo) => (
+            <li key={photo.name}>
+              <strong>{photo.name}</strong>
+              <span>Photo: {photo.author}</span>
               <span>
-                {credit.license_url ? (
-                  <NewTabLink href={credit.license_url}>{credit.license}</NewTabLink>
+                {photo.license_url ? (
+                  <NewTabLink href={photo.license_url}>{photo.license}</NewTabLink>
                 ) : (
-                  credit.license
+                  photo.license
                 )}
                 {" · "}
-                <NewTabLink href={credit.source}>
-                  Wikimedia Commons<span className="sr-only"> page for {name}</span>
+                <NewTabLink href={photo.source}>
+                  Wikimedia Commons<span className="sr-only"> page for {photo.name}</span>
                 </NewTabLink>
               </span>
             </li>

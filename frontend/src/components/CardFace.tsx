@@ -1,19 +1,14 @@
 import { useState } from "react";
 
-import type { Card } from "../types";
-import { Avatar, describeLook, pick, seedFrom } from "./Avatar";
+import type { Person } from "../types";
 
 // All dark enough for white initials to be easy to read.
 const INITIALS_COLORS = ["#1d4ed8", "#15803d", "#7e22ce", "#0e7490", "#be185d", "#9a3412"];
 
-/** What a screen reader says for a card: drawn faces need their look described. */
-export function describeCard(card: Card): string {
-  return "image" in card ? card.name : describeLook(card);
-}
-
-/** The name under a face on the board, where a long one wouldn't fit. */
-export function cardLabel(card: Card): string {
-  return "image" in card ? card.card_name : card.name;
+/** Always the same color for the same person. */
+function colorOf(id: string): string {
+  const sum = [...id].reduce((total, char) => total + char.charCodeAt(0), 0);
+  return INITIALS_COLORS[sum % INITIALS_COLORS.length];
 }
 
 /** "Lionel Messi" -> "LM", "Neymar" -> "N", "Robert Downey Jr." -> "RD". */
@@ -27,25 +22,22 @@ function initials(name: string): string {
 }
 
 interface Props {
-  card: Card;
-  /** Hide from screen readers when the surrounding element already describes it. */
+  card: Person;
+  /** Hide from screen readers when the surrounding element already names this person. */
   decorative?: boolean;
 }
 
-/** A card's face: a drawing for the classic deck, a photo for the famous one. */
+/** Someone's photo, or their initials when it can't be loaded. */
 export function CardFace({ card, decorative = false }: Props) {
-  // Remember which photo failed, not just that one did: after a rematch this
-  // can be showing someone else, whose photo deserves its own try.
+  // Remember which photo failed, not just that one did: later on this can be
+  // showing someone else, whose photo deserves its own try.
   const [failedImage, setFailedImage] = useState<string | null>(null);
 
-  if (!("image" in card)) {
-    return <Avatar character={card} decorative={decorative} />;
-  }
   if (failedImage === card.image) {
     return (
       <span
         className="avatar initials"
-        style={{ background: pick(INITIALS_COLORS, seedFrom(card.id)) }}
+        style={{ background: colorOf(card.id) }}
         {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": card.name })}
       >
         {initials(card.name)}
@@ -54,7 +46,7 @@ export function CardFace({ card, decorative = false }: Props) {
   }
   return (
     <img
-      className="avatar photo"
+      className="avatar"
       // Before src, or some browsers start loading before they know to wait.
       loading="lazy"
       src={card.image}

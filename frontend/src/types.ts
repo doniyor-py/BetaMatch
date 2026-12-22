@@ -1,47 +1,39 @@
 // The shapes the FastAPI backend sends and accepts. Keep these in step with
-// backend/app/main.py (HTTP + socket messages) and Game.view_for in game.py.
+// backend/app/people.py, main.py (HTTP + socket messages) and Room.view_for in rooms.py.
 
-export type Hair = "black" | "brown" | "blond" | "red" | "grey" | "bald";
+export type Category = "sport" | "music" | "screen" | "science" | "arts" | "history";
 
-/** A card of the classic deck: a face drawn from its traits. */
-export interface Character {
+/** One card: a famous person. */
+export interface Person {
   id: string;
   name: string;
-  hair: Hair;
-  glasses: boolean;
-  hat: boolean;
-  beard: boolean;
+  /** What the board shows: shorter than the name when that wouldn't fit. */
+  card_name: string;
+  category: Category;
+  country: string;
+  continent: string;
+  /** Who this is, in a few words. */
+  about: string;
+  gender: "woman" | "man" | null;
+  /** Years; BC is negative. */
+  born: number | null;
+  /** null while they're alive. */
+  died: number | null;
+  /** How many Wikipedias have an article about them. */
+  fame: number;
+  image: string;
 }
 
+/** One line of the photo credits. */
 export interface PhotoCredit {
+  /** Who is in the photo. */
+  name: string;
   author: string;
   license: string;
   /** Public domain photos have no licence page. */
   license_url: string | null;
   source: string;
 }
-
-/** A card of the famous deck: a real person with a credited photo. */
-export interface FamousPerson {
-  id: string;
-  name: string;
-  /** What the board shows: shorter than the name when that wouldn't fit. */
-  card_name: string;
-  category: string;
-  image: string;
-  credit: PhotoCredit;
-}
-
-/** One line of the photo credits. */
-export interface CreditedPhoto {
-  name: string;
-  credit: PhotoCredit;
-}
-
-/** Any card. Only famous ones have an image, so `"image" in card` tells them apart. */
-export type Card = Character | FamousPerson;
-
-export type DeckName = "classic" | "famous";
 
 /** 0 for the host, 1 for the player who joined: presence lists players in join order. */
 export type Seat = 0 | 1;
@@ -64,15 +56,14 @@ export interface AnsweredQuestion {
   you_asked: boolean;
   question: string;
   answer: boolean;
-  /** It only named someone ("Is it <name>?"), so the server answered it: a right guess wins. */
-  guess: boolean;
+  /** The id of the character it named ("Is it <name>?"). The server answers those: a right guess wins. */
+  guess: string | null;
 }
 
 /** One player's view of the game. The other player's character stays null until it's over. */
 export interface GameView {
-  deck: DeckName;
-  /** The 24 cards of this game, the same for both players. */
-  cards: Card[];
+  /** The cards of this game, the same for both players. */
+  cards: Person[];
   phase: Phase;
   your_turn: boolean;
   /** null until this player has chosen. */

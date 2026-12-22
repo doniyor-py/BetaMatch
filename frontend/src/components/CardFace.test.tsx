@@ -1,32 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import type { Character, FamousPerson } from "../types";
-import { CardFace, cardLabel, describeCard } from "./CardFace";
-
-const hiro: Character = { id: "hiro", name: "Hiro", hair: "black", glasses: true, hat: true, beard: false };
-
-function person(name: string): FamousPerson {
-  const id = name.toLowerCase().replaceAll(" ", "-");
-  return {
-    id,
-    name,
-    card_name: name,
-    category: "film",
-    image: `/faces/${id}.jpg`,
-    credit: { author: "Ann", license: "CC0", license_url: null, source: "https://example.com" },
-  };
-}
+import { person } from "../test-helpers";
+import { CardFace } from "./CardFace";
 
 describe("CardFace", () => {
-  it("draws a classic card", () => {
-    render(<CardFace card={hiro} />);
-
-    const face = screen.getByRole("img", { name: "Hiro: black hair, glasses, a hat" });
-    expect(face.tagName).toBe("svg");
-  });
-
-  it("shows a famous person's photo, loaded only when it's near the screen", () => {
+  it("shows someone's photo, loaded only when it's near the screen", () => {
     render(<CardFace card={person("Jane Doe")} />);
 
     const photo = screen.getByRole("img", { name: "Jane Doe" });
@@ -61,19 +40,5 @@ describe("CardFace", () => {
     render(<CardFace card={person("Jane Doe")} decorative />);
 
     expect(screen.queryByRole("img")).toBeNull();
-  });
-});
-
-describe("cardLabel", () => {
-  it("is the short card name for a famous person and the name for a drawn face", () => {
-    expect(cardLabel({ ...person("Jane Featherstonehaugh"), card_name: "Jane F." })).toBe("Jane F.");
-    expect(cardLabel(hiro)).toBe("Hiro");
-  });
-});
-
-describe("describeCard", () => {
-  it("describes a drawn face, but only names a real person", () => {
-    expect(describeCard(hiro)).toBe("Hiro: black hair, glasses, a hat");
-    expect(describeCard(person("Jane Doe"))).toBe("Jane Doe");
   });
 });

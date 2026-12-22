@@ -13,25 +13,20 @@ afterEach(() => {
 });
 
 describe("createRoom", () => {
-  it("posts the name and deck, and gives the host the first seat", async () => {
+  it("posts the name, and gives the host the first seat", async () => {
     const fetchMock = serverRespondsWith(201, { code: "ABC234", player_id: "p1" });
 
-    const ticket = await createRoom("Ann", "famous");
+    const ticket = await createRoom("Ann");
 
     expect(ticket).toEqual({ code: "ABC234", playerId: "p1", seat: 0 });
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/rooms",
-      expect.objectContaining({
-        method: "POST",
-        body: JSON.stringify({ name: "Ann", deck: "famous" }),
-      }),
-    );
+    const [path, init] = fetchMock.mock.calls[0];
+    expect([path, init.method, JSON.parse(init.body)]).toEqual(["/rooms", "POST", { name: "Ann" }]);
   });
 
   it("explains when the server has no room for another game", async () => {
     serverRespondsWith(503, { detail: "from FastAPI" });
 
-    await expect(createRoom("Ann", "famous")).rejects.toThrow(
+    await expect(createRoom("Ann")).rejects.toThrow(
       "The server is full right now. Try again in a few minutes.",
     );
   });

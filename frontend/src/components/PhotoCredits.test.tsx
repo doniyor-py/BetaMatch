@@ -1,40 +1,25 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { CreditedPhoto } from "../types";
+import type { PhotoCredit } from "../types";
 import { PhotoCredits } from "./PhotoCredits";
 
-const photos: CreditedPhoto[] = [
+const photos: PhotoCredit[] = [
   {
     name: "Jane Doe",
-    credit: {
-      author: "A. Photographer",
-      license: "CC BY 4.0",
-      license_url: "https://example.com/by/4.0",
-      source: "https://example.com/File:Jane.jpg",
-    },
+    author: "A. Photographer",
+    license: "CC BY 4.0",
+    license_url: "https://example.com/by/4.0",
+    source: "https://example.com/File:Jane.jpg",
   },
   {
     name: "John Roe",
-    credit: {
-      author: "Unknown author",
-      license: "Public domain",
-      license_url: null,
-      source: "https://example.com/File:John.jpg",
-    },
+    author: "Unknown author",
+    license: "Public domain",
+    license_url: null,
+    source: "https://example.com/File:John.jpg",
   },
 ];
-
-beforeAll(() => {
-  // jsdom knows <dialog>, but not how to open or close one.
-  HTMLDialogElement.prototype.showModal = function () {
-    this.open = true;
-  };
-  HTMLDialogElement.prototype.close = function () {
-    this.open = false;
-    this.dispatchEvent(new Event("close"));
-  };
-});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -55,7 +40,7 @@ describe("PhotoCredits", () => {
 
     const [jane, john] = await screen.findAllByRole("listitem");
 
-    expect(fetchMock.mock.calls[0][0]).toBe("/decks/famous/credits");
+    expect(fetchMock.mock.calls[0][0]).toBe("/credits");
     expect(jane.textContent).toContain("Jane Doe");
     expect(jane.textContent).toContain("A. Photographer");
     const links = [...jane.querySelectorAll("a")];

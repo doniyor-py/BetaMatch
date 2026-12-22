@@ -1,20 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { initialRoomState, MAX_THREAD_ITEMS, roomReducer, type RoomAction, type RoomState } from "./roomState";
-import type { GameView } from "./types";
+import { view } from "./test-helpers";
 
-const game: GameView = {
-  deck: "classic",
-  cards: [],
-  phase: "asking",
-  your_turn: true,
-  your_character: "hiro",
-  they_chose: true,
-  question: null,
-  history: [],
-  their_character: null,
-  you_won: null,
-};
+const game = view();
 
 const kinds = (state: RoomState) => state.thread.map((item) => item.kind);
 
@@ -47,7 +36,7 @@ describe("roomReducer", () => {
   });
 
   it("puts answered questions in the thread once, between the chat around them", () => {
-    const glasses = { you_asked: true, question: "Glasses?", answer: true, guess: false };
+    const glasses = { you_asked: true, question: "Glasses?", answer: true, guess: null };
     let state = roomReducer(initialRoomState, { type: "game", ...game });
     state = roomReducer(state, { type: "chat", from: "Ann", seat: 0, text: "hmm" });
     state = roomReducer(state, { type: "game", ...game, history: [glasses] });
@@ -60,7 +49,7 @@ describe("roomReducer", () => {
   });
 
   it("marks the end of a game and the start of the next one", () => {
-    const guess = { you_asked: true, question: "Is it Lena?", answer: true, guess: true };
+    const guess = { you_asked: true, question: "Is it Lena?", answer: true, guess: "lena" };
     let state = roomReducer(initialRoomState, { type: "game", ...game });
     state = roomReducer(state, { type: "game", ...game, phase: "over", you_won: true, history: [guess] });
     state = roomReducer(state, { type: "game", ...game, phase: "choosing", your_character: null });

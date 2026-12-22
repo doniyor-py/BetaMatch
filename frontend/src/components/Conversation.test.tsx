@@ -2,24 +2,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ThreadItem } from "../roomState";
+import { view } from "../test-helpers";
 import type { GameView } from "../types";
 import { Conversation } from "./Conversation";
-
-function view(changes: Partial<GameView> = {}): GameView {
-  return {
-    deck: "classic",
-    cards: [],
-    phase: "asking",
-    your_turn: false,
-    your_character: "hiro",
-    they_chose: true,
-    question: null,
-    history: [],
-    their_character: null,
-    you_won: null,
-    ...changes,
-  };
-}
 
 function renderConversation(game: GameView | null, thread: ThreadItem[] = []) {
   const send = vi.fn();
@@ -45,7 +30,7 @@ describe("Conversation", () => {
   });
 
   it("sends a question on the player's turn", () => {
-    const send = renderConversation(view({ your_turn: true }));
+    const send = renderConversation(view());
 
     type("Glasses?");
     fireEvent.click(screen.getByRole("button", { name: "Ask" }));
@@ -54,7 +39,7 @@ describe("Conversation", () => {
   });
 
   it("can chat on the player's turn without asking", () => {
-    const send = renderConversation(view({ your_turn: true }));
+    const send = renderConversation(view());
 
     fireEvent.click(screen.getByRole("button", { name: "Chat" }));
     type("thinking…");
@@ -66,8 +51,8 @@ describe("Conversation", () => {
   it("shows questions with their answers next to the chat", () => {
     renderConversation(view(), [
       { id: 1, kind: "chat", from: "Ben", seat: 1, text: "hi" },
-      { id: 2, kind: "question", you_asked: true, question: "Glasses?", answer: false, guess: false },
-      { id: 3, kind: "question", you_asked: false, question: "Is it Hiro?", answer: true, guess: true },
+      { id: 2, kind: "question", you_asked: true, question: "Glasses?", answer: false, guess: null },
+      { id: 3, kind: "question", you_asked: false, question: "Is it Hiro?", answer: true, guess: "hiro" },
       { id: 4, kind: "result", you_won: false },
     ]);
 
@@ -89,7 +74,7 @@ describe("Conversation", () => {
   it("colors each name by the player's seat, apart from the message", () => {
     renderConversation(view(), [
       { id: 1, kind: "chat", from: "Ann", seat: 0, text: "hi" },
-      { id: 2, kind: "question", you_asked: false, question: "Hat?", answer: true, guess: false },
+      { id: 2, kind: "question", you_asked: false, question: "Hat?", answer: true, guess: null },
     ]);
 
     expect(screen.getByText("hi").previousElementSibling?.className).toBe("who seat-0");

@@ -1,22 +1,22 @@
 import type { CSSProperties } from "react";
 
-import type { Card } from "../types";
-import { CardFace, cardLabel, describeCard } from "./CardFace";
+import type { Person } from "../types";
+import { CardFace } from "./CardFace";
 
 interface Props {
-  cards: Card[];
+  cards: Person[];
   flipped: ReadonlySet<string>;
   /** While choosing or guessing, a click picks a card instead of flipping it. */
   picking: boolean;
   picked: string | null;
   /** The other player's character, once the game is over. */
   revealed: string | null;
-  onCardClick: (characterId: string) => void;
+  onCardClick: (id: string) => void;
 }
 
 /** Tell the stylesheet how long the longest word is, so it can shrink a label that wouldn't fit. */
 function fitTo(label: string): CSSProperties {
-  const longest = Math.max(...label.split(" ").map((word) => word.length));
+  const longest = Math.max(...label.split(/[\s-]/).map((word) => word.length));
   return { "--longest-word": longest } as CSSProperties;
 }
 
@@ -24,7 +24,6 @@ export function Board({ cards, flipped, picking, picked, revealed, onCardClick }
   return (
     <ul className={picking ? "board picking" : "board"} aria-label="Characters">
       {cards.map((card) => {
-        const label = cardLabel(card);
         const down = flipped.has(card.id);
         const classes = [
           "face",
@@ -39,13 +38,13 @@ export function Board({ cards, flipped, picking, picked, revealed, onCardClick }
             <button
               type="button"
               className={classes}
-              aria-label={describeCard(card)}
+              aria-label={card.name}
               aria-pressed={picking ? picked === card.id : down}
               onClick={() => onCardClick(card.id)}
             >
               <CardFace card={card} decorative />
-              <span className="face-name" style={fitTo(label)}>
-                {label}
+              <span className="face-name" style={fitTo(card.card_name)}>
+                {card.card_name}
               </span>
             </button>
           </li>

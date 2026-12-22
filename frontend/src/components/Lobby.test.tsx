@@ -33,45 +33,38 @@ async function requestAfterClicking(button: string, onEnter: ReturnType<typeof v
 }
 
 describe("Lobby", () => {
-  it("creates a room with the classic deck by default", async () => {
+  it("creates a room", async () => {
     const onEnter = renderLobby();
 
-    expect(screen.getByRole<HTMLInputElement>("radio", { name: /Classic/ }).checked).toBe(true);
-    expect(await requestAfterClicking("Create a room", onEnter)).toEqual([
-      "/rooms",
-      { name: "Ann", deck: "classic" },
-    ]);
+    expect(await requestAfterClicking("Create a room", onEnter)).toEqual(["/rooms", { name: "Ann" }]);
   });
 
-  it("creates a room with the deck the player chose", async () => {
-    const onEnter = renderLobby();
-
-    fireEvent.click(screen.getByRole("radio", { name: /Famous people/ }));
-
-    expect(await requestAfterClicking("Create a room", onEnter)).toEqual([
-      "/rooms",
-      { name: "Ann", deck: "famous" },
-    ]);
-  });
-
-  it("doesn't ask an invited player for a deck: the room already has one", async () => {
+  it("lets an invited player join with only a name", async () => {
     const onEnter = renderLobby("ABC234");
 
-    expect(screen.queryByRole("radio")).toBeNull();
     expect(await requestAfterClicking("Join the game", onEnter)).toEqual([
       "/rooms/ABC234/join",
       { name: "Ann" },
     ]);
   });
 
-  it("lets an invited player start their own room and choose its deck", () => {
+  it("lets an invited player start their own room instead", () => {
     renderLobby("ABC234");
 
     fireEvent.click(screen.getByRole("button", { name: "Start my own room instead" }));
 
-    expect(screen.getAllByRole("radio")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Create a room" })).toBeTruthy();
     expect(screen.getByLabelText<HTMLInputElement>("Your name").value).toBe("Ann");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("asks for a name first", () => {
+    renderLobby();
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "  " } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Create a room" }));
+
+    expect(screen.getByRole("alert").textContent).toBe("Enter your name first.");
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
