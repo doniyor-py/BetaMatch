@@ -15,4 +15,5 @@ HTMLDialogElement.prototype.close = function () {
 afterEach(() => {
   cleanup();
   sessionStorage.clear();
+  localStorage.clear();
 });

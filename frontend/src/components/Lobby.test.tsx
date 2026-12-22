@@ -172,6 +172,20 @@ describe("a host choosing people", () => {
     expect((await postedBy("Create a room", onEnter)).body.cards).toBe(75);
   });
 
+  it("remembers the name and the choice for next time", async () => {
+    const onEnter = await renderHostLobby();
+    fireEvent.click(uzbekistan());
+    await postedBy("Create a room", onEnter);
+
+    render(<Lobby invitedTo="" notice={null} onEnter={vi.fn()} />);
+
+    await waitFor(() => expect(screen.getAllByRole("switch")).toHaveLength(4));
+    const names = screen.getAllByLabelText<HTMLInputElement>("Your name");
+    expect(names.at(-1)!.value).toBe("Ann");
+    const switches = screen.getAllByRole<HTMLInputElement>("switch", { name: /Uzbekistan/ });
+    expect(switches.at(-1)!.checked).toBe(false);
+  });
+
   it("plays with everyone when the list doesn't load, and can try again", async () => {
     server["GET /people"] = 500;
     renderLobby();

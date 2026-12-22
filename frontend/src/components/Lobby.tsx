@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { ApiError, createRoom, joinRoom } from "../api";
-import { chosenPeople, EVERYONE, MIN_PEOPLE } from "../choice";
+import { chosenPeople, loadChoice, MIN_PEOPLE, saveChoice } from "../choice";
 import type { Ticket } from "../types";
 import { usePeople } from "../usePeople";
 import { PeopleChoice } from "./PeopleChoice";
@@ -10,6 +10,23 @@ import { PhotoCredits } from "./PhotoCredits";
 // Same limits as the backend (MAX_NAME_LENGTH in main.py, CODE_LENGTH in rooms.py).
 const MAX_NAME_LENGTH = 20;
 const CODE_LENGTH = 6;
+const NAME_KEY = "betamatch.name";
+
+function loadName(): string {
+  try {
+    return localStorage.getItem(NAME_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function saveName(name: string): void {
+  try {
+    localStorage.setItem(NAME_KEY, name);
+  } catch {
+    // Storage is blocked: they'll have to type it again next time.
+  }
+}
 
 interface Props {
   /** Room code from an invite link, or "" if the player came without one. */
@@ -20,11 +37,12 @@ interface Props {
 }
 
 export function Lobby({ invitedTo, notice, onEnter }: Props) {
-  const [name, setName] = useState("");
+  const [savedName] = useState(loadName);
+  const [name, setName] = useState(savedName);
   const [code, setCode] = useState(invitedTo);
   const [invited, setInvited] = useState(invitedTo !== "");
   const { people, failed, retry } = usePeople(!invited);
-  const [choice, setChoice] = useState(EVERYONE);
+  const [choice, setChoice] = useState(loadChoice);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,7 +59,9 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
     setBusy(true);
     setError(null);
     try {
-      onEnter(await request(trimmed));
+      const ticket = await request(trimmed);
+      saveName(trimmed);
+      onEnter(ticket);
     } catch (failure) {
       setError(failure instanceof ApiError ? failure.message : "Something went wrong.");
       setBusy(false);
@@ -49,6 +69,7 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
   }
 
   function create() {
+    saveChoice(choice);
     const isEveryone = !chosen || chosen.length === people?.length;
     void enterWith((trimmed) =>
       createRoom(trimmed, {
@@ -98,7 +119,7 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
             type="text"
             value={name}
             maxLength={MAX_NAME_LENGTH}
-            autoFocus
+            autoFocus={!savedName}
             autoComplete="nickname"
             onChange={(event) => setName(event.target.value)}
           />

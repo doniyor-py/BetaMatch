@@ -19,6 +19,33 @@ export interface Choice {
 
 export const EVERYONE: Choice = { without: new Set(), bestKnownOnly: false, cards: 50 };
 
+// localStorage and not sessionStorage: the choice should still be there next week.
+const STORAGE_KEY = "betamatch.choice";
+
+export function saveChoice({ without, bestKnownOnly, cards }: Choice): void {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ without: [...without], bestKnownOnly, cards }),
+    );
+  } catch {
+    // Storage is blocked or full: the choice still counts for this room.
+  }
+}
+
+export function loadChoice(): Choice {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "{}");
+    return {
+      without: new Set<string>(saved.without),
+      bestKnownOnly: saved.bestKnownOnly === true,
+      cards: BOARD_SIZES.includes(saved.cards) ? saved.cards : EVERYONE.cards,
+    };
+  } catch {
+    return EVERYONE; // blocked, or broken by hand
+  }
+}
+
 /** The better-known half of every group, so each continent keeps its own stars. */
 export function bestKnown(people: Person[]): Person[] {
   const stars = byGroup(people).flatMap(([, members]) =>

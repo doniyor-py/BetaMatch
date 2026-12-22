@@ -1,9 +1,30 @@
 import { describe, expect, it } from "vitest";
 
-import { bestKnown, chosenPeople, EVERYONE, include } from "./choice";
+import { bestKnown, chosenPeople, EVERYONE, include, loadChoice, saveChoice } from "./choice";
 import { person } from "./test-helpers";
 
 const [ann, ben, cat] = [person("Ann"), person("Ben"), person("Cat")];
+
+describe("the saved choice", () => {
+  it("comes back the next time", () => {
+    const choice = { without: new Set(["ann"]), bestKnownOnly: true, cards: 75 };
+
+    saveChoice(choice);
+
+    expect(loadChoice()).toEqual(choice);
+  });
+
+  it.each([
+    ["nothing saved", null],
+    ["broken JSON", "{oops"],
+    ["something else", '{"without": 5}'],
+    ["a board size that isn't offered", '{"cards": 24}'],
+  ])("is everyone with %s", (_, saved) => {
+    if (saved) localStorage.setItem("betamatch.choice", saved);
+
+    expect(loadChoice()).toEqual(EVERYONE);
+  });
+});
 
 describe("include", () => {
   it("leaves people out and takes them back in", () => {
