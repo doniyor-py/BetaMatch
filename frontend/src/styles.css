@@ -1,34 +1,38 @@
 :root {
   color-scheme: light dark;
-  --bg: #f4f1ea;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --ink: #1f2a2e;
-  --muted: #5d6b70;
-  --line: #e2ddd2;
-  --accent: #0f766e;
-  --accent-strong: #0b5f58;
+  --soft: #f3f7f7; /* text boxes, messages, and photos that are still loading */
+  --ink: #26363b;
+  --muted: #5b6b71;
+  --line: #dbe4e5; /* outlines, and the edge under a white button */
+  --accent: #067a6f;
+  --accent-edge: #055850;
+  --accent-strong: #04685e;
   --accent-ink: #ffffff;
-  --accent-soft: #d8efec;
-  --danger: #b42318;
-  --danger-soft: #fde8e6;
-  --warning-line: #f2d38a;
-  --warning-soft: #fff4d6;
-  --yes: #15803d;
-  --no: #b42318;
-  --won: #dcfce7;
-  --lost: #fef3c7;
-  --gold: #c96a05;
-  --gold-soft: #fde68a;
-  --photo: #e6f0ee; /* behind a photo that is still loading */
-  --bubble: #f1efe9;
+  --accent-soft: #dcf6f2;
+  --accent-line: #7fd3c9;
+  --danger: #b91c22;
+  --danger-soft: #ffe5e5;
+  --warning-line: #f5cf6b;
+  --warning-soft: #fff5d6;
+  --yes: #358500;
+  --yes-edge: #276200;
+  --no: #dd2f34;
+  --no-edge: #aa1c20;
+  --won: #e0f7cf;
+  --lost: #fff0c9;
+  --gold: #bd7800;
+  --gold-soft: #ffe9ad;
   /* Each player keeps one color everywhere: in the top bar and the conversation.
      Blue and orange stay apart for most kinds of color blindness too. */
-  --seat-0: #1d4ed8;
-  --seat-1: #b43a0a;
-  --radius: 12px;
-  --shadow: 0 1px 2px rgb(31 42 46 / 0.08), 0 4px 12px rgb(31 42 46 / 0.06);
+  --seat-0: #1263d1;
+  --seat-1: #b84400;
+  --hero: #0a9a8a; /* the panel that welcomes players: large letters can do with less contrast */
+  --hero-edge: #07756a;
+  --radius: 18px;
 
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: ui-rounded, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--ink);
   background: var(--bg);
   line-height: 1.45;
@@ -37,28 +41,29 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #11181a;
-    --surface: #1b2427;
-    --ink: #e7ecec;
-    --muted: #9db0b4;
-    --line: #36454a;
-    --accent: #5eead4;
-    --accent-strong: #99f6e4;
-    --accent-ink: #06302c;
-    --accent-soft: #17403c;
-    --danger: #fda4a0;
+    --surface: #182225;
+    --soft: #202c30;
+    --ink: #ecf2f2;
+    --muted: #a1b3b8;
+    --line: #35454b;
+    --accent: #45d6c4;
+    --accent-edge: #259788;
+    --accent-strong: #7be8da;
+    --accent-ink: #062f2a;
+    --accent-soft: #123c37;
+    --accent-line: #2b8c80;
+    --danger: #ffaaa6;
     --danger-soft: #4a1f1c;
     --warning-line: #7a5f1c;
     --warning-soft: #3d3112;
-    --no: #dc2626;
-    --won: #143a22;
-    --lost: #40310f;
-    --gold: #f59e0b;
-    --gold-soft: #7a5410;
-    --photo: #2a373b;
-    --bubble: #273337;
+    --won: #203d12;
+    --lost: #43340f;
+    --gold: #f5b013;
+    --gold-soft: #5a430c;
     --seat-0: #93c5fd;
     --seat-1: #fdba74;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3);
+    --hero: #0b675d;
+    --hero-edge: #074841;
   }
 }
 
@@ -121,10 +126,10 @@ button.primary:hover:not(:disabled) {
 input[type="text"],
 input[type="search"] {
   width: 100%;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 0.6rem 0.8rem;
-  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 0.6rem 0.9rem;
+  background: var(--soft);
 }
 
 input[type="checkbox"],
@@ -133,9 +138,9 @@ input[type="radio"] {
   accent-color: var(--accent);
 }
 
-:is(button, input):focus-visible,
+:focus-visible,
 .chip:has(input:focus-visible) {
-  outline: 2px solid var(--accent);
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -144,9 +149,16 @@ input[type="radio"] {
   outline: none;
 }
 
+/* Here the ring covers the border, so there is one line around it and not two. */
+input:is([type="text"], [type="search"]):focus-visible {
+  outline-offset: -2px;
+}
+
 .brand {
-  font-size: 2.4rem;
-  letter-spacing: -0.02em;
+  /* Only for the name of the game: this font has no letters like ć and ğ. */
+  font-family: ui-rounded, "Arial Rounded MT Bold", system-ui, sans-serif;
+  font-synthesis-weight: none; /* it is bold already */
+  font-weight: 800;
   color: var(--accent);
 }
 
@@ -162,16 +174,17 @@ input[type="radio"] {
 
 .card {
   background: var(--surface);
+  border: 2px solid var(--line);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
   padding: 1.25rem;
 }
 
 .error {
   color: var(--danger);
   background: var(--danger-soft);
-  padding: 0.5rem 0.75rem;
-  border-radius: 8px;
+  padding: 0.6rem 0.9rem;
+  border-radius: 14px;
+  font-weight: 600;
 }
 
 .notice {
@@ -182,7 +195,7 @@ input[type="radio"] {
 
 .banner {
   background: var(--warning-soft);
-  border: 1px solid var(--warning-line);
+  border: 2px solid var(--warning-line);
   padding: 0.6rem 1rem;
   border-radius: var(--radius);
 }
@@ -360,7 +373,7 @@ legend {
 .divider::after {
   content: "";
   flex: 1;
-  border-top: 1px solid var(--line);
+  border-top: 2px solid var(--line);
 }
 
 .join-row {
@@ -511,7 +524,7 @@ button.link:hover:not(:disabled) {
 .avatar {
   flex: none;
   border-radius: 10px;
-  background: var(--photo);
+  background: var(--soft);
 }
 
 .card-name {
@@ -787,17 +800,17 @@ button.link:hover:not(:disabled) {
 }
 
 .turn-body h2 {
-  font-size: 1.15rem;
+  font-size: 1.25rem;
 }
 
 /* The end of a game: a big colored banner, so nobody misses who won. */
 .turn.won {
-  border: 2px solid var(--yes);
+  border-color: var(--yes);
   background: var(--won);
 }
 
 .turn.lost {
-  border: 2px solid var(--gold);
+  border-color: var(--gold);
   background: var(--lost);
 }
 
@@ -863,24 +876,26 @@ button.no {
   display: grid;
   align-content: start;
   gap: 0.4rem;
-  height: clamp(140px, 100dvh - 23rem, 400px); /* leaves room for the box below it */
+  height: clamp(140px, 100dvh - 24rem, 400px); /* leaves room for the box below it */
   margin: 0;
   padding: 0;
   overflow-y: auto;
   list-style: none;
 }
 
+/* The corner on the side of the player who says it is sharp. */
 .bubble {
   justify-self: start;
   max-width: 92%;
-  padding: 0.35rem 0.6rem;
-  border-radius: 10px;
-  background: var(--bubble);
+  padding: 0.4rem 0.75rem;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--soft);
   overflow-wrap: anywhere;
 }
 
 .bubble.mine {
   justify-self: end;
+  border-radius: 14px 14px 4px 14px;
   background: var(--accent-soft);
 }
 
@@ -903,7 +918,6 @@ button.no {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.6rem;
-  border-left: 3px solid var(--line);
 }
 
 .marker {
@@ -916,11 +930,11 @@ button.no {
 }
 
 .pill {
-  padding: 0.05rem 0.5rem;
-  border-radius: 999px;
+  padding: 0.1rem 0.5rem;
+  border-radius: 8px;
   background: var(--muted);
   color: var(--surface);
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 700;
   white-space: nowrap;
 }
@@ -951,7 +965,7 @@ button.no {
 /* On your turn the box asks a question: make that obvious. */
 .composer.asking input {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  background: var(--surface);
 }
 
 .mode {
@@ -988,6 +1002,7 @@ button.no {
   color: var(--accent-ink);
 }
 
+
 /* A text box next to a button takes whatever width the button leaves. */
 .composer-row input,
 .invite-link input,
@@ -1007,11 +1022,10 @@ button.no {
   width: min(560px, calc(100vw - 1.5rem));
   max-height: min(720px, calc(100dvh - 1.5rem));
   padding: 1.25rem;
-  border: none;
-  border-radius: var(--radius);
+  border: 2px solid var(--line);
+  border-radius: 24px;
   color: var(--ink);
   background: var(--surface);
-  box-shadow: var(--shadow);
   /* Not the small, centered text of the link it sits next to. */
   font-size: 1rem;
   text-align: left;
@@ -1052,7 +1066,7 @@ button.no {
 .credits li {
   display: grid;
   padding: 0.5rem 0;
-  border-top: 1px solid var(--line);
+  border-top: 2px solid var(--line);
   font-size: 0.9rem;
   overflow-wrap: anywhere;
 }
@@ -1255,6 +1269,7 @@ button.no {
     max-width: none;
     max-height: none;
     padding: 0.9rem 0.9rem env(safe-area-inset-bottom);
+    border: none;
     border-radius: 0;
   }
 
