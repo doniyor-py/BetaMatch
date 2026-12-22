@@ -77,6 +77,7 @@ export function useFlippedCards(playerId: string, cards: Person[] | undefined) {
   }, []);
 
   return {
+    dealt: flipped.dealt,
     flipped: flipped.down,
     toggle,
     flipDown,

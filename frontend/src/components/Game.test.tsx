@@ -26,6 +26,8 @@ const board = () => within(screen.getByRole("list", { name: "Characters" }));
 const face = (name: string) => board().getByRole("button", { name });
 const facesOnBoard = () => board().queryAllByRole("button").map((card) => card.textContent);
 const isDown = (name: string) => face(name).getAttribute("aria-pressed") === "true";
+const searchBox = () =>
+  screen.getByRole<HTMLInputElement>("searchbox", { name: "Find someone on the board" });
 const click = (button: string | RegExp) =>
   fireEvent.click(screen.getByRole("button", { name: button }));
 
@@ -111,14 +113,23 @@ describe("the board", () => {
 
   it("finds someone by name, country or job", () => {
     renderGame(view({ cards: PEOPLE }));
-    const search = screen.getByRole("searchbox", { name: "Find someone on the board" });
 
-    fireEvent.change(search, { target: { value: "armen" } });
+    fireEvent.change(searchBox(), { target: { value: "armen" } });
     expect(facesOnBoard()).toEqual(["Cher"]);
 
-    fireEvent.change(search, { target: { value: "nobody" } });
+    fireEvent.change(searchBox(), { target: { value: "nobody" } });
     expect(facesOnBoard()).toEqual([]);
     expect(screen.getByText("No faces to show here.")).toBeTruthy();
+  });
+
+  it("forgets the search when the next game starts", () => {
+    const { rerender } = render(<TestGame game={view({ cards: PEOPLE })} send={vi.fn()} />);
+    fireEvent.change(searchBox(), { target: { value: "armen" } });
+
+    rerender(<TestGame game={view()} send={vi.fn()} />);
+
+    expect(facesOnBoard()).toEqual(["Hiro", "Lena"]);
+    expect(searchBox().value).toBe("");
   });
 
   it("can hide the faces that are down", () => {

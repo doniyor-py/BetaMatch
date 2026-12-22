@@ -21,11 +21,13 @@ interface Props {
 
 export function Game({ game, opponent, board, error, send }: Props) {
   const { cards } = game;
-  const { flipped, toggle, flipDown, undo } = board;
+  const { dealt, flipped, toggle, flipDown, undo } = board;
   const [mode, setMode] = useState<"flip" | "look" | "guess">("flip");
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [hideFlipped, setHideFlipped] = useState(false);
-  const [search, setSearch] = useState("");
+  // Only counts in the game it was typed in: the next one starts with every face.
+  const [lastSearch, setLastSearch] = useState({ dealt, text: "" });
+  const search = lastSearch.dealt === dealt ? lastSearch.text : "";
   const panelRef = useRef<HTMLElement>(null);
   const panelInView = useInView(panelRef);
   const toolsRef = useRef<HTMLDivElement>(null);
@@ -204,7 +206,7 @@ export function Game({ game, opponent, board, error, send }: Props) {
           value={search}
           placeholder="Find someone"
           aria-label="Find someone on the board"
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => setLastSearch({ dealt, text: event.target.value })}
         />
       </div>
 
