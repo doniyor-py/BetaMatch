@@ -1655,14 +1655,23 @@ button.no {
   }
 
   /* One row to swipe through, which leaves more room for the faces. */
+  .ideas,
   .people-dialog .chips {
     flex: none;
     flex-wrap: nowrap;
-    margin-inline: -0.9rem;
-    padding: 2px 0.9rem;
+    margin: -5px calc(-1 * var(--side));
+    padding: 5px var(--side); /* what scrolls also cuts off: leave room for the outline of the focus */
     overflow-x: auto;
     scrollbar-width: none;
     white-space: nowrap;
+  }
+
+  .ideas {
+    --side: 1.25rem;
+  }
+
+  .people-dialog .chips {
+    --side: 0.9rem;
   }
 
   /* The welcome fills the top of the screen. */
