@@ -451,7 +451,7 @@ button.link:hover:not(:disabled) {
   text-align: center;
 }
 
-.copy-link {
+.invite-link {
   display: flex;
   gap: 0.5rem;
 }
@@ -938,7 +938,7 @@ button.no {
 
 /* A text box next to a button takes whatever width the button leaves. */
 .composer-row input,
-.copy-link input,
+.invite-link input,
 .join-row input {
   flex: 1;
   min-width: 0;
