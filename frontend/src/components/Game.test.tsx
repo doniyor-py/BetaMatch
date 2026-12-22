@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { person, view } from "../test-helpers";
 import type { GameView } from "../types";
@@ -165,5 +165,87 @@ describe("guessing", () => {
     fireEvent.click(face("Lena"));
 
     expect(isDown("Lena")).toBe(true);
+  });
+});
+
+describe("the bar for a player who scrolled down", () => {
+  /** Pretends that the turn panel has been scrolled off the screen. */
+  function scrollPanelAway() {
+    let report: IntersectionObserverCallback;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          report = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    return () =>
+      act(() =>
+        report([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver),
+      );
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("reminds a player who still has to pick a character", () => {
+    const scroll = scrollPanelAway();
+    renderGame(view({ phase: "choosing", your_turn: false, your_character: null }));
+    scroll();
+
+    expect(document.querySelector(".action-bar")?.textContent).toContain("Pick your character");
+    fireEvent.click(screen.getAllByRole("button", { name: "Surprise me" })[1]);
+
+    expect(screen.getByRole("button", { name: /^Hide / })).toBeTruthy();
+  });
+
+  it("answers a question from there", () => {
+    const scroll = scrollPanelAway();
+    const send = renderGame(view({ phase: "answering", your_turn: false, question: "Rich?" }));
+    expect(screen.getAllByRole("button", { name: "No" })).toHaveLength(1);
+
+    scroll();
+
+    const [, inBar] = screen.getAllByRole("button", { name: "No" });
+    fireEvent.click(inBar);
+    expect(send).toHaveBeenCalledWith({ type: "answer", answer: false });
+  });
+
+  it("says that it's the player's turn, and lets them guess", () => {
+    const scroll = scrollPanelAway();
+    const send = renderGame(view());
+    scroll();
+
+    expect(screen.getAllByText("Your turn")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Ask a question" })).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "Make a guess" })[1]);
+    fireEvent.click(face("Lena"));
+    click("Guess Lena");
+    expect(send).toHaveBeenCalledWith({ type: "guess", character_id: "lena" });
+  });
+
+  it.each([
+    ["the other player is still picking", view({ phase: "choosing", your_turn: false }), "Waiting for Ben to pick…"],
+    ["nobody has asked yet", view({ your_turn: false }), "Ben is thinking of a question…"],
+    ["the other player has to answer", view({ phase: "answering", question: "Rich?" }), "Waiting for Ben to answer…"],
+  ])("says what the player is waiting for when %s", (_, game, text) => {
+    const scroll = scrollPanelAway();
+    renderGame(game);
+    scroll();
+
+    expect(document.querySelector(".action-bar")?.textContent).toBe(text);
+  });
+
+  it("says who won, and who the other player was hiding", () => {
+    const scroll = scrollPanelAway();
+    renderGame(view({ phase: "over", their_character: "lena", you_won: false }));
+    scroll();
+
+    expect(screen.getByText("They were hiding Lena.")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Play again" })).toHaveLength(2);
   });
 });

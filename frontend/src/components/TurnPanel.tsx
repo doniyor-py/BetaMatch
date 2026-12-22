@@ -1,25 +1,30 @@
+import type { Ref } from "react";
+
 import type { ClientMessage, GameView, Person } from "../types";
 import { CardFace } from "./CardFace";
 import { PersonFacts } from "./PersonFacts";
 
+type Send = (message: ClientMessage) => void;
+
 interface Props {
   game: GameView;
   opponent: string;
-  send: (message: ClientMessage) => void;
+  send: Send;
   /** Pick a character at random, for players who can't decide. */
   onSurprise: () => void;
   /** Switch the board to guess mode, where a click picks a card. */
   onStartGuess: () => void;
+  ref?: Ref<HTMLElement>;
 }
 
 /** What this player can do right now. Every move goes to the server, which decides what happens. */
-export function TurnPanel(props: Props) {
+export function TurnPanel({ ref, ...props }: Props) {
   const { game } = props;
   const mine = game.cards.find((card) => card.id === game.your_character);
   const ending = game.phase === "over" ? (game.you_won ? " won" : " lost") : "";
 
   return (
-    <section className={`card turn${ending}`} aria-live="polite">
+    <section ref={ref} className={`card turn${ending}`} aria-live="polite">
       {mine && (
         <div className="secret">
           <CardFace card={mine} />
@@ -108,14 +113,7 @@ function TurnBody({
       <>
         <h2>{opponent} asks:</h2>
         <p className="question">“{game.question}”</p>
-        <div className="answer-buttons">
-          <button type="button" className="yes" onClick={() => send({ type: "answer", answer: true })}>
-            Yes
-          </button>
-          <button type="button" className="no" onClick={() => send({ type: "answer", answer: false })}>
-            No
-          </button>
-        </div>
+        <AnswerButtons send={send} />
       </>
     );
   }
@@ -152,8 +150,21 @@ function TurnBody({
   );
 }
 
+export function AnswerButtons({ send }: { send: Send }) {
+  return (
+    <div className="answer-buttons">
+      <button type="button" className="yes" onClick={() => send({ type: "answer", answer: true })}>
+        Yes
+      </button>
+      <button type="button" className="no" onClick={() => send({ type: "answer", answer: false })}>
+        No
+      </button>
+    </div>
+  );
+}
+
 /** One line about the move just made, so nobody has to look for it in the conversation. */
-function LastMove({ game, opponent }: Pick<Props, "game" | "opponent">) {
+export function LastMove({ game, opponent }: Pick<Props, "game" | "opponent">) {
   const last = game.history.at(-1);
   if (!last) return null;
   if (last.guess) {

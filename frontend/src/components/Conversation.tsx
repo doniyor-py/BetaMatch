@@ -5,6 +5,7 @@ import type { ClientMessage, GameView, Seat } from "../types";
 
 // Same limits as MAX_QUESTION_LENGTH and MAX_CHAT_LENGTH in main.py.
 const MAX_MESSAGE_LENGTH = 200;
+export const QUESTION_BOX_ID = "question";
 
 interface Props {
   thread: ThreadItem[];
@@ -151,6 +152,7 @@ function Composer({ canAsk, opponent, send }: ComposerProps) {
       <div className="composer-row">
         <input
           ref={inputRef}
+          id={QUESTION_BOX_ID}
           type="text"
           value={text}
           maxLength={MAX_MESSAGE_LENGTH}

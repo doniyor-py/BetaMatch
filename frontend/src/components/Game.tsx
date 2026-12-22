@@ -1,12 +1,14 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { matches, searchWords } from "../people";
 import type { ClientMessage, GameView, Person } from "../types";
 import { useFlippedCards } from "../useFlippedCards";
+import { useInView } from "../useInView";
 import { Board } from "./Board";
 import { CardFace } from "./CardFace";
 import { PersonFacts } from "./PersonFacts";
 import { TurnPanel } from "./TurnPanel";
+import { TurnReminder } from "./TurnReminder";
 
 interface Props {
   code: string;
@@ -23,6 +25,9 @@ export function Game({ code, game, opponent, error, send }: Props) {
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [hideFlipped, setHideFlipped] = useState(false);
   const [search, setSearch] = useState("");
+  const panelRef = useRef<HTMLElement>(null);
+  const panelInView = useInView(panelRef);
+  const toolsRef = useRef<HTMLDivElement>(null);
 
   // A click on a card flips it, except while you choose your own character,
   // guess theirs, or just want to see who someone is.
@@ -45,6 +50,8 @@ export function Game({ code, game, opponent, error, send }: Props) {
   function startGuess() {
     setMode("guess");
     setPickedId(null); // it may be someone the player only looked up
+    // On a phone the board may still be further down.
+    toolsRef.current?.scrollIntoView({ block: "nearest" });
   }
 
   function guess(card: Person) {
@@ -105,11 +112,22 @@ export function Game({ code, game, opponent, error, send }: Props) {
         </button>
       </PickedPerson>
     );
+  } else if (!panelInView) {
+    bar = (
+      <TurnReminder
+        game={game}
+        opponent={opponent}
+        send={send}
+        onSurprise={surprise}
+        onStartGuess={startGuess}
+      />
+    );
   }
 
   return (
     <div className="game">
       <TurnPanel
+        ref={panelRef}
         game={game}
         opponent={opponent}
         send={send}
@@ -123,7 +141,7 @@ export function Game({ code, game, opponent, error, send }: Props) {
         </p>
       )}
 
-      <div className="board-tools">
+      <div ref={toolsRef} className="board-tools">
         {!choosing && (
           <>
             {lastOne && canGuess ? (

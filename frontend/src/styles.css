@@ -485,6 +485,7 @@ button.link:hover:not(:disabled) {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem 1rem;
+  scroll-margin-block: 1rem 45vh; /* with a good part of the board below it */
 }
 
 .board-tools input[type="search"] {
@@ -557,6 +558,10 @@ button.link:hover:not(:disabled) {
 
 /* The card falls over, like in the board game. */
 @media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
   .face.down {
     animation: fall 0.25s ease-out;
   }
@@ -1076,6 +1081,7 @@ button.no {
 
   .board-tools {
     order: 3;
+    scroll-margin-bottom: 75vh;
   }
 
   .board-tools input[type="search"] {
