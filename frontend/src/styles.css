@@ -348,12 +348,19 @@ button.link:hover:not(:disabled) {
 
 /* Room */
 
+/* A column and not a grid: something sticky can only move inside its own grid
+   area, but all the way through a column. */
+.room,
+.game {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
 .room {
   max-width: 1200px;
   margin: 0 auto;
   padding: 1rem 1.25rem 2rem;
-  display: grid;
-  gap: 1rem;
 }
 
 .topbar {
@@ -438,6 +445,19 @@ button.link:hover:not(:disabled) {
   overflow-wrap: anywhere;
 }
 
+.person-facts {
+  display: grid;
+  line-height: 1.3;
+}
+
+.person-facts span {
+  font-size: 0.95rem;
+}
+
+.person-facts small {
+  color: var(--muted);
+}
+
 /* Stands in for a photo that couldn't be loaded. */
 .initials {
   display: grid;
@@ -448,6 +468,13 @@ button.link:hover:not(:disabled) {
 }
 
 /* Board */
+
+.board-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
 
 .board {
   display: grid;
@@ -468,6 +495,7 @@ button.link:hover:not(:disabled) {
   justify-items: center;
   gap: 0.2rem;
   container-type: inline-size; /* lets the name below size itself to the card */
+  scroll-margin-block: 1rem 8rem; /* room for the bar for a picked card */
   white-space: normal;
   padding: 0.45rem 0.3rem 0.5rem;
   border: 2px solid transparent;
@@ -521,11 +549,54 @@ button.link:hover:not(:disabled) {
   filter: none;
 }
 
+/* Under the board, but always on screen: it sticks to the bottom of the window
+   until the end of the board is in view. */
+.action-bar {
+  position: sticky;
+  bottom: 0.6rem;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 4px 24px rgb(0 0 0 / 0.25);
+}
+
+.action-bar > p,
+.picked-person {
+  flex: 1 1 14rem;
+}
+
+.picked-person {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.picked-person .avatar {
+  width: 56px;
+  height: 56px;
+}
+
+.action-bar button {
+  padding: 0.45rem 0.9rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 /* Game layout: play area on the left, the conversation on the right */
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr) 320px;
   gap: 1rem;
   align-items: start;
 }
@@ -537,10 +608,9 @@ button.link:hover:not(:disabled) {
 
   /* One column: put the conversation, where you ask and read answers, right
      under the turn panel instead of below the whole board. "display: contents"
-     lets the game's parts and the conversation be ordered as siblings.
-     (".layout" in front so this beats the "display: grid" rule further down.) */
-  .layout .play,
-  .layout .game {
+     lets the game's parts and the conversation be ordered as siblings. */
+  .play,
+  .game {
     display: contents;
   }
 
@@ -556,15 +626,15 @@ button.link:hover:not(:disabled) {
     order: 3;
   }
 
-  .pick-bar {
+  .board-tools {
     order: 4;
   }
 
-  .board-hint {
+  .board {
     order: 5;
   }
 
-  .board {
+  .action-bar {
     order: 6;
   }
 
@@ -573,13 +643,6 @@ button.link:hover:not(:disabled) {
     height: auto;
     max-height: 220px;
   }
-}
-
-.play,
-.side,
-.game {
-  display: grid;
-  gap: 1rem;
 }
 
 /* Turn panel */
@@ -597,6 +660,10 @@ button.link:hover:not(:disabled) {
   gap: 0.75rem;
   padding-right: 1.25rem;
   border-right: 1px solid var(--line);
+}
+
+.secret > div {
+  max-width: 15rem;
 }
 
 .secret .avatar {
@@ -645,8 +712,8 @@ button.link:hover:not(:disabled) {
 }
 
 .reveal .avatar {
-  width: 48px;
-  height: 48px;
+  width: 56px;
+  height: 56px;
 }
 
 .turn.won .secret,
@@ -678,38 +745,6 @@ button.yes {
 button.no {
   background: var(--no);
   border-color: var(--no);
-}
-
-/* Stays in view while you scroll the board, so the confirm button is never off screen. */
-.pick-bar {
-  position: sticky;
-  top: 0.5rem;
-  z-index: 1;
-  box-shadow: var(--shadow);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.6rem 1rem;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  background: var(--accent-soft);
-}
-
-.pick-bar span {
-  flex: 1;
-}
-
-.board-hint {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  color: var(--muted);
-}
-
-.board-hint strong {
-  color: var(--ink);
 }
 
 /* Conversation: questions, answers and chat in one thread */
@@ -1005,6 +1040,7 @@ button.no {
 
   .face {
     padding: 0.3rem 0.2rem 0.35rem;
+    scroll-margin-bottom: 11rem;
   }
 
   .person-option {

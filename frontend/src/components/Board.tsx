@@ -1,3 +1,4 @@
+import { facts } from "../people";
 import type { Person } from "../types";
 import { CardFace } from "./CardFace";
 import { CardName } from "./CardName";
@@ -5,12 +6,18 @@ import { CardName } from "./CardName";
 interface Props {
   cards: Person[];
   flipped: ReadonlySet<string>;
-  /** While choosing or guessing, a click picks a card instead of flipping it. */
+  /** Whether a click picks a card, to hide, guess or look at, instead of flipping it. */
   picking: boolean;
   picked: string | null;
   /** The other player's character, once the game is over. */
   revealed: string | null;
   onCardClick: (id: string) => void;
+}
+
+/** Scroll just far enough that the bar for a picked card doesn't cover the card itself. */
+function keepInView(face: HTMLElement) {
+  // In the next frame, because the bar isn't there yet.
+  requestAnimationFrame(() => face.scrollIntoView({ block: "nearest" }));
 }
 
 export function Board({ cards, flipped, picking, picked, revealed, onCardClick }: Props) {
@@ -33,7 +40,12 @@ export function Board({ cards, flipped, picking, picked, revealed, onCardClick }
               className={classes}
               aria-label={card.name}
               aria-pressed={picking ? picked === card.id : down}
-              onClick={() => onCardClick(card.id)}
+              // With a mouse, resting on a face says who it is.
+              title={`${card.name}: ${card.about}. ${facts(card)}`}
+              onClick={(event) => {
+                onCardClick(card.id);
+                if (picking) keepInView(event.currentTarget);
+              }}
             >
               <CardFace card={card} decorative />
               <CardName card={card} />

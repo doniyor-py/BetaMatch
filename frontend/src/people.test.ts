@@ -1,7 +1,27 @@
 import { describe, expect, it } from "vitest";
 
-import { byGroup, groupOf, matches, plain, searchWords } from "./people";
+import { byGroup, facts, groupOf, matches, plain, searchWords, years } from "./people";
 import { person } from "./test-helpers";
+
+describe("years", () => {
+  it.each([
+    ["alive", { born: 1975, died: null }, "Born 1975"],
+    ["dead", { born: 1879, died: 1955 }, "1879–1955"],
+    ["before Christ", { born: -100, died: -44 }, "100–44 BC"],
+    ["born before Christ, died after", { born: -5, died: 30 }, "5 BC–30"],
+    ["unknown birth", { born: null, died: 1227 }, "Died 1227"],
+    ["unknown", { born: null, died: null }, ""],
+  ])("%s", (_, lifetime, text) => {
+    expect(years(person("Ann", lifetime))).toBe(text);
+  });
+});
+
+describe("facts", () => {
+  it("sums up when, where and what", () => {
+    expect(facts(person("Ann"))).toBe("Born 1950 · Ghana, Africa · Art & books");
+    expect(facts(person("Ann", { born: null }))).toBe("Ghana, Africa · Art & books");
+  });
+});
 
 describe("groups", () => {
   const ann = person("Ann");

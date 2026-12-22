@@ -12,6 +12,8 @@ function renderPanel(game: GameView) {
   return { send, onStartGuess };
 }
 
+const hiding = () => screen.getByText("You're hiding").nextElementSibling?.textContent;
+
 describe("TurnPanel", () => {
   it("asks the player to pick a character when the game starts", () => {
     renderPanel(view({ phase: "choosing", your_turn: false, your_character: null, they_chose: true }));
@@ -25,13 +27,13 @@ describe("TurnPanel", () => {
     renderPanel(view({ phase: "choosing", your_turn: false, they_chose: false }));
 
     expect(screen.getByRole("heading").textContent).toBe("Waiting for Ben to pick…");
-    expect(screen.getByText("You're hiding").nextElementSibling?.textContent).toBe("Hiro");
+    expect(hiding()).toContain("Hiro");
   });
 
-  it("shows the player the character they're hiding", () => {
+  it("tells the player who they're hiding, with everything on the card", () => {
     renderPanel(view());
 
-    expect(screen.getByText("You're hiding").nextElementSibling?.textContent).toBe("Hiro");
+    expect(hiding()).toBe("HiroGhanaian painterBorn 1950 · Japan, Asia · Art & books");
   });
 
   it("tells the asker what the answer was", () => {
@@ -95,7 +97,7 @@ describe("TurnPanel", () => {
 
     expect(screen.getByRole("heading").textContent).toBe("You won!");
     expect(screen.getByText(/You guessed it/).textContent).toBe(
-      "You guessed it: Ben was hiding Lena.",
+      "You guessed it: Ben was hiding Lena, Ghanaian painter.",
     );
   });
 

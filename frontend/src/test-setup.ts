@@ -10,6 +10,9 @@ HTMLDialogElement.prototype.close = function () {
   this.dispatchEvent(new Event("close"));
 };
 
+// Without a real layout there's nothing to scroll to.
+Element.prototype.scrollIntoView = () => {};
+
 // Unmount whatever a test rendered and forget what it saved (like flipped
 // cards), so the next test starts from a clean page.
 afterEach(() => {

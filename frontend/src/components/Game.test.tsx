@@ -7,7 +7,7 @@ import { Game } from "./Game";
 
 const PEOPLE = [
   person("Jane Featherstonehaugh", { card_name: "Jane F." }),
-  person("Cher"),
+  person("Cher", { country: "Armenia", continent: "Asia" }),
 ];
 
 function renderGame(game: GameView) {
@@ -19,7 +19,8 @@ function renderGame(game: GameView) {
 const board = () => within(screen.getByRole("list", { name: "Characters" }));
 const face = (name: string) => board().getByRole("button", { name });
 const isDown = (name: string) => face(name).getAttribute("aria-pressed") === "true";
-const click = (button: string) => fireEvent.click(screen.getByRole("button", { name: button }));
+const click = (button: string | RegExp) =>
+  fireEvent.click(screen.getByRole("button", { name: button }));
 
 describe("choosing a character", () => {
   const choosing = view({ phase: "choosing", your_turn: false, your_character: null });
@@ -32,6 +33,16 @@ describe("choosing a character", () => {
     click("Hide Lena");
 
     expect(send).toHaveBeenCalledWith({ type: "choose", character_id: "lena" });
+  });
+
+  it("says who someone is before the player commits to them", () => {
+    renderGame(choosing);
+
+    fireEvent.click(face("Lena"));
+
+    expect(screen.getByRole("status").textContent).toBe(
+      "LenaGhanaian painterBorn 1950 · Ghana, Africa · Art & books",
+    );
   });
 
   it("flips cards instead of picking once the player has chosen", () => {
@@ -50,7 +61,7 @@ describe("the board", () => {
 
     fireEvent.click(face("Hiro"));
 
-    expect(screen.getByText(/faces still up/).textContent).toMatch(/^1 of 2 faces still up/);
+    expect(screen.getByText(/faces still up/).textContent).toBe("1 of 2 faces still up");
   });
 
   it("offers the last face still up as a guess", () => {
@@ -60,6 +71,24 @@ describe("the board", () => {
     click("Guess Lena");
 
     expect(send).toHaveBeenCalledWith({ type: "guess", character_id: "lena" });
+  });
+
+  it("says who someone is without flipping them, and offers what to do next", () => {
+    const send = renderGame(view());
+
+    click("Who is it?");
+    fireEvent.click(face("Lena"));
+
+    expect(screen.getByRole("status").textContent).toContain("Ghanaian painter");
+    click("Flip down");
+    expect(screen.getByRole("button", { name: "Put back up" })).toBeTruthy();
+    click("Guess Lena");
+    expect(send).toHaveBeenCalledWith({ type: "guess", character_id: "lena" });
+
+    // Back to flipping.
+    click("Flip");
+    fireEvent.click(face("Hiro"));
+    expect(isDown("Hiro")).toBe(true);
   });
 
   it("shows the short card name on the board only, and the full name everywhere else", () => {

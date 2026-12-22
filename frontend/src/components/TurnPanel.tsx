@@ -1,5 +1,6 @@
 import type { ClientMessage, GameView } from "../types";
 import { CardFace } from "./CardFace";
+import { PersonFacts } from "./PersonFacts";
 
 interface Props {
   game: GameView;
@@ -22,7 +23,7 @@ export function TurnPanel(props: Props) {
           <CardFace card={mine} />
           <div>
             <span className="label">You're hiding</span>
-            <strong>{mine.name}</strong>
+            <PersonFacts person={mine} />
           </div>
         </div>
       )}
@@ -40,7 +41,7 @@ function TurnBody({ game, opponent, send, onStartGuess }: Props) {
         <>
           <h2>Pick your character</h2>
           <p className="muted">
-            Click a face on the board to hide it. {opponent}{" "}
+            Choose a face on the board to hide. {opponent}{" "}
             {game.they_chose ? "has already picked theirs." : "is picking theirs too."}
           </p>
         </>
@@ -66,7 +67,7 @@ function TurnBody({ game, opponent, send, onStartGuess }: Props) {
               {game.you_won
                 ? `You guessed it: ${opponent} was hiding `
                 : `${opponent} guessed your character first. They were hiding `}
-              <strong>{theirs.name}</strong>.
+              <strong>{theirs.name}</strong>, {theirs.about}.
             </p>
           </div>
         )}
@@ -144,21 +145,16 @@ function LastMove({ game, opponent }: Pick<Props, "game" | "opponent">) {
   if (last.guess) {
     // Only a wrong guess gets here: a right one ends the game.
     return (
-      <p className="last-move">
+      <p>
         {last.you_asked ? "Your guess" : `${opponent}'s guess`} “{last.question}” was wrong.
       </p>
     );
   }
-  const answer = (
-    <span className={last.answer ? "pill yes" : "pill no"}>{last.answer ? "Yes" : "No"}</span>
-  );
-  return last.you_asked ? (
-    <p className="last-move">
-      {opponent} answered {answer} to “{last.question}”
-    </p>
-  ) : (
-    <p className="last-move">
-      You answered {answer} to “{last.question}”
+  return (
+    <p>
+      {last.you_asked ? opponent : "You"} answered{" "}
+      <span className={last.answer ? "pill yes" : "pill no"}>{last.answer ? "Yes" : "No"}</span> to
+      “{last.question}”
     </p>
   );
 }

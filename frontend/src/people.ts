@@ -33,6 +33,23 @@ export function byGroup(people: Person[]): [string, Person[]][] {
   ]).filter(([, members]) => members.length > 0);
 }
 
+function year(value: number): string {
+  return value < 0 ? `${-value} BC` : String(value);
+}
+
+/** "Born 1975", "1879–1955" or "100–44 BC". */
+export function years({ born, died }: Person): string {
+  if (born === null) return died === null ? "" : `Died ${year(died)}`;
+  if (died === null) return `Born ${year(born)}`;
+  return died < 0 ? `${-born}–${year(died)}` : `${year(born)}–${year(died)}`;
+}
+
+/** What to know about someone besides their name: "Born 1975 · United Kingdom, Europe · Sport". */
+export function facts(person: Person): string {
+  const place = `${person.country}, ${person.continent}`;
+  return [years(person), place, FIELDS[person.category]].filter(Boolean).join(" · ");
+}
+
 // Letters that don't split into a plain letter plus an accent.
 const PLAIN_LETTERS: Record<string, string> = {
   ø: "o",
