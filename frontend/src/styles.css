@@ -574,10 +574,16 @@ button.link:hover:not(:disabled) {
 .card-name {
   --size: 0.85rem;
   --min-size: 11px;
-  /* 100cqi is the card's inner width, and 0.7em is room enough for an average
+  --side: 0px;
+  padding-inline: var(--side);
+  /* 100cqi is the card's inner width, and 0.73em is room enough for an average
      letter, so "Shakespeare" shrinks to fit instead of being split. A name that
      would need less than the minimum gets a shorter card_name in people.csv. */
-  font-size: clamp(var(--min-size), 100cqi / (var(--longest-word) * 0.7), var(--size));
+  font-size: clamp(
+    var(--min-size),
+    (100cqi - 2 * var(--side)) / (var(--longest-word) * 0.73),
+    var(--size)
+  );
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -631,16 +637,19 @@ button.link:hover:not(:disabled) {
 
 .board {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
   gap: 0.6rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.board li {
+  display: grid; /* makes every card in a row as tall as the one with the longest name */
+}
+
 .face {
-  width: 100%;
-  height: 100%; /* every card in a row is as tall as the one with the longest name */
+  --depth: 3px;
   display: grid;
   /* minmax(0, ...) keeps a long name from making the card wider than its column. */
   grid-template-columns: minmax(0, 1fr);
@@ -650,23 +659,8 @@ button.link:hover:not(:disabled) {
   container-type: inline-size; /* lets the name below size itself to the card */
   scroll-margin-block: 1rem 8rem; /* room for the bar for a picked card */
   white-space: normal;
-  padding: 0.45rem 0.3rem 0.5rem;
-  border: 2px solid transparent;
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  transition:
-    transform 0.15s ease,
-    opacity 0.15s ease,
-    filter 0.15s ease;
-}
-
-/* Only with a mouse: on a touch screen the last face tapped would keep this. */
-@media (hover: hover) {
-  .face:hover {
-    transform: translateY(-2px);
-    border-color: var(--line);
-  }
+  padding: 0.35rem 0.25rem 0.45rem;
+  color: var(--ink);
 }
 
 .face .avatar {
@@ -676,10 +670,12 @@ button.link:hover:not(:disabled) {
   aspect-ratio: 1;
 }
 
+/* A key that stays down. */
 .face.down {
-  opacity: 0.35;
-  filter: grayscale(1);
+  translate: 0 var(--depth);
   box-shadow: none;
+  opacity: 0.4;
+  filter: grayscale(1);
 }
 
 /* The card falls over, like in the board game. */
@@ -705,23 +701,34 @@ button.link:hover:not(:disabled) {
   text-decoration: line-through;
 }
 
-.board.picking .face:not(.down) {
-  border-color: var(--accent-soft);
+.face.picked,
+.face.revealed {
+  opacity: 1;
+  filter: none;
 }
 
 .face.picked {
+  --edge: var(--accent);
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent);
-  transform: translateY(-2px);
-  opacity: 1;
-  filter: none;
+  background: var(--accent-soft);
 }
 
 .face.revealed {
+  --edge: var(--gold);
   border-color: var(--gold);
-  box-shadow: 0 0 0 4px var(--gold-soft);
-  opacity: 1;
-  filter: none;
+  background: var(--gold-soft);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .face:is(.picked, .revealed) {
+    animation: pop 0.35s ease-out;
+  }
+}
+
+@keyframes pop {
+  40% {
+    scale: 1.08;
+  }
 }
 
 /* Under the board, but always on screen: it sticks to the bottom of the window
@@ -1271,9 +1278,8 @@ button.no {
     gap: 0.4rem;
   }
 
-  /* No space at the sides: the longest names need all of it. */
   .face {
-    padding: 0.3rem 0 0.35rem;
+    padding: 0.25rem 0 0.35rem;
     scroll-margin-bottom: 11rem;
   }
 
@@ -1291,6 +1297,10 @@ button.no {
 
   .card-name {
     --size: 0.75rem;
+    /* A little space at the sides, except for words of ten letters and more:
+       those need all of the card. */
+    --side: clamp(0px, (10 - var(--longest-word)) * 3px, 3px);
+    font-weight: 600; /* a bit narrower than bold */
   }
 
   .secret {
@@ -1327,7 +1337,7 @@ button.no {
 /* Small phones: still four faces in a row, except on the very smallest. */
 @media (max-width: 400px) {
   .board {
-    grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(79px, 1fr));
   }
 
   .card-name {
