@@ -112,10 +112,10 @@ def test_room_that_everyone_has_left_closes_at_once(client):
     code, ann_id = ticket["code"], ticket["player_id"]
 
     with client.websocket_connect(f"/ws/{code}/{ann_id}") as ann:
+        ann.receive_json()  # presence
         ann.send_json({"type": "leave"})
-
-    # So a friend with the link is told, instead of waiting for Ann forever.
-    assert client.get(f"/rooms/{code}").status_code == 404
+        # So a friend with the link is told, instead of waiting for Ann forever.
+        assert client.get(f"/rooms/{code}").status_code == 404
 
 
 def test_room_stays_open_for_a_player_who_may_be_back(client):

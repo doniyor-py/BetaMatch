@@ -65,7 +65,9 @@ def test_leaving_tells_the_other_player_not_to_wait(client):
             ann.receive_json()  # presence: both online
             ann.receive_json()  # the game starts
             ben.send_json({"type": "leave"})
-        assert ann.receive_json() == presence(ann_online=True, ben_online=False, ben_left=True)
+            # Right away, while Ben's socket is still open: on a hosted server
+            # the news that he hung up can be 10 seconds late.
+            assert ann.receive_json() == presence(ann_online=True, ben_online=False, ben_left=True)
 
         # He had the game open in a second tab, and goes on there after all.
         with client.websocket_connect(f"/ws/{code}/{ben_id}"):
