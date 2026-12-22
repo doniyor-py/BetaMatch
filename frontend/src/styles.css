@@ -186,6 +186,22 @@ input[type="radio"] {
   font-weight: 400;
 }
 
+/* Some of the people in the game, in a row that overlaps a little. */
+.stars {
+  display: flex;
+  justify-content: center;
+  height: 60px; /* already there while they load, so the page doesn't jump */
+  margin-top: 0.6rem;
+}
+
+.stars .avatar {
+  width: 60px;
+  height: 60px;
+  margin-inline: -5px;
+  border: 3px solid var(--bg);
+  border-radius: 50%;
+}
+
 fieldset {
   display: grid;
   gap: 0.75rem;

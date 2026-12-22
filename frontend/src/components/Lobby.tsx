@@ -2,8 +2,10 @@ import { useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { ApiError, createRoom, joinRoom } from "../api";
 import { chosenPeople, loadChoice, MIN_PEOPLE, saveChoice } from "../choice";
-import type { Ticket } from "../types";
+import { byGroup } from "../people";
+import type { Person, Ticket } from "../types";
 import { usePeople } from "../usePeople";
+import { CardFace } from "./CardFace";
 import { PeopleChoice } from "./PeopleChoice";
 import { PhotoCredits } from "./PhotoCredits";
 
@@ -108,6 +110,7 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
       <header>
         <h1 className="brand">BetaMatch</h1>
         <p className="tagline">Guess who your friend is hiding before they guess yours.</p>
+        {!invited && !failed && <Stars people={chosen ?? []} />}
       </header>
 
       {notice && <p className="notice">{notice}</p>}
@@ -193,5 +196,29 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
 
       <PhotoCredits />
     </main>
+  );
+}
+
+const STARS = 7;
+const STARS_PER_GROUP = 10;
+
+/** Some of the best-known people in the game, from each of the groups in turn. Just for show. */
+function Stars({ people }: { people: Person[] }) {
+  const [random] = useState(Math.random); // others on every visit, but not on every click
+  const groups = byGroup(people).map(([, members]) =>
+    [...members].sort((a, b) => b.fame - a.fame).slice(0, STARS_PER_GROUP),
+  );
+  const stars = new Set<Person>();
+  for (let i = 0; i < STARS && groups.length > 0; i++) {
+    const best = groups[i % groups.length];
+    const round = Math.floor(i / groups.length);
+    stars.add(best[(Math.floor(random * best.length) + round) % best.length]);
+  }
+  return (
+    <div className="stars" aria-hidden="true">
+      {[...stars].map((person) => (
+        <CardFace key={person.id} card={person} decorative />
+      ))}
+    </div>
   );
 }
