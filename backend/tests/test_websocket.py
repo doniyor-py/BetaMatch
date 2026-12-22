@@ -16,12 +16,12 @@ def make_room(client, **options):
     return ann["code"], ann["player_id"], ben["player_id"]
 
 
-def presence(ann_online, ben_online):
+def presence(ann_online, ben_online, ben_left=False):
     return {
         "type": "presence",
         "players": [
-            {"name": "Ann", "online": ann_online},
-            {"name": "Ben", "online": ben_online},
+            {"name": "Ann", "online": ann_online, "left": False},
+            {"name": "Ben", "online": ben_online, "left": ben_left},
         ],
     }
 
@@ -43,7 +43,7 @@ def test_second_player_connecting_shows_both_online(client):
             assert ann.receive_json() == presence(ann_online=True, ben_online=True)
 
 
-def test_player_leaving_shows_them_offline(client):
+def test_losing_the_connection_shows_a_player_offline(client):
     code, ann_id, ben_id = make_room(client)
 
     with client.websocket_connect(f"/ws/{code}/{ann_id}") as ann:
@@ -54,6 +54,22 @@ def test_player_leaving_shows_them_offline(client):
             ann.receive_json()  # the game starts
         # Ben's socket closed when the inner "with" block ended.
         assert ann.receive_json() == presence(ann_online=True, ben_online=False)
+
+
+def test_leaving_tells_the_other_player_not_to_wait(client):
+    code, ann_id, ben_id = make_room(client)
+
+    with client.websocket_connect(f"/ws/{code}/{ann_id}") as ann:
+        ann.receive_json()
+        with client.websocket_connect(f"/ws/{code}/{ben_id}") as ben:
+            ann.receive_json()  # presence: both online
+            ann.receive_json()  # the game starts
+            ben.send_json({"type": "leave"})
+        assert ann.receive_json() == presence(ann_online=True, ben_online=False, ben_left=True)
+
+        # He had the game open in a second tab, and goes on there after all.
+        with client.websocket_connect(f"/ws/{code}/{ben_id}"):
+            assert ann.receive_json() == presence(ann_online=True, ben_online=True)
 
 
 @contextmanager

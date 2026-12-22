@@ -171,7 +171,9 @@ def presence_message(room: Room) -> dict[str, Any]:
     online = connections.connected_ids(room.code)
     return {
         "type": "presence",
-        "players": [{"name": p.name, "online": p.id in online} for p in room.players],
+        "players": [
+            {"name": p.name, "online": p.id in online, "left": p.left} for p in room.players
+        ],
     }
 
 
@@ -252,6 +254,7 @@ async def room_socket(websocket: WebSocket, code: str, player_id: str) -> None:
 
     # Use room.code, not the URL's code, so "abc234" and "ABC234" share a room.
     await connections.connect(room.code, player.id, websocket)
+    player.left = False
     manager.mark_occupied(room)
     try:
         await connections.broadcast(room.code, presence_message(room))
@@ -268,6 +271,8 @@ async def room_socket(websocket: WebSocket, code: str, player_id: str) -> None:
             kind = message.get("type")
             if kind == "chat":
                 await relay_chat(room, player, message.get("text"))
+            elif kind == "leave":
+                player.left = True  # their page hangs up next, and that tells the other player
             elif kind in GAME_MOVES:
                 try:
                     await play_move(room, player, message)

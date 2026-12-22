@@ -39,6 +39,7 @@ class TooManyRooms(Exception):
 class Player:
     name: str
     id: str = field(default_factory=lambda: uuid.uuid4().hex)
+    left: bool = False  # said goodbye, unlike someone who lost their connection
 
 
 @dataclass
@@ -133,8 +134,12 @@ class RoomManager:
         room.empty_since = None
 
     def mark_empty(self, room: Room) -> None:
-        """The last connected player left: the abandonment timer starts now."""
+        """Nobody is connected anymore. Someone may be back, so the abandonment
+        timer starts now, but a room that everyone has left closes at once."""
         room.empty_since = self._clock()
+        if all(player.left for player in room.players):
+            with self._lock:
+                self._rooms.pop(room.code, None)
 
     def _remove_abandoned(self) -> None:
         cutoff = self._clock() - ABANDONED_AFTER_SECONDS
