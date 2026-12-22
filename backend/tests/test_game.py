@@ -256,6 +256,13 @@ FAMOUS = [
         "Beyoncé",
         "Will Smith",
         "Sam Smith",
+        "Shaquille O'Neal",
+        "Alberto Santos-Dumont",
+        "Martin Ødegaard",
+        "MrBeast",
+        "A. R. Rahman",
+        "Prince",
+        "Prince William",
     )
 ]
 
@@ -289,6 +296,19 @@ FAMOUS = [
         ("Beyonce?", "Beyoncé"),
         # The full name still works when the last name is shared.
         ("Is it Will Smith?", "Will Smith"),
+        ("Is it Prince?", "Prince"),
+        ("Is it Prince William?", "Prince William"),
+        # Apostrophes, hyphens and spaces are typed in many ways.
+        ("Is it O\u2019Neal?", "Shaquille O'Neal"),
+        ("Is it Shaquille ONeal?", "Shaquille O'Neal"),
+        ("Is it Santos Dumont?", "Alberto Santos-Dumont"),
+        ("Is it Odegaard?", "Martin Ødegaard"),
+        ("Is it Mr Beast?", "MrBeast"),
+        ("Is it AR Rahman?", "A. R. Rahman"),
+        # Other ways to say it.
+        ("It's Messi!", "Lionel Messi"),
+        ("I think it\u2019s Messi", "Lionel Messi"),
+        ("Maybe he is Neymar?", "Neymar"),
     ],
 )
 def test_full_and_last_names_are_guesses(question, name):
@@ -306,6 +326,7 @@ def test_full_and_last_names_are_guesses(question, name):
         "Does your character play with Messi?",
         "Is it a queen?",
         "Is it Serena Williams?",  # not in this game
+        "It's a prince",
         "Is it?",
         "?",
     ],
@@ -320,6 +341,14 @@ def test_names_are_matched_against_the_cards_in_this_game():
     # Shared in a game with both Smiths, but a guess when only one is in it.
     assert named_character("Is it Smith?", [will, sam]) is None
     assert named_character("Is it Smith?", [will]) is will
+
+
+def test_a_last_name_that_is_also_a_first_name_is_a_normal_question():
+    cristiano, ronaldo = person("Cristiano Ronaldo"), person("Ronaldo Nazário")
+
+    assert named_character("Is it Ronaldo?", [cristiano, ronaldo]) is None
+    assert named_character("Is it Ronaldo?", [cristiano]) is cristiano
+    assert named_character("Is it Cristiano Ronaldo?", [cristiano, ronaldo]) is cristiano
 
 
 KHABIB = person("Khabib Nurmagomedov", "Khabib")
