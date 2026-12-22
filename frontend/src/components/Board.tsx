@@ -1,7 +1,6 @@
-import type { CSSProperties } from "react";
-
 import type { Person } from "../types";
 import { CardFace } from "./CardFace";
+import { CardName } from "./CardName";
 
 interface Props {
   cards: Person[];
@@ -12,12 +11,6 @@ interface Props {
   /** The other player's character, once the game is over. */
   revealed: string | null;
   onCardClick: (id: string) => void;
-}
-
-/** Tell the stylesheet how long the longest word is, so it can shrink a label that wouldn't fit. */
-function fitTo(label: string): CSSProperties {
-  const longest = Math.max(...label.split(/[\s-]/).map((word) => word.length));
-  return { "--longest-word": longest } as CSSProperties;
 }
 
 export function Board({ cards, flipped, picking, picked, revealed, onCardClick }: Props) {
@@ -43,9 +36,7 @@ export function Board({ cards, flipped, picking, picked, revealed, onCardClick }
               onClick={() => onCardClick(card.id)}
             >
               <CardFace card={card} decorative />
-              <span className="face-name" style={fitTo(card.card_name)}>
-                {card.card_name}
-              </span>
+              <CardName card={card} />
             </button>
           </li>
         );

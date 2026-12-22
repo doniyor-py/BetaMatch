@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { getPhotoCredits } from "../api";
 import type { PhotoCredit } from "../types";
+import { Dialog } from "./Dialog";
 
 /** A link that opens the credits of every photo. */
 export function PhotoCredits() {
@@ -17,22 +18,9 @@ export function PhotoCredits() {
   );
 }
 
-/**
- * A modal and not a page of its own, so the room underneath stays connected.
- * The browser's <dialog> keeps the focus inside and closes on Escape.
- */
 function CreditsDialog({ onClose }: { onClose: () => void }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const [photos, setPhotos] = useState<PhotoCredit[] | null>(null);
   const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    // In development React runs effects twice, and opening twice is an error.
-    if (dialog && !dialog.open) {
-      dialog.showModal();
-    }
-  }, []);
 
   useEffect(() => {
     let cancelled = false; // ignore a reply that arrives after closing
@@ -46,13 +34,7 @@ function CreditsDialog({ onClose }: { onClose: () => void }) {
   }, []);
 
   return (
-    <dialog ref={dialogRef} className="credits" aria-labelledby="credits-title" onClose={onClose}>
-      <header>
-        <h2 id="credits-title">Photo credits</h2>
-        <button type="button" onClick={() => dialogRef.current?.close()}>
-          Close
-        </button>
-      </header>
+    <Dialog title="Photo credits" className="credits" onClose={onClose}>
       <p className="muted">
         The photos come from Wikimedia Commons, resized and cropped to fit the cards.
       </p>
@@ -83,7 +65,7 @@ function CreditsDialog({ onClose }: { onClose: () => void }) {
           ))}
         </ul>
       )}
-    </dialog>
+    </Dialog>
   );
 }
 

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { person } from "../test-helpers";
@@ -131,6 +131,34 @@ describe("a host choosing people", () => {
     expect(body.people).toHaveLength(20 + 15 + 10 + 30);
     expect(body.people).toContain("ghana-20");
     expect(body.people).not.toContain("ghana-21");
+  });
+
+  it("chooses people one by one", async () => {
+    const onEnter = await renderHostLobby();
+
+    fireEvent.click(screen.getByRole("button", { name: "Choose one by one" }));
+    const dialog = within(screen.getByRole("dialog"));
+    fireEvent.click(dialog.getByRole("checkbox", { name: "Ghana 7" }));
+    fireEvent.click(dialog.getByRole("button", { name: "Done" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // Neither all of Africa nor none of it.
+    expect(continent("Africa").indeterminate).toBe(true);
+    expect(continent("Africa").labels![0].textContent).toBe("Africa 39 of 40");
+    const { body } = await postedBy("Create a room", onEnter);
+    expect(body.people).toHaveLength(89);
+    expect(body.people).not.toContain("ghana-7");
+  });
+
+  it("brings a whole continent back with one click after leaving some out", async () => {
+    await renderHostLobby();
+    fireEvent.click(screen.getByRole("button", { name: "Choose one by one" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Ghana 7" }));
+
+    fireEvent.click(continent("Africa"));
+
+    expect(continent("Africa").checked).toBe(true);
+    expect(continent("Africa").indeterminate).toBe(false);
   });
 
   it("chooses a bigger board, and says so when there are fewer people than that", async () => {

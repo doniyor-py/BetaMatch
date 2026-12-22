@@ -74,7 +74,8 @@ button.primary:hover:not(:disabled) {
   background: #0b5f58;
 }
 
-input[type="text"] {
+input[type="text"],
+input[type="search"] {
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -205,7 +206,7 @@ legend {
   gap: 0.4rem;
 }
 
-/* A checkbox or radio button that looks like a small button. */
+/* A checkbox, radio button or filter that looks like a small button. */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -224,7 +225,8 @@ legend {
   font-weight: 400;
 }
 
-.chip:has(input:checked, input:indeterminate) {
+.chip:has(input:checked, input:indeterminate),
+.chip[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
@@ -410,7 +412,7 @@ button.link:hover:not(:disabled) {
   background: #e6f0ee;
 }
 
-.face-name {
+.card-name {
   --size: 0.85rem;
   /* 100cqi is the card's inner width, and 0.7em is room enough for an average
      letter, so "Shakespeare" shrinks to fit instead of being split. Never below
@@ -480,7 +482,7 @@ button.link:hover:not(:disabled) {
   box-shadow: none;
 }
 
-.face.down .face-name {
+.face.down .card-name {
   text-decoration: line-through;
 }
 
@@ -825,14 +827,14 @@ button.no {
   min-width: 0;
 }
 
-/* Photo credits */
+/* Dialogs: photo credits, and choosing people one by one */
 
 .credits-link {
   text-align: center;
   font-size: 0.85rem;
 }
 
-.credits {
+.dialog {
   width: min(560px, calc(100vw - 1.5rem));
   max-height: min(720px, calc(100dvh - 1.5rem));
   padding: 1.25rem;
@@ -847,28 +849,30 @@ button.no {
 }
 
 /* Only while open: a closed <dialog> is hidden by "display: none". */
-.credits[open] {
+.dialog[open] {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 }
 
-.credits::backdrop {
+.dialog::backdrop {
   background: rgb(31 42 46 / 0.5);
 }
 
-.credits header {
+.dialog header {
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-.credits h2 {
+.dialog h2 {
   font-size: 1.15rem;
 }
 
 /* The list scrolls and the title with its Close button stays put. */
-.credits ul {
+.credits ul,
+.people-list {
+  flex: 1;
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -888,6 +892,90 @@ button.no {
   color: var(--accent);
 }
 
+.people-dialog {
+  width: min(860px, calc(100vw - 1.5rem));
+  height: 100dvh;
+}
+
+.too-few {
+  color: var(--danger);
+}
+
+.bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.bulk p {
+  margin-right: auto;
+}
+
+.bulk button {
+  padding: 0.3rem 0.8rem;
+  font-size: 0.9rem;
+}
+
+.people-list h3 {
+  margin: 0.75rem 0 0.4rem;
+  font-size: 1rem;
+}
+
+.people-list ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(94px, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Hundreds of people: the browser skips the ones that aren't on screen. */
+.people-list li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 124px;
+}
+
+.person-option {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.2rem;
+  height: 100%;
+  container-type: inline-size;
+  padding: 0.4rem 0.2rem;
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+.person-option .avatar {
+  width: 72px;
+  height: 72px;
+}
+
+.person-option input {
+  position: absolute;
+  top: 0.35rem;
+  left: 0.35rem;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.person-option:has(input:not(:checked)) {
+  border-color: var(--line);
+  color: var(--muted);
+}
+
+.person-option input:not(:checked) + .avatar {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
 /* Phones: four faces per row and a tighter frame, so the board needs less scrolling. */
 @media (max-width: 560px) {
   .room {
@@ -903,13 +991,40 @@ button.no {
     padding: 0.3rem 0.2rem 0.35rem;
   }
 
-  .face-name {
+  .person-option {
+    padding-inline: 0;
+  }
+
+  .people-list ul {
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  }
+
+  .card-name {
     --size: 0.75rem;
   }
 
   .secret {
     padding-right: 0;
     border-right: none;
+  }
+
+  .people-dialog {
+    width: 100vw;
+    max-width: none;
+    max-height: none;
+    padding: 0.9rem 0.9rem 0;
+    border-radius: 0;
+  }
+
+  /* One row to swipe through, which leaves more room for the faces. */
+  .people-dialog .chips {
+    flex: none;
+    flex-wrap: nowrap;
+    margin-inline: -0.9rem;
+    padding: 2px 0.9rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
   }
 }
 

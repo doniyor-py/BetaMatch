@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import {
   bestKnown,
   BOARD_SIZES,
@@ -8,6 +10,7 @@ import {
 } from "../choice";
 import { byGroup, groupOf, UZBEKISTAN } from "../people";
 import type { Person } from "../types";
+import { PeopleDialog } from "./PeopleDialog";
 
 interface Props {
   /** Everyone in the deck. */
@@ -16,8 +19,9 @@ interface Props {
   onChange: (choice: Choice) => void;
 }
 
-/** Who the host wants to play with. */
+/** Who the host wants to play with: whole continents, Uzbekistan, or one by one. */
 export function PeopleChoice({ people, choice, onChange }: Props) {
+  const [choosing, setChoosing] = useState(false);
   const offered = choice.bestKnownOnly ? bestKnown(people) : people;
   const chosen = chosenPeople(people, choice);
 
@@ -66,6 +70,9 @@ export function PeopleChoice({ people, choice, onChange }: Props) {
           checked={choice.bestKnownOnly}
           onChange={(bestKnownOnly) => onChange({ ...choice, bestKnownOnly })}
         />
+        <button type="button" onClick={() => setChoosing(true)}>
+          Choose one by one
+        </button>
         {chosen.length < MIN_PEOPLE && (
           <p className="error" role="alert">
             Choose at least {MIN_PEOPLE} people: {MIN_PEOPLE - chosen.length} more to go.
@@ -94,6 +101,15 @@ export function PeopleChoice({ people, choice, onChange }: Props) {
           </p>
         )}
       </fieldset>
+
+      {choosing && (
+        <PeopleDialog
+          people={offered}
+          choice={choice}
+          onChange={onChange}
+          onClose={() => setChoosing(false)}
+        />
+      )}
     </>
   );
 }
