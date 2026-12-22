@@ -3,12 +3,20 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect, status
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 
-from app.characters import CHARACTERS, Character
 from app.connections import ConnectionManager
-from app.decks import DECKS, FAMOUS, DeckName, PhotoCredit
-from app.game import Game, GameError
+from app.game import GameError
+from app.people import (
+    MAX_CARDS,
+    MIN_CARDS,
+    PEOPLE,
+    PHOTO_CREDITS,
+    Deck,
+    Person,
+    PhotoCredit,
+    pick_people,
+)
 from app.rooms import Player, Room, RoomFull, RoomManager, TooManyRooms
 
 MAX_NAME_LENGTH = 20
@@ -47,7 +55,8 @@ class NameRequest(BaseModel):
 
 
 class CreateRoomRequest(NameRequest):
-    deck: DeckName = DeckName.CLASSIC
+    people: list[str] | None = None  # their ids; leave it out to play with everyone
+    cards: int = Field(MIN_CARDS, ge=MIN_CARDS, le=MAX_CARDS)  # how many per game
 
 
 class PlayerTicket(BaseModel):
@@ -59,18 +68,7 @@ class RoomInfo(BaseModel):
     code: str
     players: list[str]
     is_full: bool
-    deck: DeckName
-
-
-class DeckInfo(BaseModel):
-    name: DeckName
-    label: str
-    size: int  # everyone in the deck; a game uses 24 of them
-
-
-class CreditedPhoto(BaseModel):
-    name: str
-    credit: PhotoCredit
+    cards: int  # how many faces are on the board
 
 
 def find_room_or_404(code: str) -> Room:
@@ -85,28 +83,26 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/characters")
-def list_characters() -> list[Character]:
-    return list(CHARACTERS)
+@app.get("/people")
+def list_people() -> list[Person]:
+    """Everyone a host can choose from."""
+    return list(PEOPLE)
 
 
-@app.get("/decks")
-def list_decks() -> list[DeckInfo]:
-    return [
-        DeckInfo(name=deck.name, label=deck.label, size=len(deck.cards)) for deck in DECKS.values()
-    ]
-
-
-@app.get("/decks/famous/credits")
-def list_famous_credits() -> list[CreditedPhoto]:
+@app.get("/credits")
+def list_photo_credits() -> list[PhotoCredit]:
     # CC BY photos may only be used if the author, licence and source are shown.
-    return [CreditedPhoto(name=card.name, credit=card.credit) for card in FAMOUS.cards]
+    return list(PHOTO_CREDITS)
 
 
 @app.post("/rooms", status_code=status.HTTP_201_CREATED)
 def create_room(body: CreateRoomRequest) -> PlayerTicket:
     try:
-        room, host = manager.create_room(body.name, DECKS[body.deck])
+        people = pick_people(body.people)
+    except ValueError as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error))
+    try:
+        room, host = manager.create_room(body.name, Deck(people, body.cards))
     except TooManyRooms:
         # 503: the server can't take this request right now, but may later.
         raise HTTPException(
@@ -123,7 +119,7 @@ def get_room(code: str) -> RoomInfo:
         code=room.code,
         players=[p.name for p in room.players],
         is_full=room.is_full,
-        deck=room.deck.name,
+        cards=room.deck.cards_per_game,
     )
 
 
@@ -150,14 +146,14 @@ def everyone_online(room: Room) -> bool:
     return room.is_full and all(p.id in online for p in room.players)
 
 
-def game_message(game: Game, player_id: str) -> dict[str, Any]:
-    return {"type": "game", **game.view_for(player_id)}
+def game_message(room: Room, player_id: str) -> dict[str, Any]:
+    return {"type": "game", **room.game.view_for(player_id)}
 
 
 async def send_game_state(room: Room) -> None:
     # Each player gets their own view, so secret characters stay private.
     for p in room.players:
-        await connections.send_to(room.code, p.id, game_message(room.game, p.id))
+        await connections.send_to(room.code, p.id, game_message(room, p.id))
 
 
 async def play_move(room: Room, player: Player, message: dict[str, Any]) -> None:
@@ -182,7 +178,7 @@ async def play_move(room: Room, player: Player, message: dict[str, Any]) -> None
     elif move == "guess":
         game.guess(player.id, str(message.get("character_id")))
     elif move == "rematch":
-        room.game = game.rematch()
+        room.start_game()
     await send_game_state(room)
 
 
@@ -226,11 +222,11 @@ async def room_socket(websocket: WebSocket, code: str, player_id: str) -> None:
     try:
         await connections.broadcast(room.code, presence_message(room))
         if room.game is None and everyone_online(room):
-            room.game = Game.start([p.id for p in room.players], deck=room.deck)
+            room.start_game()
             await send_game_state(room)
         elif room.game is not None:
             # A player coming back (e.g. after a reload) gets the game where it was.
-            await connections.send_to(room.code, player.id, game_message(room.game, player.id))
+            await connections.send_to(room.code, player.id, game_message(room, player.id))
         while True:
             message = await websocket.receive_json()
             if not isinstance(message, dict):

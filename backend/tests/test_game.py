@@ -1,51 +1,27 @@
-import random
+from collections import Counter
 
 import pytest
+from helpers import person
 
-from app.characters import CHARACTERS, CHARACTERS_BY_ID
-from app.decks import CLASSIC, DECK_SIZE, FAMOUS, FamousPerson, PhotoCredit
 from app.game import Game, GameError, Phase, named_character
+from app.people import PEOPLE
+
+HIRO, LENA, ZURI = CARDS = [person("Hiro"), person("Lena"), person("Zuri")]
 
 
 def new_game(turn="ann"):
     """A game past choosing: Ann is hiding Hiro, Ben is hiding Lena."""
     return Game(
         player_ids=("ann", "ben"),
-        secrets={"ann": CHARACTERS_BY_ID["hiro"], "ben": CHARACTERS_BY_ID["lena"]},
+        cards=(HIRO, LENA, ZURI),
+        secrets={"ann": HIRO, "ben": LENA},
         turn=turn,
         phase=Phase.ASKING,
     )
 
 
-def test_deck_has_24_characters_with_unique_ids():
-    assert len(CHARACTERS) == 24
-    assert len(CHARACTERS_BY_ID) == 24
-
-
-def test_no_two_characters_look_the_same():
-    looks = {(c.hair, c.glasses, c.hat, c.beard) for c in CHARACTERS}
-
-    assert len(looks) == len(CHARACTERS)
-
-
-def test_characters_endpoint_lists_the_deck(client):
-    response = client.get("/characters")
-
-    assert response.status_code == 200
-    body = response.json()
-    assert [c["id"] for c in body] == [c.id for c in CHARACTERS]
-    assert body[0] == {
-        "id": "amara",
-        "name": "Amara",
-        "hair": "black",
-        "glasses": False,
-        "hat": True,
-        "beard": False,
-    }
-
-
 def test_start_waits_for_both_players_to_choose():
-    game = Game.start(["ann", "ben"], random.Random(1))
+    game = Game.start(["ann", "ben"], CARDS)
 
     assert game.secrets == {}
     assert game.turn in ("ann", "ben")
@@ -53,18 +29,18 @@ def test_start_waits_for_both_players_to_choose():
 
 
 def test_questions_start_once_both_players_have_chosen():
-    game = Game.start(["ann", "ben"], random.Random(1))
+    game = Game.start(["ann", "ben"], CARDS)
 
     game.choose("ann", "hiro")
     assert game.phase is Phase.CHOOSING
     game.choose("ben", "lena")
 
     assert game.phase is Phase.ASKING
-    assert game.secrets == {"ann": CHARACTERS_BY_ID["hiro"], "ben": CHARACTERS_BY_ID["lena"]}
+    assert game.secrets == {"ann": HIRO, "ben": LENA}
 
 
 def test_both_players_may_hide_the_same_character():
-    game = Game.start(["ann", "ben"], random.Random(1))
+    game = Game.start(["ann", "ben"], CARDS)
 
     game.choose("ann", "hiro")
     game.choose("ben", "hiro")
@@ -73,24 +49,30 @@ def test_both_players_may_hide_the_same_character():
 
 
 def test_a_chosen_character_cannot_be_changed():
-    game = Game.start(["ann", "ben"], random.Random(1))
+    game = Game.start(["ann", "ben"], CARDS)
     game.choose("ann", "hiro")
 
     with pytest.raises(GameError, match="already chosen"):
         game.choose("ann", "lena")
-    assert game.secrets == {"ann": CHARACTERS_BY_ID["hiro"]}
+    assert game.secrets == {"ann": HIRO}
 
 
 def test_choosing_an_unknown_character_is_rejected():
-    game = Game.start(["ann", "ben"], random.Random(1))
+    game = Game.start(["ann", "ben"], CARDS)
 
     with pytest.raises(GameError, match="Unknown character"):
         game.choose("ann", "nobody")
     assert game.secrets == {}
 
 
+def test_luck_decides_who_asks_first():
+    turns = Counter(Game.start(["ann", "ben"], CARDS).turn for _ in range(200))
+
+    assert turns["ann"] > 50 and turns["ben"] > 50
+
+
 def test_no_questions_or_guesses_while_choosing():
-    game = Game.start(["ann", "ben"], random.Random(1))
+    game = Game.start(["ann", "ben"], CARDS)
 
     with pytest.raises(GameError, match="both players have chosen"):
         game.ask(game.turn, "Hat?")
@@ -104,12 +86,12 @@ def test_no_choosing_once_questions_have_started():
 
 
 def without_cards(view):
-    """Everything in a view except the cards, which name all 24 characters."""
+    """Everything in a view except the cards, which name everyone on the board."""
     return {key: value for key, value in view.items() if key != "cards"}
 
 
 def test_while_choosing_players_see_who_is_ready_but_not_what_they_chose():
-    game = Game.start(["ann", "ben"], random.Random(1))
+    game = Game.start(["ann", "ben"], CARDS)
     game.choose("ann", "hiro")
 
     ann_view, ben_view = game.view_for("ann"), game.view_for("ben")
@@ -201,7 +183,7 @@ def test_wrong_guess_passes_the_turn():
     ["Is it Lena?", "is it lena", "Lena?", "Is your character Lena?", "Are you Lena?!"],
 )
 def test_a_question_that_names_a_character_is_a_guess(question):
-    assert named_character(question).id == "lena"
+    assert named_character(question, CARDS) is LENA
 
 
 @pytest.mark.parametrize(
@@ -209,7 +191,7 @@ def test_a_question_that_names_a_character_is_a_guess(question):
     ["Is it Lena or Hiro?", "Does your character have Lena's hair?", "Is it a man?", "Glasses?"],
 )
 def test_other_questions_are_not_guesses(question):
-    assert named_character(question) is None
+    assert named_character(question, CARDS) is None
 
 
 def test_asking_for_the_right_name_wins_without_an_answer():
@@ -261,120 +243,7 @@ def test_no_moves_after_the_game_is_over():
     assert game.winner == "ann"
 
 
-def test_rematch_only_after_the_game_ends():
-    with pytest.raises(GameError, match="Finish this game first"):
-        new_game().rematch()
-
-
-def test_rematch_starts_a_fresh_game_with_the_same_players():
-    game = new_game(turn="ann")
-    game.ask("ann", "Hat?")
-    game.answer("ben", False)
-    game.guess("ben", "hiro")
-
-    fresh = game.rematch(random.Random(1))
-
-    assert fresh.player_ids == ("ann", "ben")
-    assert (fresh.phase, fresh.secrets, fresh.question, fresh.history, fresh.winner) == (
-        Phase.CHOOSING,
-        {},
-        None,
-        [],
-        None,
-    )
-
-
-def test_a_game_uses_the_classic_deck_unless_told_otherwise():
-    game = Game.start(["ann", "ben"], random.Random(1))
-
-    assert game.deck is CLASSIC
-    assert game.cards == CHARACTERS
-
-
-def test_a_famous_game_gets_24_random_cards_from_the_pool():
-    game = Game.start(["ann", "ben"], random.Random(1), FAMOUS)
-
-    assert len({card.id for card in game.cards}) == DECK_SIZE
-    assert set(game.cards) <= set(FAMOUS.cards)
-
-
-def test_the_same_seed_starts_the_same_famous_game():
-    first = Game.start(["ann", "ben"], random.Random(7), FAMOUS)
-    second = Game.start(["ann", "ben"], random.Random(7), FAMOUS)
-
-    assert first == second
-
-
-def test_a_famous_rematch_draws_new_cards_from_the_same_deck():
-    rng = random.Random(1)
-    game = Game.start(["ann", "ben"], rng, FAMOUS)
-    game.phase = Phase.OVER
-
-    fresh = game.rematch(rng)
-
-    assert fresh.deck is FAMOUS
-    assert len({card.id for card in fresh.cards}) == DECK_SIZE
-    assert set(fresh.cards) != set(game.cards)
-
-
-def test_a_classic_rematch_keeps_the_same_24_cards():
-    game = Game.start(["ann", "ben"], random.Random(1))
-    game.phase = Phase.OVER
-
-    assert game.rematch(random.Random(2)).cards == CHARACTERS
-
-
-def famous_game():
-    """A famous game past choosing, and someone from the pool who isn't in it."""
-    game = Game.start(["ann", "ben"], random.Random(1), FAMOUS)
-    outsider = next(card for card in FAMOUS.cards if card not in game.cards)
-    game.choose("ann", game.cards[0].id)
-    game.choose("ben", game.cards[1].id)
-    return game, outsider
-
-
-def test_choosing_someone_who_is_not_in_this_game_is_rejected():
-    _, outsider = famous_game()
-    game = Game.start(["ann", "ben"], random.Random(1), FAMOUS)
-
-    for character_id in (outsider.id, "hiro"):  # in the pool; in the other deck
-        with pytest.raises(GameError, match="Unknown character"):
-            game.choose("ann", character_id)
-    assert game.secrets == {}
-
-
-def test_guessing_someone_who_is_not_in_this_game_is_rejected():
-    game, outsider = famous_game()
-    asker = game.turn
-
-    with pytest.raises(GameError, match="Unknown character"):
-        game.guess(asker, outsider.id)
-    # A rejected guess isn't a wrong guess, so it doesn't cost the turn.
-    assert (game.turn, game.history) == (asker, [])
-
-
-def test_guessing_the_right_famous_person_wins():
-    game, _ = famous_game()
-    asker = game.turn
-
-    assert game.guess(asker, game.secrets[game.opponent(asker)].id) is True
-    assert game.winner == asker
-
-
-def person(name, card_name=None):
-    """A made-up card, so these tests don't depend on who is in the pool."""
-    credit = PhotoCredit(author="Ann", license="CC0", license_url=None, source="")
-    return FamousPerson(
-        id=name,
-        name=name,
-        card_name=card_name or name,
-        category="film",
-        image="",
-        credit=credit,
-    )
-
-
-PEOPLE = [
+FAMOUS = [
     person(name)
     for name in (
         "Lionel Messi",
@@ -423,7 +292,7 @@ PEOPLE = [
     ],
 )
 def test_full_and_last_names_are_guesses(question, name):
-    assert named_character(question, PEOPLE).name == name
+    assert named_character(question, FAMOUS).name == name
 
 
 @pytest.mark.parametrize(
@@ -442,15 +311,15 @@ def test_full_and_last_names_are_guesses(question, name):
     ],
 )
 def test_anything_else_stays_a_normal_question(question):
-    assert named_character(question, PEOPLE) is None
+    assert named_character(question, FAMOUS) is None
 
 
 def test_names_are_matched_against_the_cards_in_this_game():
-    smiths = [card for card in PEOPLE if card.name.endswith("Smith")]
+    will, sam = person("Will Smith"), person("Sam Smith")
 
     # Shared in a game with both Smiths, but a guess when only one is in it.
-    assert named_character("Is it Smith?", smiths) is None
-    assert named_character("Is it Smith?", smiths[:1]) is smiths[0]
+    assert named_character("Is it Smith?", [will, sam]) is None
+    assert named_character("Is it Smith?", [will]) is will
 
 
 KHABIB = person("Khabib Nurmagomedov", "Khabib")
@@ -482,32 +351,18 @@ def test_part_of_a_card_name_is_not_a_guess():
     assert named_character("Is it David?", SHORT_NAMES) is None
 
 
-def test_a_card_name_that_fits_several_cards_is_a_normal_question():
-    cards = [KHABIB, person("Ali Khabib")]
-
-    assert named_character("Is it Khabib?", cards) is None
-    assert named_character("Is it Khabib Nurmagomedov?", cards) is KHABIB
-
-
-def test_every_famous_person_can_be_guessed_by_full_name_and_card_name():
-    for card in FAMOUS.cards:
-        assert named_character(f"Is it {card.name}?", FAMOUS.cards) is card
-        assert named_character(f"Is it {card.card_name}?", FAMOUS.cards) is card
-
-
-def test_naming_the_right_famous_person_wins_without_an_answer():
-    game, _ = famous_game()
-    asker = game.turn
-
-    game.ask(asker, f"Is it {game.secrets[game.opponent(asker)].name}?")
-
-    assert (game.phase, game.winner) == (Phase.OVER, asker)
+def test_everyone_can_be_guessed_by_full_name_and_card_name():
+    for start in range(0, len(PEOPLE), 50):
+        board = PEOPLE[start : start + 50]
+        for card in board:
+            assert named_character(f"Is it {card.name}?", board) is card
+            assert named_character(f"Is it {card.card_name}?", board) is card
 
 
 def test_naming_someone_who_is_not_in_this_game_is_a_normal_question():
-    game, outsider = famous_game()
+    game = new_game(turn="ann")
 
-    game.ask(game.turn, f"Is it {outsider.name}?")
+    game.ask("ann", "Is it Oskar?")
 
     assert game.phase is Phase.ANSWERING
 
@@ -516,8 +371,8 @@ def test_a_shared_last_name_waits_for_an_answer():
     game = Game(
         player_ids=("ann", "ben"),
         turn="ann",
-        cards=tuple(PEOPLE),
-        secrets={"ann": PEOPLE[0], "ben": PEOPLE[-1]},
+        cards=tuple(FAMOUS),
+        secrets={"ann": FAMOUS[0], "ben": FAMOUS[-1]},
         phase=Phase.ASKING,
     )
 
@@ -526,14 +381,23 @@ def test_a_shared_last_name_waits_for_an_answer():
     assert (game.phase, game.question) == (Phase.ANSWERING, "Is it Smith?")
 
 
-def test_both_players_see_the_deck_and_the_same_cards():
-    game, _ = famous_game()
+def test_both_players_see_the_same_cards():
+    game = new_game()
 
     ann_view, ben_view = game.view_for("ann"), game.view_for("ben")
 
-    assert ann_view["deck"] == "famous"
-    assert [card["id"] for card in ann_view["cards"]] == [card.id for card in game.cards]
     assert ann_view["cards"] == ben_view["cards"]
-    fields = {"id", "name", "card_name", "category", "image", "credit"}
-    assert set(ann_view["cards"][0]) == fields
-    assert set(ann_view["cards"][0]["credit"]) == {"author", "license", "license_url", "source"}
+    assert ann_view["cards"][0] == {
+        "id": "hiro",
+        "name": "Hiro",
+        "card_name": "Hiro",
+        "category": "arts",
+        "country": "Ghana",
+        "continent": "Africa",
+        "about": "Ghanaian painter",
+        "gender": "woman",
+        "born": 1950,
+        "died": None,
+        "fame": 10,
+        "image": "/faces/hiro.jpg",
+    }

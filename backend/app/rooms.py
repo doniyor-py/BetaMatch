@@ -11,8 +11,8 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
-from app.decks import CLASSIC, Deck
-from app.game import Game
+from app.game import Game, GameError
+from app.people import Deck
 
 MAX_PLAYERS = 2
 CODE_LENGTH = 6
@@ -47,7 +47,7 @@ class Room:
     _lock: threading.Lock = field(
         default_factory=threading.Lock, init=False, repr=False, compare=False
     )
-    deck: Deck = CLASSIC  # chosen by the host, used for every game in the room
+    deck: Deck = field(default_factory=Deck)  # the people the host chose
     game: Game | None = None  # None until both players are online
     # Clock time when the room last had nobody connected, or None while a
     # player is connected. A new room counts as empty until its host connects.
@@ -71,6 +71,12 @@ class Room:
             self.players.append(player)
             return player
 
+    def start_game(self) -> None:
+        """Deal the cards for the first game, or for a rematch."""
+        if self.game is not None and self.game.winner is None:
+            raise GameError("Finish this game first")
+        self.game = Game.start([p.id for p in self.players], self.deck.deal())
+
 
 class RoomManager:
     """Creates rooms, finds them by code and forgets abandoned ones.
@@ -85,14 +91,16 @@ class RoomManager:
         # lock makes "clean up, then add" one step.
         self._lock = threading.Lock()
 
-    def create_room(self, host_name: str, deck: Deck = CLASSIC) -> tuple[Room, Player]:
+    def create_room(self, host_name: str, deck: Deck | None = None) -> tuple[Room, Player]:
         with self._lock:
             # Creating rooms is the only way memory use grows, so cleaning up
             # here keeps it in check without a background task.
             self._remove_abandoned()
             if len(self._rooms) >= MAX_ROOMS:
                 raise TooManyRooms(f"The server already holds {MAX_ROOMS} rooms")
-            room = Room(code=self._new_code(), deck=deck, empty_since=self._clock())
+            room = Room(
+                code=self._new_code(), deck=deck or Deck(), empty_since=self._clock()
+            )
             host = room.add_player(host_name)
             self._rooms[room.code] = room
             return room, host

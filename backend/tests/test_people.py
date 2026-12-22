@@ -124,3 +124,33 @@ def test_a_small_choice_of_people_makes_a_smaller_board():
 
     assert deck.cards_per_game == 10
     assert {*deck.deal()} == {*deck.deal()} == {*CROWD}
+
+
+def test_people_endpoint_lists_everyone_a_host_can_choose(client):
+    response = client.get("/people")
+
+    assert response.status_code == 200
+    people = response.json()
+    assert [p["id"] for p in people] == [p.id for p in PEOPLE]
+    assert set(people[0]) == {
+        "id",
+        "name",
+        "card_name",
+        "category",
+        "country",
+        "continent",
+        "about",
+        "gender",
+        "born",
+        "died",
+        "fame",
+        "image",
+    }
+
+
+def test_credits_endpoint_lists_every_photo(client):
+    response = client.get("/credits")
+
+    assert response.status_code == 200
+    entries = json.loads(PEOPLE_JSON.read_text(encoding="utf-8"))
+    assert response.json() == [{"name": e["name"], **e["credit"]} for e in entries]
