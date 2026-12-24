@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { initialRoomState, MAX_THREAD_ITEMS, roomReducer, type RoomAction, type RoomState } from "./roomState";
-import { view } from "./test-helpers";
+import { HIRO, LENA, view } from "./test-helpers";
 
 const game = view();
+/** The same people, dealt again. */
+const rematch = view({ cards: [LENA, HIRO], phase: "choosing", your_character: null });
 
 const kinds = (state: RoomState) => state.thread.map((item) => item.kind);
 
@@ -52,11 +54,19 @@ describe("roomReducer", () => {
     const guess = { you_asked: true, question: "Is it Lena?", answer: true, guess: "lena" };
     let state = roomReducer(initialRoomState, { type: "game", ...game });
     state = roomReducer(state, { type: "game", ...game, phase: "over", you_won: true, history: [guess] });
-    state = roomReducer(state, { type: "game", ...game, phase: "choosing", your_character: null });
+    state = roomReducer(state, { type: "game", ...rematch });
 
     expect(kinds(state)).toEqual(["question", "result", "new_game"]);
     expect(state.thread[1]).toMatchObject({ kind: "result", you_won: true });
     expect(state.questionsShown).toBe(0);
+  });
+
+  it("says who won a game that ended while this player was away", () => {
+    let state = roomReducer(initialRoomState, { type: "game", ...game });
+    state = roomReducer(state, { type: "game", ...rematch, score: { you: 0, them: 1 } });
+
+    expect(kinds(state)).toEqual(["result", "new_game"]);
+    expect(state.thread[0]).toMatchObject({ you_won: false });
   });
 
   it("stores the latest game snapshot and clears a stale error", () => {
