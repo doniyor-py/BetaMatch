@@ -152,6 +152,14 @@ describe("a host choosing people", () => {
     expect(body.people).not.toContain("ghana-7");
   });
 
+  it("doesn't create the room when they press Enter while searching", async () => {
+    await renderHostLobby();
+    fireEvent.click(screen.getByRole("button", { name: "Choose one by one" }));
+
+    // Enter submits the form a box belongs to, so this one has to be on its own.
+    expect(screen.getByRole<HTMLInputElement>("searchbox").form).toBeNull();
+  });
+
   it("brings a whole continent back with one click after leaving some out", async () => {
     await renderHostLobby();
     fireEvent.click(screen.getByRole("button", { name: "Choose one by one" }));
