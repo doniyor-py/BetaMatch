@@ -231,6 +231,16 @@ def test_other_questions_are_not_guesses(question):
     assert named_character(question, CARDS) is None
 
 
+@pytest.mark.parametrize(
+    ("name", "question"),
+    [("Jack Black", "Is he black?"), ("Angus Young", "Is he young?"), ("Stephen King", "King?")],
+)
+def test_a_word_that_happens_to_be_a_last_name_is_not_a_guess(name, question):
+    someone = person(name)
+    assert named_character(question, [*CARDS, someone]) is None
+    assert named_character(f"Is it {name}?", [*CARDS, someone]) is someone
+
+
 def test_asking_for_the_right_name_wins_without_an_answer():
     game = new_game(turn="ann")
 

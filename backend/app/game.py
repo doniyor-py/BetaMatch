@@ -28,6 +28,9 @@ _QUESTION_START = re.compile(
     r" (?:called |named )?"
 )
 _NAME_SUFFIXES = {"jr", "junior", "sr", "ii", "iii", "viii"}
+# Last names that are also something to ask about, like "Is he black?" with Jack
+# Black on the board. On their own these are never a guess, which could cost a turn.
+_ORDINARY_WORDS = {"black", "boy", "brown", "fat", "great", "king", "young"}
 # "Son Heung-min", "Chow Yun-fat": here the last name comes first.
 _LAST_NAME_FIRST = re.compile(r"\w+ \w+-[a-z]+")
 _PLAIN_LETTERS = str.maketrans(
@@ -84,7 +87,7 @@ def named_character(question: str, cards: Sequence[Person]) -> Person | None:
     # Without the "?" at the end, or whatever else is there: "Is it Messi?? 🤔"
     text = re.sub(r"[\W_]+$", "", _plain(question))
     asked = _name_words(_QUESTION_START.sub("", text))
-    if not asked:
+    if not asked or " ".join(asked) in _ORDINARY_WORDS:
         return None
     named = [card for card in cards if _is_whole_name(card, asked)]
     if not named:
