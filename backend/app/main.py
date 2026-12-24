@@ -66,8 +66,22 @@ CACHE_RULES = {
 }
 
 
+# What browsers may do with the page. Everything it needs comes from this server
+# (and its icon from the page itself), so nothing else is allowed in, and no
+# other website can show the game inside its own page.
+SECURITY_HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; object-src 'none';"
+    " base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "same-origin",
+    "Strict-Transport-Security": "max-age=31536000",
+}
+# FastAPI's own page about the API loads its scripts from another website.
+API_DOCS = ("/docs", "/redoc")
+
+
 @app.middleware("http")
-async def add_cache_header(
+async def add_headers(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
     response = await call_next(request)
@@ -79,6 +93,8 @@ async def add_cache_header(
             if request.url.path.startswith(start):
                 rule = long_rule
         response.headers["Cache-Control"] = rule
+    if not request.url.path.startswith(API_DOCS):
+        response.headers.update(SECURITY_HEADERS)
     return response
 
 
