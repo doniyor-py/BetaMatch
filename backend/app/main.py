@@ -196,6 +196,14 @@ async def send_game_state(room: Room) -> None:
         await connections.send_to(room.code, p.id, game_message(room, p.id))
 
 
+def clean_text(typed: Any, max_length: int) -> str:
+    """What a player typed, or "" if there's nothing to pass on."""
+    if not isinstance(typed, str):
+        return ""
+    # JSON can carry half of an emoji. Sending that on would fail every time.
+    return typed.encode("utf-8", "ignore").decode().strip()[:max_length]
+
+
 async def play_move(room: Room, player: Player, message: dict[str, Any]) -> None:
     """Check the message's shape, apply the move, then send both players the
     new state. Raises GameError if the move isn't allowed."""
@@ -206,10 +214,10 @@ async def play_move(room: Room, player: Player, message: dict[str, Any]) -> None
     if move == "choose":
         game.choose(player.id, str(message.get("character_id")))
     elif move == "ask":
-        text = message.get("text")
-        if not isinstance(text, str) or not text.strip():
+        text = clean_text(message.get("text"), MAX_QUESTION_LENGTH)
+        if not text:
             raise GameError("Type a question first")
-        game.ask(player.id, text.strip()[:MAX_QUESTION_LENGTH])
+        game.ask(player.id, text)
     elif move == "answer":
         answer = message.get("answer", "missing")
         if answer is not None and not isinstance(answer, bool):
@@ -222,8 +230,9 @@ async def play_move(room: Room, player: Player, message: dict[str, Any]) -> None
     await send_game_state(room)
 
 
-async def relay_chat(room: Room, sender: Player, text: Any) -> None:
-    if not isinstance(text, str) or not text.strip():
+async def relay_chat(room: Room, sender: Player, typed: Any) -> None:
+    text = clean_text(typed, MAX_CHAT_LENGTH)
+    if not text:
         return
     await connections.broadcast(
         room.code,
@@ -233,7 +242,7 @@ async def relay_chat(room: Room, sender: Player, text: Any) -> None:
             # The sender's seat (0 = host), so pages can color each player's
             # name and tell lines apart even if both picked the same name.
             "seat": room.players.index(sender),
-            "text": text.strip()[:MAX_CHAT_LENGTH],
+            "text": text,
         },
     )
 

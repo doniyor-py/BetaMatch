@@ -319,6 +319,14 @@ def test_move_out_of_turn_sends_an_error_only_to_that_player(client):
     assert next_for_asker["question"] == "Glasses?"
 
 
+def test_half_an_emoji_does_not_break_the_room(client):
+    with game_started(client) as (asker, answerer, _, _):
+        asker.send_text('{"type": "ask", "text": "Hat \\ud83e?"}')
+
+        assert asker.receive_json()["question"] == "Hat ?"
+        assert answerer.receive_json()["question"] == "Hat ?"
+
+
 def test_right_guess_ends_the_game_for_both(client):
     with game_started(client) as (asker, answerer, _, answerer_game):
         secret = answerer_game["your_character"]
