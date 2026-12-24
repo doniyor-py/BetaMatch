@@ -74,6 +74,15 @@ def test_leaving_tells_the_other_player_not_to_wait(client):
             assert ann.receive_json() == presence(ann_online=True, ben_online=True)
 
 
+def test_the_page_can_check_that_its_connection_still_works(client):
+    code, ann_id, _ = make_room(client)
+
+    with client.websocket_connect(f"/ws/{code}/{ann_id}") as ann:
+        ann.receive_json()
+        ann.send_json({"type": "ping"})
+        assert ann.receive_json() == {"type": "pong"}
+
+
 @contextmanager
 def both_connected(client):
     """Connect Ann and Ben and read what they get when the game starts.

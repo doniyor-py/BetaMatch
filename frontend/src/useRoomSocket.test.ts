@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FakeSocket } from "./test-helpers";
 import type { Ticket } from "./types";
-import { socketUrl, useRoomSocket } from "./useRoomSocket";
+import { ANSWER_WITHIN_MS, PING_EVERY_MS, socketUrl, useRoomSocket } from "./useRoomSocket";
 
 const ticket: Ticket = { code: "ABC234", playerId: "p1", seat: 0 };
 const latestSocket = () => FakeSocket.instances.at(-1)!;
@@ -83,7 +83,7 @@ describe("useRoomSocket", () => {
     renderHook(() => useRoomSocket(ticket));
     act(() => latestSocket().serverAccepts());
     act(() => target.dispatchEvent(new Event(event)));
-    expect(FakeSocket.instances).toHaveLength(1); // still connected: nothing to do
+    expect(FakeSocket.instances).toHaveLength(1); // still connected
 
     act(() => latestSocket().serverCloses(1006));
     act(() => target.dispatchEvent(new Event(event)));
@@ -92,6 +92,44 @@ describe("useRoomSocket", () => {
     // And the retry that was planned doesn't open a third one.
     act(() => vi.advanceTimersByTime(60_000));
     expect(FakeSocket.instances).toHaveLength(2);
+  });
+
+  it("replaces a connection that looks open but doesn't answer", () => {
+    const { result } = renderHook(() => useRoomSocket(ticket));
+    const dead = latestSocket();
+    act(() => dead.serverAccepts());
+
+    act(() => vi.advanceTimersByTime(PING_EVERY_MS));
+    expect(dead.sent).toEqual([{ type: "ping" }]);
+    act(() => vi.advanceTimersByTime(ANSWER_WITHIN_MS));
+
+    expect(result.current.status).toBe("reconnecting");
+    expect(FakeSocket.instances).toHaveLength(2);
+    act(() => latestSocket().serverAccepts());
+    // The browser notices much later that the old one is gone. Nobody cares by then.
+    act(() => dead.serverCloses(1006));
+    expect(result.current.status).toBe("online");
+  });
+
+  it("keeps a connection that answers", () => {
+    renderHook(() => useRoomSocket(ticket));
+    act(() => latestSocket().serverAccepts());
+
+    for (let i = 0; i < 5; i++) {
+      act(() => vi.advanceTimersByTime(PING_EVERY_MS));
+      act(() => latestSocket().serverSends({ type: "pong" }));
+    }
+
+    expect(FakeSocket.instances).toHaveLength(1);
+  });
+
+  it("checks the connection at once when the player comes back to the page", () => {
+    renderHook(() => useRoomSocket(ticket));
+    act(() => latestSocket().serverAccepts());
+
+    act(() => document.dispatchEvent(new Event("visibilitychange")));
+
+    expect(latestSocket().sent).toEqual([{ type: "ping" }]);
   });
 
   it("hands the game over to another tab of the same player", () => {

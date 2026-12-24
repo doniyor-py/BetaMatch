@@ -271,6 +271,9 @@ async def room_socket(websocket: WebSocket, code: str, player_id: str) -> None:
             kind = message.get("type")
             if kind == "chat":
                 await relay_chat(room, player, message.get("text"))
+            elif kind == "ping":
+                # The page wants to know if this connection still works.
+                await connections.send_to(room.code, player.id, {"type": "pong"})
             elif kind == "leave":
                 # Tell the others now. Their page hangs up as well, but the proxy
                 # in front of a hosted server can pass that on 10 seconds late.
