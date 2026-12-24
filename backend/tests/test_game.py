@@ -277,6 +277,15 @@ def test_guessing_an_unknown_character_is_rejected():
     assert game.phase is Phase.ASKING
 
 
+def test_a_game_cannot_go_on_forever(monkeypatch):
+    monkeypatch.setattr("app.game.MAX_HISTORY", 1)
+    game = new_game(turn="ann")
+    game.guess("ann", "zuri")
+
+    with pytest.raises(GameError, match="enough questions"):
+        game.ask("ben", "Hat?")
+
+
 def test_no_moves_after_the_game_is_over():
     game = new_game(turn="ann")
     game.guess("ann", "lena")

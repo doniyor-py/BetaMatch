@@ -42,6 +42,11 @@ _PLAIN_LETTERS = str.maketrans(
 )
 
 
+# Every move sends the whole history, so it can't grow forever. Far more than a
+# game with 100 faces needs.
+MAX_HISTORY = 500
+
+
 def _plain(text: str) -> str:
     """Lowercase, without accents, dots or extra spaces: "Mbappé" -> "mbappe"."""
     # NFKD splits "é" into "e" + a combining accent, which is then left out.
@@ -235,6 +240,8 @@ class Game:
             raise GameError("Wait until both players have chosen a character")
         if player_id != self.turn:
             raise GameError("It's not your turn")
+        if len(self.history) >= MAX_HISTORY:
+            raise GameError("That's enough questions for one game. Start a new room")
         if self.phase is Phase.ANSWERING:
             raise GameError("Wait for your question to be answered")
 
