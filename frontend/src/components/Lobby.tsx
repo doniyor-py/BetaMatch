@@ -32,6 +32,11 @@ function saveName(name: string): void {
   }
 }
 
+/** Not maxLength: that would cut the end off a code pasted with a space in front. */
+function tidyCode(text: string): string {
+  return text.replace(/\s/g, "").toUpperCase().slice(0, CODE_LENGTH);
+}
+
 interface Props {
   /** Room code from an invite link, or "" if the player came without one. */
   invitedTo: string;
@@ -215,12 +220,11 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
                 <input
                   type="text"
                   value={code}
-                  maxLength={CODE_LENGTH}
                   placeholder="Room code"
                   aria-label="Room code"
                   autoCapitalize="characters"
                   autoComplete="off"
-                  onChange={(event) => setCode(event.target.value.toUpperCase())}
+                  onChange={(event) => setCode(tidyCode(event.target.value))}
                   onKeyDown={joinOnEnter}
                 />
                 <button type="button" disabled={busy} onClick={join}>

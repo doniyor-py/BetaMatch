@@ -219,6 +219,19 @@ describe("a host choosing people", () => {
   });
 });
 
+describe("a player with a room code", () => {
+  const codeBox = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Room code" });
+
+  it("can paste it with spaces and in small letters", async () => {
+    const onEnter = await renderHostLobby();
+
+    fireEvent.change(codeBox(), { target: { value: " abc 234 " } });
+
+    expect(codeBox().value).toBe("ABC234");
+    expect((await postedBy("Join", onEnter)).path).toBe("/rooms/ABC234/join");
+  });
+});
+
 describe("an invited player", () => {
   it("sees who invited them and only has to give a name", async () => {
     const onEnter = renderLobby("ABC234");
