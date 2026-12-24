@@ -22,11 +22,14 @@ class GameError(Exception):
 # How a question that only names a character can start: "Is it Messi?", "is your
 # character messi", "I think it's Messi", or nothing at all, as in "Messi?".
 _QUESTION_START = re.compile(
-    r"^(?:is (?:it|that|this|he|she|they|(?:your|the) (?:character|person|one|card))"
+    r"^(?:is (?:(?:your|the|this|that) (?:character|person|one|card|guy|girl|player)"
+    r"|it|that|this|he|she|they)"
     r"|are you|(?:i think |maybe )?(?:its|it is|hes|he is|shes|she is))"
     r" (?:called |named )?"
 )
-_NAME_SUFFIXES = {"jr", "sr", "ii", "iii", "viii"}
+_NAME_SUFFIXES = {"jr", "junior", "sr", "ii", "iii", "viii"}
+# "Son Heung-min", "Chow Yun-fat": here the last name comes first.
+_LAST_NAME_FIRST = re.compile(r"\w+ \w+-[a-z]+")
 _PLAIN_LETTERS = str.maketrans(
     # Letters that don't split into a plain letter plus an accent.
     {"ø": "o", "ł": "l", "đ": "d", "ı": "i", "æ": "ae", "œ": "oe"}
@@ -62,6 +65,14 @@ def _has_words(card: Person, asked: list[str]) -> bool:
     return any(words[i : i + size] == asked for i in range(len(words)))
 
 
+def _ends_with(card: Person, asked: list[str]) -> bool:
+    """Whether this is a last name, and not a first name on its own."""
+    words = _name_words(card.name)
+    if _LAST_NAME_FIRST.fullmatch(card.name) and words[:1] == asked:
+        return True
+    return words[-len(asked) :] == asked
+
+
 def named_character(question: str, cards: Sequence[Person]) -> Person | None:
     """The card a question asks about by name, if that's all it asks.
 
@@ -70,13 +81,15 @@ def named_character(question: str, cards: Sequence[Person]) -> Person | None:
     else on the board: with two Ronaldos, "Is it Ronaldo?" stays a question for
     the other player. So does anything longer ("Does he play with Messi?").
     """
-    asked = _name_words(_QUESTION_START.sub("", _plain(question).rstrip("?! ")))
+    # Without the "?" at the end, or whatever else is there: "Is it Messi?? 🤔"
+    text = re.sub(r"[\W_]+$", "", _plain(question))
+    asked = _name_words(_QUESTION_START.sub("", text))
     if not asked:
         return None
     named = [card for card in cards if _is_whole_name(card, asked)]
     if not named:
         named = [card for card in cards if _has_words(card, asked)]
-        if len(named) == 1 and _name_words(named[0].name)[-len(asked) :] != asked:
+        if len(named) == 1 and not _ends_with(named[0], asked):
             return None  # a first name on its own
     return named[0] if len(named) == 1 else None
 

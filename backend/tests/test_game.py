@@ -195,10 +195,32 @@ def test_wrong_guess_passes_the_turn():
 
 @pytest.mark.parametrize(
     "question",
-    ["Is it Lena?", "is it lena", "Lena?", "Is your character Lena?", "Are you Lena?!"],
+    [
+        "Is it Lena?",
+        "is it lena",
+        "Lena?",
+        "Is your character Lena?",
+        "Is this person Lena?",
+        "Are you Lena?!",
+        "Is it Lena? 🤔",
+    ],
 )
 def test_a_question_that_names_a_character_is_a_guess(question):
     assert named_character(question, CARDS) is LENA
+
+
+@pytest.mark.parametrize(
+    ("name", "question"),
+    [
+        ("Son Heung-min", "Is it Son?"),
+        ("Son Heung-min", "Is it Heung-min?"),
+        ("Vinícius Júnior", "Is it Vinicius?"),
+        ("Vinícius Júnior", "Is it Vinicius Jr?"),
+    ],
+)
+def test_a_guess_can_use_the_name_everyone_knows(name, question):
+    someone = person(name)
+    assert named_character(question, [*CARDS, someone]) is someone
 
 
 @pytest.mark.parametrize(
