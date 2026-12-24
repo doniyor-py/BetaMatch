@@ -230,6 +230,17 @@ describe("a player with a room code", () => {
     expect(codeBox().value).toBe("ABC234");
     expect((await postedBy("Join", onEnter)).path).toBe("/rooms/ABC234/join");
   });
+
+  it("joins once, however often they press Enter", async () => {
+    const onEnter = await renderHostLobby();
+    fireEvent.change(codeBox(), { target: { value: "ABC234" } });
+
+    fireEvent.keyDown(codeBox(), { key: "Enter" });
+    fireEvent.keyDown(codeBox(), { key: "Enter" });
+
+    await waitFor(() => expect(onEnter).toHaveBeenCalled());
+    expect(fetchMock.mock.calls.filter(([path]) => path.endsWith("/join"))).toHaveLength(1);
+  });
 });
 
 describe("an invited player", () => {

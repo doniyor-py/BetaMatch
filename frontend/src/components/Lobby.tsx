@@ -139,7 +139,7 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
   function joinOnEnter(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Enter") {
       event.preventDefault(); // otherwise the form would create a room
-      join();
+      if (!busy) join();
     }
   }
 
