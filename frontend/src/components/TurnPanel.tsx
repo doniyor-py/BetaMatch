@@ -8,7 +8,7 @@ import { PersonFacts } from "./PersonFacts";
 
 type Send = (message: ClientMessage) => void;
 
-interface Props {
+export interface TurnProps {
   game: GameView;
   opponent: string;
   send: Send;
@@ -18,11 +18,10 @@ interface Props {
   onSurprise: () => void;
   /** Switch the board to guess mode, where a click picks a card. */
   onStartGuess: () => void;
-  ref?: Ref<HTMLElement>;
 }
 
 /** What this player can do right now. Every move goes to the server, which decides what happens. */
-export function TurnPanel({ ref, ...props }: Props) {
+export function TurnPanel({ ref, ...props }: TurnProps & { ref?: Ref<HTMLElement> }) {
   const { game } = props;
   const mine = game.cards.find((card) => card.id === game.your_character);
   const ending = game.you_won ? "won" : "lost";
@@ -54,7 +53,7 @@ function TurnBody({
   flipOffer,
   onSurprise,
   onStartGuess,
-}: Props & { mine: Person | undefined }) {
+}: TurnProps & { mine: Person | undefined }) {
   if (game.phase === "choosing") {
     if (!mine) {
       return (
@@ -201,7 +200,7 @@ export function AnswerPill({ question }: { question: AnsweredQuestion }) {
 }
 
 /** One line about the move just made, so nobody has to look for it in the conversation. */
-export function LastMove({ game, opponent }: Pick<Props, "game" | "opponent">) {
+export function LastMove({ game, opponent }: Pick<TurnProps, "game" | "opponent">) {
   const last = game.history.at(-1);
   if (!last) return null;
   if (last.guess) {

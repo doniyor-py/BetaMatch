@@ -1,17 +1,5 @@
-import type { ReactNode } from "react";
-
-import type { ClientMessage, GameView } from "../types";
 import { startQuestion } from "./Conversation";
-import { AnswerButtons, LastMove } from "./TurnPanel";
-
-interface Props {
-  game: GameView;
-  opponent: string;
-  send: (message: ClientMessage) => void;
-  flipOffer: ReactNode;
-  onSurprise: () => void;
-  onStartGuess: () => void;
-}
+import { AnswerButtons, LastMove, type TurnProps } from "./TurnPanel";
 
 /** The turn panel in short, for a player who has scrolled down to the board. */
 export function TurnReminder({
@@ -21,7 +9,7 @@ export function TurnReminder({
   flipOffer,
   onSurprise,
   onStartGuess,
-}: Props) {
+}: TurnProps) {
   switch (game.phase) {
     case "choosing":
       if (game.your_character) {
