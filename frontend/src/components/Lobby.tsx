@@ -86,6 +86,9 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
     );
   }, [invitedTo]);
 
+  // Easily done: a host taps the link they've just sent to a friend.
+  const isOwnRoom = invitation !== null && loadLastSeat()?.code === invitation.code;
+
   // Without the list of people the server simply plays with everyone.
   const chosen = people && chosenPeople(people, choice);
   const canCreate = failed || (chosen !== null && chosen.length >= MIN_PEOPLE);
@@ -175,7 +178,9 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
           {invited ? (
             <>
               <p>
-                {invitation ? (
+                {isOwnRoom ? (
+                  "This link is for your friend. To try both sides yourself, join as a second player."
+                ) : invitation ? (
                   <>
                     <strong>{invitation.players[0]}</strong> invited you to a game with{" "}
                     {invitation.cards} famous faces.
@@ -186,8 +191,8 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
                   </>
                 )}
               </p>
-              <button type="submit" className="primary" disabled={busy}>
-                Join the game
+              <button type="submit" className={isOwnRoom ? undefined : "primary"} disabled={busy}>
+                {isOwnRoom ? "Join as a second player" : "Join the game"}
               </button>
               <button
                 type="button"

@@ -314,6 +314,16 @@ describe("a player who closed the tab", () => {
     expect(screen.queryByText(/already has two players/)).toBeNull();
   });
 
+  it("is sent back to their own room by the link they made for a friend", async () => {
+    server["GET /rooms/ABC234"] = { ...ROOM, players: ["Ann"] };
+    renderLobby("ABC234");
+
+    expect(await screen.findByText(/This link is for your friend/)).toBeTruthy();
+    expect(screen.queryByText(/invited you/)).toBeNull();
+    expect((await screen.findByRole("button", { name: "Go back to it" })).className).toBe("primary");
+    expect(screen.getByRole("button", { name: "Join as a second player" }).className).toBe("");
+  });
+
   it("isn't sent to a room that has closed", async () => {
     server["GET /rooms/ABC234"] = 404;
     await renderHostLobby();
