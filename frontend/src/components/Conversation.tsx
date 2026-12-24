@@ -132,15 +132,17 @@ function Composer({ canAsk, ideas, opponent, send }: ComposerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   // When your turn starts the box switches to asking, and back to chat after.
+  // Not in the middle of a chat message: Enter would send that as your question.
   if (canAsk !== couldAsk) {
     setCouldAsk(canAsk);
-    setMode(canAsk ? "ask" : "chat");
+    setMode(canAsk && !text.trim() ? "ask" : "chat");
   }
   const asking = canAsk && mode === "ask";
 
-  // When your turn starts you can type right away.
+  // When your turn starts you can type right away, unless you're busy elsewhere:
+  // in the search box, or moving over the board with the keyboard.
   useEffect(() => {
-    if (canAsk) {
+    if (canAsk && !document.activeElement?.matches(":focus-visible")) {
       focusWithMouse(inputRef.current);
     }
   }, [canAsk]);

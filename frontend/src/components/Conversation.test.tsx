@@ -12,7 +12,7 @@ function renderConversation(
   flipped: string[] = [],
 ) {
   const send = vi.fn(() => true);
-  render(
+  const conversation = (game: GameView | null) => (
     <Conversation
       thread={thread}
       game={game}
@@ -21,10 +21,14 @@ function renderConversation(
       mySeat={0}
       opponent="Ben"
       send={send}
-    />,
+    />
   );
+  const { rerender } = render(conversation(game));
+  updateGame = (next) => rerender(conversation(next));
   return send;
 }
+/** What the server sends next. */
+let updateGame: (game: GameView) => void;
 
 function type(text: string) {
   fireEvent.change(screen.getByRole("textbox"), { target: { value: text } });
@@ -68,6 +72,33 @@ describe("Conversation", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
 
     expect(send).toHaveBeenCalledWith({ type: "chat", text: "thinking…" });
+  });
+
+  it("doesn't turn a half-written chat message into a question", () => {
+    const send = renderConversation(view({ your_turn: false }));
+    type("haha good one");
+
+    updateGame(view());
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(send).toHaveBeenCalledWith({ type: "chat", text: "haha good one" });
+  });
+
+  it("puts the cursor in the box when the player's turn starts, unless they're typing elsewhere", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const search = document.body.appendChild(document.createElement("input"));
+    renderConversation(view({ your_turn: false }));
+    const box = screen.getByRole("textbox", { name: "Chat message" });
+
+    updateGame(view());
+    expect(document.activeElement).toBe(box);
+
+    updateGame(view({ your_turn: false }));
+    search.focus();
+    updateGame(view());
+    expect(document.activeElement).toBe(search);
+    search.remove();
+    vi.unstubAllGlobals();
   });
 
   it("shows questions with their answers next to the chat", () => {
