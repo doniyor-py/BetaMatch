@@ -98,6 +98,18 @@ describe("Room", () => {
     expect(socket.sent).toEqual([{ type: "leave" }]);
   });
 
+  it("warns that nobody will hear them leave without a connection", () => {
+    const confirm = vi.fn().mockReturnValue(false);
+    vi.stubGlobal("confirm", confirm);
+    const { onLeave, socket } = renderRoom(BOTH, GAME);
+    act(() => socket.serverCloses(1006));
+
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("nobody will be told"));
+    expect(onLeave).not.toHaveBeenCalled();
+  });
+
   it("sends the player back to the lobby when the room is gone", () => {
     const { onLeave, socket } = renderRoom(BOTH);
 

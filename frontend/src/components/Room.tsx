@@ -70,10 +70,12 @@ export function Room({ ticket, onLeave }: Props) {
   }
 
   function leave() {
-    if (
-      opponent?.left || // nothing left to lose
-      window.confirm("Leave this room? You won't be able to come back to this game.")
-    ) {
+    const warning =
+      room.status === "online"
+        ? "Leave this room? You won't be able to come back to this game."
+        : "There's no connection, so nobody will be told that you left. Leave anyway?";
+    // Once the other player has left there's nothing to lose.
+    if (opponent?.left || window.confirm(warning)) {
       room.send({ type: "leave" });
       onLeave();
     }
