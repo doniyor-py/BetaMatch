@@ -44,7 +44,11 @@ FRONTEND_DIR = Path(
     )
 )
 
-app = FastAPI(title="BetaMatch API")
+# The longest request is a room with everyone in the deck: about 15 KB of ids. A
+# limit keeps a huge one from using up the server's memory, and with it every room.
+MAX_BODY_BYTES = 64 * 1024
+
+app = FastAPI(title="BetaMatch API", max_body_size=MAX_BODY_BYTES)
 manager = RoomManager()
 connections = ConnectionManager()
 
