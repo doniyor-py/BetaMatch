@@ -55,6 +55,7 @@ class Room:
     # Clock time when the room last had nobody connected, or None while a
     # player is connected. A new room counts as empty until its host connects.
     empty_since: float | None = None
+    visited: bool = False  # whether anyone has ever connected
 
     @property
     def is_full(self) -> bool:
@@ -117,7 +118,7 @@ class RoomManager:
             # here keeps it in check without a background task.
             self._remove_abandoned()
             if len(self._rooms) >= MAX_ROOMS:
-                raise TooManyRooms(f"The server already holds {MAX_ROOMS} rooms")
+                self._remove_oldest_unvisited()
             room = Room(
                 code=self._new_code(), deck=deck or Deck(), empty_since=self._clock()
             )
@@ -132,6 +133,7 @@ class RoomManager:
     def mark_occupied(self, room: Room) -> None:
         """A player connected, so the room is in use."""
         room.empty_since = None
+        room.visited = True
 
     def mark_empty(self, room: Room) -> None:
         """Nobody is connected anymore. Someone may be back, so the abandonment
@@ -150,6 +152,14 @@ class RoomManager:
         ]
         for code in abandoned:
             del self._rooms[code]
+
+    def _remove_oldest_unvisited(self) -> None:
+        """Make space by removing a room that nobody ever connected to. A host's
+        page connects right away, so that's a script that only creates rooms."""
+        code = next((code for code, room in self._rooms.items() if not room.visited), None)
+        if code is None:
+            raise TooManyRooms(f"The server already holds {MAX_ROOMS} rooms")
+        del self._rooms[code]
 
     def _new_code(self) -> str:
         while True:

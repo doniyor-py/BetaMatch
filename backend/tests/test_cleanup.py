@@ -133,11 +133,25 @@ def test_room_stays_open_for_a_player_who_may_be_back(client):
 
 def test_creating_past_the_room_limit_is_refused(manager, monkeypatch):
     monkeypatch.setattr(rooms, "MAX_ROOMS", 2)
-    manager.create_room("Ann")
-    manager.create_room("Ben")
+    for name in ("Ann", "Ben"):
+        room, _ = manager.create_room(name)
+        manager.mark_occupied(room)
 
     with pytest.raises(TooManyRooms):
         manager.create_room("Cat")
+
+
+def test_rooms_nobody_ever_used_make_space_for_new_ones(manager, monkeypatch):
+    monkeypatch.setattr(rooms, "MAX_ROOMS", 3)
+    playing, _ = manager.create_room("Ann")
+    manager.mark_occupied(playing)
+    older, _ = manager.create_room("A script")
+    newer, _ = manager.create_room("A script")
+
+    room, _ = manager.create_room("Ben")
+
+    assert manager.get_room(older.code) is None
+    assert all(manager.get_room(r.code) is r for r in (playing, newer, room))
 
 
 def test_cleanup_makes_space_under_the_room_limit(manager, clock, monkeypatch):
@@ -153,9 +167,10 @@ def test_cleanup_makes_space_under_the_room_limit(manager, clock, monkeypatch):
 
 def test_full_server_answers_503(client, monkeypatch):
     monkeypatch.setattr(rooms, "MAX_ROOMS", 1)
-    client.post("/rooms", json={"name": "Ann"})
+    ann = client.post("/rooms", json={"name": "Ann"}).json()
 
-    response = client.post("/rooms", json={"name": "Ben"})
+    with client.websocket_connect(f"/ws/{ann['code']}/{ann['player_id']}"):
+        response = client.post("/rooms", json={"name": "Ben"})
 
     assert response.status_code == 503
     assert response.json() == {"detail": "The server is full. Try again later."}
