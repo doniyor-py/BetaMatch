@@ -1,5 +1,5 @@
 // The shapes the FastAPI backend sends and accepts. Keep these in step with
-// backend/app/people.py, main.py (HTTP + socket messages) and Room.view_for in rooms.py.
+// backend/app/people.py, main.py (HTTP + socket messages) and view_for in game.py and rooms.py.
 
 export type Category = "sport" | "music" | "screen" | "science" | "arts" | "history";
 

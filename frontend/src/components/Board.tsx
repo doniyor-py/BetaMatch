@@ -22,7 +22,7 @@ function keepInView(face: HTMLElement) {
 
 export function Board({ cards, flipped, picking, picked, revealed, onCardClick }: Props) {
   return (
-    <ul className={picking ? "board picking" : "board"} aria-label="Characters">
+    <ul className="board" aria-label="Characters">
       {cards.map((card) => {
         const down = flipped.has(card.id);
         const classes = [
