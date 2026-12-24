@@ -31,6 +31,8 @@ const fetchMock = vi.fn((path: string, init?: RequestInit) => {
   );
 });
 
+const requested = () => fetchMock.mock.calls.map(([path]) => path);
+
 beforeEach(() => {
   server = {
     "GET /people": PEOPLE,
@@ -256,7 +258,7 @@ describe("an invited player", () => {
       path: "/rooms/ABC234/join",
       body: { name: "Ann" },
     });
-    expect(fetchMock).not.toHaveBeenCalledWith("/people", undefined);
+    expect(requested()).not.toContain("/people");
   });
 
   it("can start their own room instead", async () => {
@@ -328,7 +330,7 @@ describe("a player who closed the tab", () => {
     server["GET /rooms/ABC234"] = 404;
     await renderHostLobby();
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/rooms/ABC234", undefined));
+    await waitFor(() => expect(requested()).toContain("/rooms/ABC234"));
     expect(screen.queryByRole("button", { name: "Go back to it" })).toBeNull();
   });
 
@@ -337,6 +339,6 @@ describe("a player who closed the tab", () => {
     renderLobby("NEW234");
 
     await screen.findByText(/invited you/);
-    expect(fetchMock).not.toHaveBeenCalledWith("/rooms/ABC234", undefined);
+    expect(requested()).not.toContain("/rooms/ABC234");
   });
 });
