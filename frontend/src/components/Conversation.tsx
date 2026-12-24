@@ -7,7 +7,14 @@ import { AnswerPill } from "./TurnPanel";
 
 // Same limits as MAX_QUESTION_LENGTH and MAX_CHAT_LENGTH in main.py.
 const MAX_MESSAGE_LENGTH = 200;
-export const QUESTION_BOX_ID = "question";
+const QUESTION_BOX_ID = "question";
+const ASK_BUTTON_ID = "ask-mode";
+
+/** For buttons elsewhere on the page. The box may still be set to chat. */
+export function startQuestion() {
+  document.getElementById(ASK_BUTTON_ID)?.click();
+  document.getElementById(QUESTION_BOX_ID)?.focus();
+}
 
 /** Returns false when the message couldn't be sent. */
 type Send = (message: ClientMessage) => boolean;
@@ -160,7 +167,12 @@ function Composer({ canAsk, ideas, opponent, send }: ComposerProps) {
     <form className={asking ? "composer asking" : "composer"} onSubmit={submit}>
       {canAsk && (
         <div className="mode" role="group" aria-label="Send as">
-          <button type="button" aria-pressed={mode === "ask"} onClick={() => setMode("ask")}>
+          <button
+            id={ASK_BUTTON_ID}
+            type="button"
+            aria-pressed={mode === "ask"}
+            onClick={() => setMode("ask")}
+          >
             Question
           </button>
           <button type="button" aria-pressed={mode === "chat"} onClick={() => setMode("chat")}>

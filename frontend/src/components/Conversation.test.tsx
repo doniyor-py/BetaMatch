@@ -1,10 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ThreadItem } from "../roomState";
 import { person, view } from "../test-helpers";
 import type { GameView } from "../types";
-import { Conversation } from "./Conversation";
+import { Conversation, startQuestion } from "./Conversation";
 
 function renderConversation(
   game: GameView | null,
@@ -99,6 +99,15 @@ describe("Conversation", () => {
     expect(document.activeElement).toBe(search);
     search.remove();
     vi.unstubAllGlobals();
+  });
+
+  it("is ready for a question when the player asks for that elsewhere", () => {
+    renderConversation(view());
+    fireEvent.click(screen.getByRole("button", { name: "Chat" }));
+
+    act(startQuestion);
+
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Your question" }));
   });
 
   it("shows questions with their answers next to the chat", () => {

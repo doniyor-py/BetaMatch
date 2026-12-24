@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { ClientMessage, GameView } from "../types";
-import { QUESTION_BOX_ID } from "./Conversation";
+import { startQuestion } from "./Conversation";
 import { AnswerButtons, LastMove } from "./TurnPanel";
 
 interface Props {
@@ -55,11 +55,7 @@ export function TurnReminder({
           </p>
           {flipOffer}
           <div className="actions">
-            <button
-              type="button"
-              className="primary"
-              onClick={() => document.getElementById(QUESTION_BOX_ID)?.focus()}
-            >
+            <button type="button" className="primary" onClick={startQuestion}>
               Ask a question
             </button>
             <button type="button" onClick={onStartGuess}>
