@@ -383,6 +383,34 @@ def test_rematch_starts_a_new_game_for_both(client):
     ]
 
 
+def test_both_players_may_ask_for_a_rematch(client):
+    with game_started(client) as (asker, answerer, _, answerer_game):
+        asker.send_json({"type": "guess", "character_id": answerer_game["your_character"]})
+        asker.receive_json()
+        answerer.receive_json()
+        asker.send_json({"type": "rematch"})
+        first = asker.receive_json()
+        answerer.receive_json()
+        answerer.send_json({"type": "rematch"})
+        second = asker.receive_json()
+
+    # The same new game, and no complaint that it isn't finished yet.
+    assert (second["type"], second["cards"]) == ("game", first["cards"])
+
+
+def test_a_rematch_waits_for_a_player_who_lost_their_connection(client):
+    with game_started(client) as (asker, answerer, _, answerer_game):
+        asker.send_json({"type": "guess", "character_id": answerer_game["your_character"]})
+        asker.receive_json()
+        answerer.receive_json()
+        answerer.close()
+        asker.receive_json()  # presence: the answerer is offline
+        asker.send_json({"type": "rematch"})
+        error = asker.receive_json()
+
+    assert (error["type"], "offline" in error["message"]) == ("error", True)
+
+
 def test_a_game_uses_only_the_people_the_host_chose(client):
     chosen = [p.id for p in PEOPLE[:60]]
     code, ann_id, ben_id = make_room(client, people=chosen, cards=50)

@@ -15,7 +15,7 @@ from fastapi import (
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.connections import ConnectionManager
-from app.game import GameError
+from app.game import GameError, Phase
 from app.people import (
     MAX_CARDS,
     MIN_CARDS,
@@ -241,8 +241,12 @@ async def play_move(room: Room, player: Player, message: dict[str, Any]) -> None
         game.answer(player.id, answer)
     elif move == "guess":
         game.guess(player.id, str(message.get("character_id")))
-    elif move == "rematch":
+    elif move == "rematch" and game.phase is Phase.OVER:
+        # Without the other player there, they'd never see how the last game ended.
+        if not everyone_online(room):
+            raise GameError("Your friend is offline. Play again when they're back")
         room.start_game()
+    # If both press "Play again", the second one finds the new game already dealt.
     await send_game_state(room)
 
 
