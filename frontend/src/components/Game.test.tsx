@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { LENA, person, view } from "../test-helpers";
+import { HIRO, LENA, person, view } from "../test-helpers";
 import type { AnsweredQuestion, GameView } from "../types";
 import { useFlippedCards } from "../useFlippedCards";
 import { Game } from "./Game";
@@ -142,6 +142,18 @@ describe("the board", () => {
 
     expect(facesOnBoard()).toEqual(["Hiro", "Lena"]);
     expect(searchBox().value).toBe("");
+  });
+
+  it("starts the next game with nobody picked", () => {
+    const { rerender } = render(<TestGame game={view()} send={vi.fn()} />);
+    click("Who is it?");
+    fireEvent.click(face("Lena"));
+
+    // The same people again, in another order.
+    const next = view({ cards: [LENA, HIRO], phase: "choosing", your_character: null });
+    rerender(<TestGame game={next} send={vi.fn()} />);
+
+    expect(screen.queryByRole("button", { name: "Hide Lena" })).toBeNull();
   });
 
   it("can hide the faces that are down", () => {

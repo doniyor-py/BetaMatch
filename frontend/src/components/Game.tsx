@@ -26,9 +26,15 @@ export function Game({ game, opponent, board, error, send }: Props) {
   const [mode, setMode] = useState<"flip" | "look" | "guess">("flip");
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [hideFlipped, setHideFlipped] = useState(false);
-  // Only counts in the game it was typed in: the next one starts with every face.
-  const [lastSearch, setLastSearch] = useState({ dealt, text: "" });
-  const search = lastSearch.dealt === dealt ? lastSearch.text : "";
+  const [search, setSearch] = useState("");
+  // The next game starts with every face, and nobody picked.
+  const [lastDealt, setLastDealt] = useState(dealt);
+  if (lastDealt !== dealt) {
+    setLastDealt(dealt);
+    setMode("flip");
+    setPickedId(null);
+    setSearch("");
+  }
   const panelRef = useRef<HTMLElement>(null);
   const panelInView = useInView(panelRef);
   const toolsRef = useRef<HTMLDivElement>(null);
@@ -224,7 +230,7 @@ export function Game({ game, opponent, board, error, send }: Props) {
           value={search}
           placeholder="Find someone"
           aria-label="Find someone on the board"
-          onChange={(event) => setLastSearch({ dealt, text: event.target.value })}
+          onChange={(event) => setSearch(event.target.value)}
         />
       </div>
 
