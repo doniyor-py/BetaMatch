@@ -319,6 +319,18 @@ def test_move_out_of_turn_sends_an_error_only_to_that_player(client):
     assert next_for_asker["question"] == "Glasses?"
 
 
+@pytest.mark.parametrize("nonsense", ["hello", "[]", '{"type": []}', "[" * 100_000])
+def test_messages_that_make_no_sense_are_skipped(client, nonsense):
+    code, ann_id, _ = make_room(client)
+
+    with client.websocket_connect(f"/ws/{code}/{ann_id}") as ann:
+        ann.receive_json()
+        ann.send_text(nonsense)
+        ann.send_bytes(b"\x00")
+        ann.send_json({"type": "ping"})
+        assert ann.receive_json() == {"type": "pong"}
+
+
 def test_half_an_emoji_does_not_break_the_room(client):
     with game_started(client) as (asker, answerer, _, _):
         asker.send_text('{"type": "ask", "text": "Hat \\ud83e?"}')

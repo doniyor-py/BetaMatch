@@ -247,6 +247,18 @@ async def relay_chat(room: Room, sender: Player, typed: Any) -> None:
     )
 
 
+async def next_message(websocket: WebSocket) -> dict[str, Any]:
+    """The next message with a type. The page sends nothing else, so whatever
+    isn't JSON or has no type is skipped."""
+    while True:
+        try:
+            message = await websocket.receive_json()
+        except (KeyError, ValueError, RecursionError):
+            continue
+        if isinstance(message, dict) and isinstance(message.get("type"), str):
+            return message
+
+
 async def reject(websocket: WebSocket, close_code: int) -> None:
     # Accept first, then close: a socket closed before it's accepted reaches the
     # browser as a generic failure, without our close code.
@@ -278,10 +290,8 @@ async def room_socket(websocket: WebSocket, code: str, player_id: str) -> None:
             # A player coming back (e.g. after a reload) gets the game where it was.
             await connections.send_to(room.code, player.id, game_message(room, player.id))
         while True:
-            message = await websocket.receive_json()
-            if not isinstance(message, dict):
-                continue
-            kind = message.get("type")
+            message = await next_message(websocket)
+            kind = message["type"]
             if kind == "chat":
                 await relay_chat(room, player, message.get("text"))
             elif kind == "ping":
