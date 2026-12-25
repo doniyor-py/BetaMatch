@@ -1410,7 +1410,7 @@ button.no {
 /* The list scrolls and the title with its Close button stays put. */
 .credits ul,
 .people-list {
-  flex: 1;
+  flex: 1 1 auto; /* with a plain 1, Safari makes the credits 0px high */
   margin: 0;
   padding: 0;
   overflow-y: auto;
