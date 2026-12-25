@@ -140,6 +140,13 @@ function TurnBody({
     );
   }
 
+  // On a phone the box to write in comes after the panel, for a screen reader even
+  // after the whole board.
+  const askAQuestion = (
+    <button type="button" className="link" onClick={startQuestion}>
+      Ask a yes/no question
+    </button>
+  );
   const makeAGuess = (
     <button type="button" className="link" onClick={onStartGuess}>
       Make a guess
@@ -154,11 +161,11 @@ function TurnBody({
       <LastMove game={game} opponent={opponent} />
       {flipOffer}
       {game.history.length > 0 ? (
-        <p className="muted">Ask a yes/no question, or {makeAGuess}.</p>
+        <p className="muted">{askAQuestion}, or {makeAGuess}.</p>
       ) : (
         <p className="muted">
-          Ask a yes/no question in the conversation. To guess, ask “Is it {example?.name}?” or{" "}
-          {makeAGuess}. A wrong guess ends your turn.
+          {askAQuestion} in the conversation. To guess, ask “Is it {example?.name}?” or {makeAGuess}.
+          A wrong guess ends your turn.
         </p>
       )}
     </>
