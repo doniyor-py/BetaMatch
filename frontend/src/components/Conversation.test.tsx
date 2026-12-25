@@ -13,7 +13,7 @@ function renderConversation(
   flipped: string[] = [],
 ) {
   const send = vi.fn(() => true);
-  const conversation = (game: GameView | null) => (
+  const conversation = (game: GameView | null, thread: ThreadItem[]) => (
     <Conversation
       thread={thread}
       game={game}
@@ -25,12 +25,14 @@ function renderConversation(
       send={send}
     />
   );
-  const { rerender } = render(conversation(game));
-  updateGame = (next) => rerender(conversation(next));
+  const { rerender } = render(conversation(game, thread));
+  updateGame = (next) => rerender(conversation(next, thread));
+  updateThread = (next) => rerender(conversation(game, next));
   return send;
 }
 /** What the server sends next. */
 let updateGame: (game: GameView) => void;
+let updateThread: (thread: ThreadItem[]) => void;
 
 function type(text: string) {
   fireEvent.change(screen.getByRole("textbox"), { target: { value: text } });
@@ -110,6 +112,32 @@ describe("Conversation", () => {
     act(startQuestion);
 
     expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Your question" }));
+  });
+
+  it("shows a chat message on top while the conversation is off screen", () => {
+    let scrolledTo = (_isIntersecting: boolean) => {};
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(report: (entries: { isIntersecting: boolean }[]) => void) {
+          scrolledTo = (isIntersecting) => act(() => report([{ isIntersecting }]));
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    renderConversation(view(), [{ id: 1, kind: "chat", from: "Ben", seat: 1, text: "Hello?" }]);
+    const toast = () => screen.queryByRole("button", { name: "Ben: Hello?" });
+
+    scrolledTo(false);
+    expect(toast()).toBeNull(); // it was on screen before
+
+    updateThread([{ id: 2, kind: "chat", from: "Ben", seat: 1, text: "Hello?" }]);
+    expect(toast()).toBeTruthy();
+
+    scrolledTo(true);
+    expect(toast()).toBeNull();
+    vi.unstubAllGlobals();
   });
 
   it("shows questions with their answers next to the chat", () => {

@@ -1039,6 +1039,11 @@ progress::-moz-progress-bar {
 }
 
 /* Clear of the banner, whether that is in its own place or stuck to the top. */
+.unread {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .banner ~ .layout .toast {
   top: 11rem;
 }

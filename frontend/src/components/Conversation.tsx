@@ -4,6 +4,7 @@ import { ASK_BUTTON_ID, QUESTION_BOX_ID } from "../questionBox";
 import type { ThreadItem } from "../roomState";
 import { stillPossible, suggestQuestions, type Trait } from "../traits";
 import type { ClientMessage, GameView, Seat } from "../types";
+import { useInView } from "../useInView";
 import { AnswerPill } from "./TurnPanel";
 
 // Same limits as MAX_QUESTION_LENGTH and MAX_CHAT_LENGTH in main.py.
@@ -50,6 +51,19 @@ export function Conversation({
   const me: Speaker = { name: myName, seat: mySeat };
   const them: Speaker = { name: opponent ?? "your friend", seat: mySeat === 0 ? 1 : 0 };
   const listRef = useRef<HTMLOListElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const inView = useInView(sectionRef);
+  // On a phone the board pushes the conversation off the screen, so a chat
+  // message that comes in then shows up on top until the player has seen it.
+  const newest = thread.at(-1);
+  const [lastSeen, setLastSeen] = useState(0);
+  if (inView && newest && newest.id !== lastSeen) {
+    setLastSeen(newest.id);
+  }
+  const unread =
+    !inView && newest?.kind === "chat" && newest.seat !== mySeat && newest.id > lastSeen
+      ? newest
+      : null;
   const pending = game?.phase === "answering" ? game : null;
   const canAsk = game?.phase === "asking" && game.your_turn;
   const ideas = canAsk
@@ -68,7 +82,7 @@ export function Conversation({
   }, [thread, pending?.question]);
 
   return (
-    <section className="card conversation">
+    <section ref={sectionRef} className="card conversation">
       <h3>Conversation</h3>
       <ol ref={listRef} className="thread" aria-live="polite">
         {thread.length === 0 && !pending && (
@@ -88,6 +102,15 @@ export function Conversation({
           </li>
         )}
       </ol>
+      {unread && (
+        <button
+          type="button"
+          className="toast unread"
+          onClick={() => sectionRef.current?.scrollIntoView({ block: "center" })}
+        >
+          {unread.from}: {unread.text}
+        </button>
+      )}
       {!opponentLeft && (
         <Composer canAsk={canAsk} ideas={ideas} opponent={them.name} send={send} />
       )}
