@@ -159,10 +159,43 @@ describe("useRoomSocket", () => {
     expect(FakeSocket.instances).toHaveLength(1);
   });
 
-  it("stops trying when the server says the room is gone", () => {
+  it("doesn't come back after the player has left the room", () => {
+    const { unmount } = renderHook(() => useRoomSocket(ticket));
+    act(() => latestSocket().serverAccepts());
+    act(() => vi.advanceTimersByTime(PING_EVERY_MS)); // waiting for the answer to a ping
+
+    unmount();
+    expect(latestSocket().readyState).toBe(FakeSocket.CLOSED);
+    latestSocket().serverCloses(1005); // the browser reports it a moment later
+    vi.advanceTimersByTime(60_000);
+
+    expect(FakeSocket.instances).toHaveLength(1);
+  });
+
+  it("waits longer between tries while the server is down, and starts over once it's back", () => {
+    renderHook(() => useRoomSocket(ticket));
+    const failAndWait = (ms: number) => {
+      act(() => latestSocket().serverCloses(1006));
+      act(() => vi.advanceTimersByTime(ms));
+      return FakeSocket.instances.length;
+    };
+
+    expect(failAndWait(1000)).toBe(2);
+    expect(failAndWait(1000)).toBe(2);
+    act(() => vi.advanceTimersByTime(1000));
+    expect(FakeSocket.instances).toHaveLength(3);
+    for (let i = 4; i <= 10; i++) {
+      expect(failAndWait(10_000)).toBe(i); // never longer than this
+    }
+
+    act(() => latestSocket().serverAccepts());
+    expect(failAndWait(1000)).toBe(11);
+  });
+
+  it.each([4003, 4004])("stops trying when the server refuses it for good (%i)", (code) => {
     const { result } = renderHook(() => useRoomSocket(ticket));
 
-    act(() => latestSocket().serverCloses(4004));
+    act(() => latestSocket().serverCloses(code));
     act(() => window.dispatchEvent(new Event("online")));
     act(() => vi.advanceTimersByTime(60_000));
 
