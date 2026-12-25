@@ -1759,3 +1759,12 @@ button.no {
     color: SelectedItemText;
   }
 }
+
+/* A phone held sideways is too low for a list that scrolls by itself, so the
+   whole dialog scrolls. */
+@media (max-height: 500px) {
+  .people-list {
+    flex: none;
+    overflow: visible;
+  }
+}
