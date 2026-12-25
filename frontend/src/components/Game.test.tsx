@@ -123,6 +123,19 @@ describe("the board", () => {
     expect(isDown("Hiro")).toBe(true);
   });
 
+  it("takes a player with a keyboard to a picked face's buttons, and back", () => {
+    renderGame(view());
+    click("Who is it?");
+    face("Lena").focus();
+
+    fireEvent.click(face("Lena"));
+    expect(document.activeElement).toBe(screen.getByRole("group", { name: "Lena" }));
+
+    screen.getByRole("button", { name: "Close" }).focus();
+    click("Close");
+    expect(document.activeElement).toBe(face("Lena"));
+  });
+
   it("finds someone by name, country or job", () => {
     renderGame(view({ cards: PEOPLE }));
 

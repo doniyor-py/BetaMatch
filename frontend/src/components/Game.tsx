@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { matches, searchWords } from "../people";
 import { ruledOut } from "../traits";
@@ -52,6 +52,21 @@ export function Game({ game, opponent, board, error, send }: Props) {
     setPickedId(null);
   }
   const picked = cards.find((card) => card.id === pickedId);
+
+  // With a keyboard, the bar for a picked face would be behind all the other
+  // faces. So go there, and back to the face when the bar closes. Not to a
+  // button in it: a player who holds Enter would guess by accident.
+  const barRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!pickedId) return;
+    const before = document.activeElement;
+    barRef.current?.focus({ preventScroll: true });
+    return () => {
+      if (document.activeElement === document.body && before instanceof HTMLElement) {
+        before.focus({ preventScroll: true });
+      }
+    };
+  }, [pickedId]);
 
   const stillUp = cards.filter((card) => !flipped.has(card.id));
   const lastOne = stillUp.length === 1 ? stillUp[0] : null;
@@ -244,7 +259,17 @@ export function Game({ game, opponent, board, error, send }: Props) {
         onCardClick={picking ? setPickedId : toggle}
       />
 
-      {bar && <div className="action-bar">{bar}</div>}
+      {bar && (
+        <div
+          ref={barRef}
+          className="action-bar"
+          role="group"
+          aria-label={picked?.name ?? "Your move"}
+          tabIndex={-1}
+        >
+          {bar}
+        </div>
+      )}
       {game.you_won && <Confetti />}
     </div>
   );
