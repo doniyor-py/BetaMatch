@@ -222,6 +222,14 @@ describe("a host choosing people", () => {
 });
 
 describe("a player with a room code", () => {
+  it("doesn't create a room as well when they join with Enter", async () => {
+    await renderHostLobby();
+
+    // Without preventDefault the browser submits the form, which creates a room.
+    expect(fireEvent.keyDown(codeBox(), { key: "Enter" })).toBe(false);
+    expect(screen.getByRole("alert").textContent).toBe("Room codes have 6 characters.");
+  });
+
   const codeBox = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Room code" });
 
   it("can paste it with spaces and in small letters", async () => {
@@ -246,6 +254,17 @@ describe("a player with a room code", () => {
 });
 
 describe("an invited player", () => {
+  it("is told why joining failed, and can try again", async () => {
+    server["POST /rooms/ABC234/join"] = 409;
+    renderLobby("ABC234");
+    const join = await screen.findByRole<HTMLButtonElement>("button", { name: "Join the game" });
+
+    fireEvent.click(join);
+
+    expect((await screen.findByRole("alert")).textContent).toBe("That room already has two players.");
+    expect(join.disabled).toBe(false);
+  });
+
   it("sees who invited them and only has to give a name", async () => {
     const onEnter = renderLobby("ABC234");
 
@@ -290,7 +309,27 @@ describe("an invited player", () => {
   });
 });
 
+describe("a player who is back in the lobby", () => {
+  it("is told why", async () => {
+    render(<Lobby invitedTo="" notice="That room has closed." onEnter={vi.fn()} />);
+
+    expect(screen.getByText("That room has closed.")).toBeTruthy();
+    await screen.findByRole("switch", { name: /Uzbekistan/ });
+  });
+});
+
 describe("a player who closed the tab", () => {
+  it("is told whose game it was, also when they were the one who joined", async () => {
+    localStorage.setItem(
+      "betamatch.last-seat",
+      JSON.stringify({ code: "ABC234", playerId: "p2", seat: 1, tab: "closed" }),
+    );
+    server["GET /rooms/ABC234"] = { ...ROOM, players: ["Ann", "Ben"], is_full: true };
+    renderLobby();
+
+    expect(await screen.findByText("Your game with Ann is still going.")).toBeTruthy();
+  });
+
   const seat = { code: "ABC234", playerId: "p1", seat: 0 };
 
   beforeEach(() => {
