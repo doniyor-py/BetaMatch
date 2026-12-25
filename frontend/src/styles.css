@@ -148,8 +148,10 @@ button.primary {
   color: var(--accent-ink);
 }
 
-button.primary:hover:not(:disabled) {
-  background: var(--accent-strong);
+@media (hover: hover) {
+  button.primary:hover:not(:disabled) {
+    background: var(--accent-strong);
+  }
 }
 
 /* Flat: an edge in the same grey as the face doesn't show. */
