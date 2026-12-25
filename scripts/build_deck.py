@@ -276,7 +276,7 @@ def find_photos(names: list[str], width: int) -> dict[str, dict]:
             action="query",
             prop="imageinfo",
             iiprop="url|extmetadata",
-            iiextmetadatafilter="Artist|LicenseShortName|LicenseUrl",
+            iiextmetadatafilter="Artist|Attribution|LicenseShortName|LicenseUrl",
             iiurlwidth=width,
             redirects=1,  # a file that was renamed leaves a redirect behind
             titles="|".join(f"File:{name}" for name in batch),
@@ -301,8 +301,12 @@ def read_credit(page: dict) -> dict:
     license_name = metadata.get("LicenseShortName")
     if not is_free_license(license_name):
         raise SkipPerson(f"licence not free: {license_name or 'none given'}")
+    author = strip_html(metadata.get("Artist", ""))
+    if author in ("", "Unknown author"):
+        # Some pages only say how to credit the photo.
+        author = strip_html(metadata.get("Attribution", "")).removeprefix("© ")
     return {
-        "author": strip_html(metadata.get("Artist", "")) or "Unknown author",
+        "author": author or "Unknown author",
         "license": license_name,
         "license_url": metadata.get("LicenseUrl") or None,
         "source": info["descriptionurl"],

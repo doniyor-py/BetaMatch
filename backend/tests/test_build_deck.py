@@ -9,6 +9,7 @@ from build_deck import (
     file_name,
     is_free_license,
     make_entry,
+    read_credit,
     needs_lookup,
     read_crop,
     read_facts,
@@ -227,6 +228,25 @@ def test_mistakes_in_the_csv_are_reported(tmp_path, monkeypatch, row, problem):
 
     with pytest.raises(SystemExit, match=problem):
         build_deck.read_people()
+
+
+@pytest.mark.parametrize(
+    ("metadata", "author"),
+    [
+        ({"Artist": "<a>Ann</a>", "Attribution": "Ann, 2020"}, "Ann"),
+        ({"Attribution": "© Ben"}, "Ben"),
+        ({"Artist": "Unknown author", "Attribution": "Ben"}, "Ben"),
+        ({}, "Unknown author"),
+    ],
+)
+def test_the_author_of_a_photo(metadata, author):
+    fields = {"LicenseShortName": "CC BY 4.0", **metadata}
+    info = {
+        "extmetadata": {name: {"value": value} for name, value in fields.items()},
+        "descriptionurl": "https://commons.wikimedia.org/wiki/File:Jane.jpg",
+    }
+
+    assert read_credit({"imageinfo": [info]})["author"] == author
 
 
 PERSON = {
