@@ -235,8 +235,8 @@ async def play_move(room: Room, player: Player, message: dict[str, Any]) -> None
             raise GameError("Type a question first")
         game.ask(player.id, text)
     elif move == "answer":
-        answer = message.get("answer", "missing")
-        if answer is not None and not isinstance(answer, bool):
+        answer = message.get("answer")  # None means "not sure"
+        if "answer" not in message or not isinstance(answer, bool | None):
             raise GameError("Answer yes, no or not sure")
         game.answer(player.id, answer)
     elif move == "guess":

@@ -46,9 +46,6 @@ class Player:
 class Room:
     code: str
     players: list[Player] = field(default_factory=list)
-    _lock: threading.Lock = field(
-        default_factory=threading.Lock, init=False, repr=False, compare=False
-    )
     deck: Deck = field(default_factory=Deck)  # the people the host chose
     game: Game | None = None  # None until both players are online
     past_winners: list[str] = field(default_factory=list)  # player IDs
@@ -56,6 +53,9 @@ class Room:
     # player is connected. A new room counts as empty until its host connects.
     empty_since: float | None = None
     visited: bool = False  # whether anyone has ever connected
+    _lock: threading.Lock = field(
+        default_factory=threading.Lock, init=False, repr=False, compare=False
+    )
 
     @property
     def is_full(self) -> bool:

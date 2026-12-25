@@ -488,7 +488,6 @@ def main() -> None:
             # The facts are still good, but the CSV may say something new.
             deck[person["id"]] = make_entry(person, entry, entry["credit"])
 
-    skipped: list[tuple[str, str]] = []
     try:
         skipped = look_up(to_look_up, deck)
     finally:

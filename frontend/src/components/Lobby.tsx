@@ -259,8 +259,9 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
   );
 }
 
-const STARS = 6; // with the hidden card in the middle, that makes a hand of seven
-const STARS_PER_GROUP = 10;
+// With the hidden card in the middle, that makes seven: styles.css fans out that many.
+const FACES_IN_HAND = 6;
+const BEST_PER_GROUP = 10;
 
 /**
  * Some of the best-known people in the game, from each of the groups in turn,
@@ -269,24 +270,24 @@ const STARS_PER_GROUP = 10;
 function HandOfCards({ people }: { people: Person[] }) {
   const [random] = useState(Math.random); // others on every visit, but not on every click
   const groups = byGroup(people).map(([, members]) =>
-    [...members].sort((a, b) => b.fame - a.fame).slice(0, STARS_PER_GROUP),
+    [...members].sort((a, b) => b.fame - a.fame).slice(0, BEST_PER_GROUP),
   );
-  const stars = new Set<Person>();
-  for (let i = 0; i < STARS && groups.length > 0; i++) {
+  const hand = new Set<Person>();
+  for (let i = 0; i < FACES_IN_HAND && groups.length > 0; i++) {
     const best = groups[i % groups.length];
     const round = Math.floor(i / groups.length);
-    stars.add(best[(Math.floor(random * best.length) + round) % best.length]);
+    hand.add(best[(Math.floor(random * best.length) + round) % best.length]);
   }
-  const cards = [...stars].map((person) => <CardFace key={person.id} card={person} decorative />);
+  const cards = [...hand].map((person) => <CardFace key={person.id} card={person} decorative />);
   // Blank ones until the people have loaded, and for a friend with an invitation.
-  while (cards.length < STARS) {
+  while (cards.length < FACES_IN_HAND) {
     cards.push(<span key={cards.length} className="avatar" />);
   }
   return (
     <div className="hand" aria-hidden="true">
-      {cards.slice(0, STARS / 2)}
+      {cards.slice(0, FACES_IN_HAND / 2)}
       <span className="avatar hidden-card">?</span>
-      {cards.slice(STARS / 2)}
+      {cards.slice(FACES_IN_HAND / 2)}
     </div>
   );
 }
