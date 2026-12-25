@@ -83,7 +83,7 @@ describe("Room", () => {
     renderRoom(presence({ online: false }), GAME);
 
     expect(screen.getByText(/Ben is offline/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Start a new room" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Back to the start" })).toBeNull();
   });
 
   it("offers a way out when the other player has left for good", () => {
@@ -92,7 +92,7 @@ describe("Room", () => {
     expect(screen.getByText(/Ben has left the game/)).toBeTruthy();
     expect(screen.queryByRole("textbox")).toBeNull(); // nobody to write to
     expect(document.title).toBe("BetaMatch"); // and not "Your turn"
-    fireEvent.click(screen.getByRole("button", { name: "Start a new room" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to the start" }));
 
     expect(onLeave).toHaveBeenCalledOnce();
   });

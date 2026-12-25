@@ -271,7 +271,7 @@ describe("an invited player", () => {
   });
 
   it.each([
-    ["has closed", 404],
+    ["no room ABC234", 404],
     ["already has two players", { ...ROOM, is_full: true }],
   ])("is told when the room %s, and can start one", async (reason, answer) => {
     server["GET /rooms/ABC234"] = answer;

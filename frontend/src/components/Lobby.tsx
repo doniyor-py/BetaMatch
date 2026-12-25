@@ -81,7 +81,7 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
       (failure: unknown) => {
         // Any other problem, like a bad connection, may be over when they click "Join".
         if (failure instanceof ApiError && failure.status === 404) {
-          giveUp(`Room ${invitedTo} has closed.`);
+          giveUp(`There's no room ${invitedTo} (anymore).`);
         }
       },
     );

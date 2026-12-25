@@ -131,7 +131,7 @@ export function Room({ ticket, onLeave }: Props) {
         <p className="banner" role="status">
           {friend} has left the game.{" "}
           <button type="button" className="link" onClick={leave}>
-            Start a new room
+            Back to the start
           </button>
         </p>
       ) : (
