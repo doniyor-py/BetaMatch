@@ -136,6 +136,16 @@ describe("the board", () => {
     expect(document.activeElement).toBe(face("Lena"));
   });
 
+  it("tells screen readers which faces are down while picking", () => {
+    renderGame(view());
+    fireEvent.click(face("Hiro"));
+
+    click("Who is it?");
+
+    expect(face("Hiro, flipped down")).toBeTruthy();
+    expect(face("Lena")).toBeTruthy();
+  });
+
   it("finds someone by name, country or job", () => {
     renderGame(view({ cards: PEOPLE }));
 
