@@ -14,6 +14,10 @@ from typing import Any, Self
 
 from app.people import Person
 
+# Every move sends the whole history, so it can't grow forever. Far more than a
+# game with 100 faces needs.
+MAX_HISTORY = 500
+
 
 class GameError(Exception):
     """A move that isn't allowed right now. The message is shown to the player."""
@@ -40,11 +44,6 @@ _PLAIN_LETTERS = str.maketrans(
     | {"-": " ", ".": None}
     | dict.fromkeys("'’‘ʻʼ`´")
 )
-
-
-# Every move sends the whole history, so it can't grow forever. Far more than a
-# game with 100 faces needs.
-MAX_HISTORY = 500
 
 
 def _plain(text: str) -> str:
