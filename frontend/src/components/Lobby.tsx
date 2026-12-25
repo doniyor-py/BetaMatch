@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { ApiError, createRoom, getRoom, joinRoom } from "../api";
 import { chosenPeople, loadChoice, MIN_PEOPLE, saveChoice } from "../choice";
@@ -56,6 +56,7 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
   const [choice, setChoice] = useState(loadChoice);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
 
   // Find out who sent the link, and whether it still works.
   useEffect(() => {
@@ -88,6 +89,9 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
 
   // Easily done: a host taps the link they've just sent to a friend.
   const isOwnRoom = invitation !== null && loadLastSeat()?.code === invitation.code;
+
+  // On a phone the button can be at the very bottom, and the message under it.
+  useEffect(() => errorRef.current?.scrollIntoView({ block: "nearest" }), [error]);
 
   // Without the list of people the server simply plays with everyone.
   const chosen = people && chosenPeople(people, choice);
@@ -240,7 +244,7 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
           )}
 
           {error && (
-            <p className="error" role="alert">
+            <p ref={errorRef} className="error" role="alert">
               {error}
             </p>
           )}
