@@ -81,12 +81,14 @@ describe("getRoom", () => {
   });
 
   it("doesn't wait forever for an answer", async () => {
-    vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort());
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort());
     vi.stubGlobal("fetch", (_: string, init: RequestInit) =>
       init.signal?.aborted ? Promise.reject(init.signal.reason) : new Promise(() => {}),
     );
 
     await expect(getRoom("ABC234")).rejects.toThrow("Can't reach the server");
+    // A sleeping server on Render needs about a minute.
+    expect(timeout.mock.calls[0][0]).toBeGreaterThan(60_000);
     vi.restoreAllMocks();
   });
 
