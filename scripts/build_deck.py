@@ -357,6 +357,10 @@ def read_people() -> list[dict]:
             person["crop"] = read_crop(person["crop"])
         except ValueError:
             sys.exit(f"{name}: the crop must be three numbers, left top size")
+        for year in ("born", "died"):
+            if not re.fullmatch(r"(-?\d+)?", person[year]):
+                sys.exit(f"{name}: {year} must be a year")
+            person[year] = int(person[year]) if person[year] else None
         seen.add(person["id"])
     return people
 
@@ -387,8 +391,8 @@ def make_entry(person: dict, facts: dict, credit: dict) -> dict:
         "continent": person["continent"],
         "about": person["about"] or facts["about"],
         "gender": facts["gender"],
-        "born": facts["born"],
-        "died": facts["died"],
+        "born": person["born"] or facts["born"],
+        "died": person["died"] or facts["died"],
         "fame": facts["fame"],
         "image": f"/faces/{person['id']}.jpg",
         "credit": credit,

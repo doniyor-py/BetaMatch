@@ -83,6 +83,7 @@ cd frontend && npm run dev
 | `photo` | A file on Commons, only if the main photo on Wikidata isn't a good one |
 | `crop` | The square to cut out of it: left, top and size, in % of the width |
 | `about` | Who they are, only if Wikidata's description isn't a good one |
+| `born`, `died` | A year, only if Wikidata has it wrong |
 
 After changing it, run this on a Mac (it crops with `sips`, which is part of
 macOS):

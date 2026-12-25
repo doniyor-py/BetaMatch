@@ -187,7 +187,7 @@ def test_file_name():
 
 # --- The CSV and the deck of the last run ---------------------------------------
 
-HEADER = "name,card_name,category,country,continent,enwiki,photo,crop,about\n"
+HEADER = "name,card_name,category,country,continent,enwiki,photo,crop,about,born,died\n"
 
 
 def write_csv(tmp_path, monkeypatch, *rows):
@@ -200,8 +200,8 @@ def test_read_people(tmp_path, monkeypatch):
     write_csv(
         tmp_path,
         monkeypatch,
-        "Jane Doe,,arts,Ghana,Africa,Jane Doe,,,",
-        "Bartholomew Featherstonehaugh,Bart,screen,Fiji,Oceania,Bart F,b.jpg,5 0 50.5,",
+        "Jane Doe,,arts,Ghana,Africa,Jane Doe,,,,,",
+        "Bartholomew Featherstonehaugh,Bart,screen,Fiji,Oceania,Bart F,b.jpg,5 0 50.5,,1901,",
     )
 
     jane, bart = build_deck.read_people()
@@ -209,19 +209,21 @@ def test_read_people(tmp_path, monkeypatch):
     # Only a name that is too long for a card needs a shorter one.
     assert (jane["id"], jane["card_name"], jane["crop"]) == ("jane-doe", "Jane Doe", None)
     assert (bart["card_name"], bart["crop"]) == ("Bart", (5, 0, 50.5))
+    assert (bart["born"], bart["died"]) == (1901, None)
 
 
 @pytest.mark.parametrize(
     ("row", "problem"),
     [
-        ("Jané Doe,,arts,Ghana,Africa,Jane Doe,,,", "needs its own id"),
-        ("Joe,,film,Ghana,Africa,Joe,,,", "unknown category"),
-        ("Joe,,arts,Ghana,Afrika,Joe,,,", "unknown continent"),
-        ("Joe,,arts,Ghana,Africa,Joe,,10 20,", "three numbers"),
+        ("Jané Doe,,arts,Ghana,Africa,Jane Doe,,,,,", "needs its own id"),
+        ("Joe,,film,Ghana,Africa,Joe,,,,,", "unknown category"),
+        ("Joe,,arts,Ghana,Afrika,Joe,,,,,", "unknown continent"),
+        ("Joe,,arts,Ghana,Africa,Joe,,10 20,,,", "three numbers"),
+        ("Joe,,arts,Ghana,Africa,Joe,,,,May 1901,", "born must be a year"),
     ],
 )
 def test_mistakes_in_the_csv_are_reported(tmp_path, monkeypatch, row, problem):
-    write_csv(tmp_path, monkeypatch, "Jane Doe,,arts,Ghana,Africa,Jane Doe,,,", row)
+    write_csv(tmp_path, monkeypatch, "Jane Doe,,arts,Ghana,Africa,Jane Doe,,,,,", row)
 
     with pytest.raises(SystemExit, match=problem):
         build_deck.read_people()
@@ -236,6 +238,8 @@ PERSON = {
     "continent": "Africa",
     "photo": "Jane Doe.jpg",
     "about": "",
+    "born": None,
+    "died": None,
 }
 FACTS = {"about": "Ghanaian painter", "gender": "woman", "born": 1950, "died": None, "fame": 9}
 CREDIT = {"source": "https://commons.wikimedia.org/wiki/File:Jane_Doe.jpg"}
@@ -244,11 +248,11 @@ CREDIT = {"source": "https://commons.wikimedia.org/wiki/File:Jane_Doe.jpg"}
 def test_what_the_csv_says_wins_over_wikidata():
     assert make_entry(PERSON, FACTS, CREDIT)["about"] == "Ghanaian painter"
 
-    entry = make_entry(PERSON | {"about": "Famous painter"}, FACTS, CREDIT)
+    entry = make_entry(PERSON | {"about": "Famous painter", "died": 2020}, FACTS, CREDIT)
 
     assert entry["about"] == "Famous painter"
     assert entry["image"] == "/faces/jane-doe.jpg"
-    assert (entry["born"], entry["died"], entry["credit"]) == (1950, None, CREDIT)
+    assert (entry["born"], entry["died"], entry["credit"]) == (1950, 2020, CREDIT)
 
 
 def test_only_new_people_and_changed_photos_are_looked_up(tmp_path, monkeypatch):
