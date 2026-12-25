@@ -137,7 +137,8 @@ export function Room({ ticket, onLeave }: Props) {
       ) : (
         room.game &&
         opponent &&
-        !opponent.online && (
+        !opponent.online &&
+        room.status !== "reconnecting" && ( // one problem at a time: this one may be old news
           <p className="banner" role="status">
             {opponent.name} is offline. The game carries on when they're back.
           </p>
