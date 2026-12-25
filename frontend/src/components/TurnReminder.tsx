@@ -1,4 +1,4 @@
-import { startQuestion } from "./Conversation";
+import { startQuestion } from "../questionBox";
 import { AnswerButtons, LastMove, type TurnProps } from "./TurnPanel";
 
 /** The turn panel in short, for a player who has scrolled down to the board. */

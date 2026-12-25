@@ -1,10 +1,11 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { startQuestion } from "../questionBox";
 import type { ThreadItem } from "../roomState";
 import { person, view } from "../test-helpers";
 import type { GameView } from "../types";
-import { Conversation, startQuestion } from "./Conversation";
+import { Conversation } from "./Conversation";
 
 function renderConversation(
   game: GameView | null,

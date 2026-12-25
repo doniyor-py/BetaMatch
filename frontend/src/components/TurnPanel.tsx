@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from "react";
 
+import { startQuestion } from "../questionBox";
 import { traitOf } from "../traits";
 import { toMove } from "../turns";
 import type { AnsweredQuestion, ClientMessage, GameView, Person } from "../types";
