@@ -125,7 +125,7 @@ function Line({ item, me, them }: { item: ThreadItem; me: Speaker; them: Speaker
 /** Put the cursor in the box. Not on touch screens, where the keyboard would pop up over the board. */
 function focusWithMouse(box: HTMLInputElement | null) {
   if (window.matchMedia?.("(pointer: fine)").matches) {
-    box?.focus();
+    box?.focus({ preventScroll: true }); // the player may be looking at the board
   }
 }
 
