@@ -126,6 +126,15 @@ def test_answering_passes_the_turn_and_records_the_question():
     ]
 
 
+def test_a_no_passes_the_turn_too():
+    game = new_game(turn="ann")
+
+    game.ask("ann", "Glasses?")
+    game.answer("ben", False)
+
+    assert game.turn == "ben"
+
+
 def test_not_sure_lets_the_same_player_ask_something_else():
     game = new_game(turn="ann")
 
@@ -233,7 +242,13 @@ def test_other_questions_are_not_guesses(question):
 
 @pytest.mark.parametrize(
     ("name", "question"),
-    [("Jack Black", "Is he black?"), ("Angus Young", "Is he young?"), ("Stephen King", "King?")],
+    [
+        ("Jack Black", "Is he black?"),
+        ("Angus Young", "Is he young?"),
+        ("Stephen King", "King?"),
+        ("Alexander the Great", "Is he great?"),
+        ("Chris Brown", "Is he brown?"),
+    ],
 )
 def test_a_word_that_happens_to_be_a_last_name_is_not_a_guess(name, question):
     someone = person(name)

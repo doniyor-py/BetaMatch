@@ -180,6 +180,26 @@ def test_broadcast_skips_a_socket_that_already_closed():
     assert still_here.sent == [{"type": "chat", "text": "hi"}]
 
 
+def test_an_old_connection_that_closes_late_leaves_the_new_one_alone():
+    connections = ConnectionManager()
+    before_reload, after_reload = FakeSocket(), FakeSocket()
+
+    async def scenario():
+        await connections.connect("ROOM01", "ann", before_reload)
+        await connections.connect("ROOM01", "ann", after_reload)
+        connections.disconnect("ROOM01", "ann", before_reload)
+        await connections.send_to("ROOM01", "ann", {"type": "pong"})
+
+    asyncio.run(scenario())
+
+    assert connections.connected_ids("ROOM01") == {"ann"}
+    assert after_reload.sent == [{"type": "pong"}]
+
+
+def test_a_message_for_a_player_who_is_offline_is_dropped():
+    asyncio.run(ConnectionManager().send_to("ROOM01", "ann", {"type": "pong"}))
+
+
 @contextmanager
 def game_started(client):
     """Connect both players, let Ann hide the first card and Ben the second, and
