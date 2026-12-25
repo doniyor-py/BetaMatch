@@ -27,8 +27,8 @@ It works on phones too, in light and dark mode, and with just a keyboard:
 - **Asking about a name is a guess.** The server recognises "is it mbappe" as
   Mbappé. With two Ronaldos on the board, "Is it Ronaldo?" stays a question.
 - **Suggested questions** are the ones that come closest to splitting the faces
-  that are still up in half. After an answer, one click flips down every face it
-  rules out.
+  that are still up in half. One click flips down every face the answers so far
+  rule out.
 - **The rules don't know about the web.** `game.py` and `rooms.py` are plain
   Python, so they are tested without a server.
 - **A script builds the deck** from Wikidata and Wikimedia Commons. It only keeps
