@@ -17,7 +17,7 @@ export function Waiting({ code, opponent }: Props) {
       </h2>
       <p>Tell them the room code, or send them the link.</p>
       <p className="code-tiles">
-        <span className="sr-only">{code}</span>
+        <span className="sr-only">{[...code].join(" ")}</span>
         {[...code].map((letter, i) => (
           <span key={i} aria-hidden="true">
             {letter}
