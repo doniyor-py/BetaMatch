@@ -9,7 +9,7 @@ export function TurnReminder({
   flipOffer,
   onSurprise,
   onStartGuess,
-}: TurnProps) {
+}: Omit<TurnProps, "opponentLeft">) {
   switch (game.phase) {
     case "choosing":
       if (game.your_character) {

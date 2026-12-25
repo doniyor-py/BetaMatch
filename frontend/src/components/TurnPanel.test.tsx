@@ -5,7 +5,7 @@ import { view } from "../test-helpers";
 import type { GameView } from "../types";
 import { TurnPanel } from "./TurnPanel";
 
-function renderPanel(game: GameView) {
+function renderPanel(game: GameView, opponentLeft = false) {
   const send = vi.fn();
   const onSurprise = vi.fn();
   const onStartGuess = vi.fn();
@@ -13,6 +13,7 @@ function renderPanel(game: GameView) {
     <TurnPanel
       game={game}
       opponent="Ben"
+      opponentLeft={opponentLeft}
       send={send}
       flipOffer={<button>Flip them down</button>}
       onSurprise={onSurprise}
@@ -34,6 +35,21 @@ describe("TurnPanel", () => {
     renderPanel(game);
 
     expect(screen.getByRole("heading").closest("section")?.className).toBe(className);
+  });
+
+  it("has no moves to offer once the other player has left", () => {
+    renderPanel(view(), true);
+
+    const heading = screen.getByRole("heading", { name: "This game has stopped" });
+    expect(heading.closest("section")?.className).toBe("card turn");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("still shows how the game ended, but not another one, without the other player", () => {
+    renderPanel(view({ phase: "over", you_won: true }), true);
+
+    expect(screen.getByRole("heading").textContent).toBe("You won!");
+    expect(screen.queryByRole("button", { name: "Play again" })).toBeNull();
   });
 
   it("asks the player to pick a character when the game starts", () => {

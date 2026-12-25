@@ -21,6 +21,7 @@ function renderConversation(
       myName="Ann"
       mySeat={0}
       opponent="Ben"
+      opponentLeft={false}
       send={send}
     />
   );

@@ -15,12 +15,14 @@ import { TurnReminder } from "./TurnReminder";
 interface Props {
   game: GameView;
   opponent: string;
+  /** They've left for good, so there are no more moves. */
+  opponentLeft: boolean;
   board: FlippedCards;
   error: string | null;
   send: (message: ClientMessage) => void;
 }
 
-export function Game({ game, opponent, board, error, send }: Props) {
+export function Game({ game, opponent, opponentLeft, board, error, send }: Props) {
   const { cards } = game;
   const { dealt, flipped, toggle, flipDown, undo } = board;
   const [mode, setMode] = useState<"flip" | "look" | "guess">("flip");
@@ -41,8 +43,8 @@ export function Game({ game, opponent, board, error, send }: Props) {
 
   // A click on a card flips it, except while you choose your own character,
   // guess theirs, or just want to see who someone is.
-  const choosing = game.phase === "choosing" && game.your_character === null;
-  const canGuess = game.phase === "asking" && game.your_turn;
+  const choosing = game.phase === "choosing" && game.your_character === null && !opponentLeft;
+  const canGuess = game.phase === "asking" && game.your_turn && !opponentLeft;
   // Guess mode only makes sense on your own turn. If the turn moves on, leave it.
   if (mode === "guess" && !canGuess) {
     setMode("flip");
@@ -166,7 +168,7 @@ export function Game({ game, opponent, board, error, send }: Props) {
         </button>
       </>
     );
-  } else if (!panelInView) {
+  } else if (!panelInView && !opponentLeft) {
     bar = (
       <TurnReminder
         game={game}
@@ -185,6 +187,7 @@ export function Game({ game, opponent, board, error, send }: Props) {
         ref={panelRef}
         game={game}
         opponent={opponent}
+        opponentLeft={opponentLeft}
         send={send}
         flipOffer={flipOffer}
         onSurprise={surprise}

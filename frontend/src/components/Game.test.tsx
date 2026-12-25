@@ -13,7 +13,16 @@ const PEOPLE = [
 
 function TestGame({ game, send }: { game: GameView; send: () => void }) {
   const board = useFlippedCards("p1", game.cards);
-  return <Game game={game} opponent="Ben" board={board} error={null} send={send} />;
+  return (
+    <Game
+      game={game}
+      opponent="Ben"
+      opponentLeft={false}
+      board={board}
+      error={null}
+      send={send}
+    />
+  );
 }
 
 function renderGame(game: GameView) {

@@ -21,6 +21,8 @@ interface Props {
   mySeat: Seat;
   /** undefined until a friend has joined. */
   opponent: string | undefined;
+  /** They've left for good, so there's nobody to write to. */
+  opponentLeft: boolean;
   send: Send;
 }
 
@@ -35,7 +37,16 @@ function Who({ speaker }: { speaker: Speaker }) {
 }
 
 /** Questions, answers and chat in one thread, with one box to write in. */
-export function Conversation({ thread, game, flipped, myName, mySeat, opponent, send }: Props) {
+export function Conversation({
+  thread,
+  game,
+  flipped,
+  myName,
+  mySeat,
+  opponent,
+  opponentLeft,
+  send,
+}: Props) {
   const me: Speaker = { name: myName, seat: mySeat };
   const them: Speaker = { name: opponent ?? "your friend", seat: mySeat === 0 ? 1 : 0 };
   const listRef = useRef<HTMLOListElement>(null);
@@ -77,7 +88,9 @@ export function Conversation({ thread, game, flipped, myName, mySeat, opponent, 
           </li>
         )}
       </ol>
-      <Composer canAsk={canAsk} ideas={ideas} opponent={them.name} send={send} />
+      {!opponentLeft && (
+        <Composer canAsk={canAsk} ideas={ideas} opponent={them.name} send={send} />
+      )}
     </section>
   );
 }

@@ -12,6 +12,8 @@ type Send = (message: ClientMessage) => void;
 export interface TurnProps {
   game: GameView;
   opponent: string;
+  /** They've left for good, so there are no more moves. */
+  opponentLeft: boolean;
   send: Send;
   /** An offer to flip down the faces that the last answer ruled out. */
   flipOffer: ReactNode;
@@ -23,10 +25,11 @@ export interface TurnProps {
 
 /** What this player can do right now. Every move goes to the server, which decides what happens. */
 export function TurnPanel({ ref, ...props }: TurnProps & { ref?: Ref<HTMLElement> }) {
-  const { game } = props;
+  const { game, opponentLeft } = props;
   const mine = game.cards.find((card) => card.id === game.your_character);
   const ending = game.you_won ? "won" : "lost";
-  const state = game.phase === "over" ? ending : toMove(game).you && "to-move";
+  const state =
+    game.phase === "over" ? ending : !opponentLeft && toMove(game).you && "to-move";
 
   return (
     <section ref={ref} className={state ? `card turn ${state}` : "card turn"}>
@@ -50,11 +53,21 @@ function TurnBody({
   game,
   mine,
   opponent,
+  opponentLeft,
   send,
   flipOffer,
   onSurprise,
   onStartGuess,
 }: TurnProps & { mine: Person | undefined }) {
+  if (opponentLeft && game.phase !== "over") {
+    return (
+      <>
+        <h2>This game has stopped</h2>
+        <p className="muted">It can't go on without {opponent}.</p>
+      </>
+    );
+  }
+
   if (game.phase === "choosing") {
     if (!mine) {
       return (
@@ -96,11 +109,13 @@ function TurnBody({
             </p>
           </div>
         )}
-        <div>
-          <button type="button" className="primary" onClick={() => send({ type: "rematch" })}>
-            Play again
-          </button>
-        </div>
+        {!opponentLeft && (
+          <div>
+            <button type="button" className="primary" onClick={() => send({ type: "rematch" })}>
+              Play again
+            </button>
+          </div>
+        )}
       </>
     );
   }

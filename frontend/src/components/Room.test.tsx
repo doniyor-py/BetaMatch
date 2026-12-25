@@ -90,6 +90,8 @@ describe("Room", () => {
     const { onLeave } = renderRoom(presence({ online: false, left: true }), GAME);
 
     expect(screen.getByText(/Ben has left the game/)).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull(); // nobody to write to
+    expect(document.title).toBe("BetaMatch"); // and not "Your turn"
     fireEvent.click(screen.getByRole("button", { name: "Start a new room" }));
 
     expect(onLeave).toHaveBeenCalledOnce();
