@@ -228,6 +228,21 @@ describe("the board", () => {
 });
 
 describe("guessing", () => {
+  it("is only possible on the player's own turn", () => {
+    const send = vi.fn();
+    const { rerender } = render(<TestGame game={view()} send={send} />);
+    click("Make a guess");
+    fireEvent.click(face("Lena"));
+
+    // They ask a question first, so they have to wait for the answer.
+    rerender(<TestGame game={view({ phase: "answering", question: "Hat?" })} send={send} />);
+    expect(screen.queryByRole("button", { name: "Guess Lena" })).toBeNull();
+
+    click("Who is it?");
+    fireEvent.click(face("Lena"));
+    expect(screen.queryByRole("button", { name: "Guess Lena" })).toBeNull();
+  });
+
   it("guesses the picked card in guess mode", () => {
     const send = renderGame(view());
 
@@ -267,6 +282,19 @@ describe("flipping down everyone an answer rules out", () => {
 
     click("Undo flip");
     expect(cards.some((card) => isDown(card.name))).toBe(false);
+  });
+
+  it("goes by all the answers to the player's own questions, and only those", () => {
+    const history: AnsweredQuestion[] = [
+      { you_asked: true, question: "Is it a man?", answer: false, guess: null },
+      { you_asked: true, question: "Is it Ann?", answer: false, guess: "ann" },
+      { you_asked: false, question: "Is it a woman?", answer: false, guess: null },
+    ];
+    renderGame(view({ cards, history }));
+
+    click(/your answers ruled out/);
+
+    expect(cards.map((card) => isDown(card.name))).toEqual([true, false, true, false]);
   });
 
   it("only counts faces that are still up", () => {
