@@ -3,6 +3,7 @@ from contextlib import contextmanager
 
 import pytest
 from fastapi import WebSocketDisconnect
+from starlette.websockets import WebSocketDisconnected
 
 from app.connections import ConnectionManager
 from app.main import MAX_CHAT_LENGTH
@@ -194,6 +195,23 @@ def test_an_old_connection_that_closes_late_leaves_the_new_one_alone():
 
     assert connections.connected_ids("ROOM01") == {"ann"}
     assert after_reload.sent == [{"type": "pong"}]
+
+
+@pytest.mark.parametrize("error", [WebSocketDisconnect(code=1006), WebSocketDisconnected()])
+def test_a_socket_that_fails_does_not_stop_a_move(error):
+    connections = ConnectionManager()
+    dropped = FakeSocket()
+
+    async def fail(message):
+        raise error
+
+    dropped.send_json = fail
+
+    async def scenario():
+        await connections.connect("ROOM01", "ann", dropped)
+        await connections.send_to("ROOM01", "ann", {"type": "pong"})
+
+    asyncio.run(scenario())  # no exception
 
 
 def test_a_message_for_a_player_who_is_offline_is_dropped():
@@ -416,6 +434,54 @@ def test_both_players_may_ask_for_a_rematch(client):
 
     # The same new game, and no complaint that it isn't finished yet.
     assert (second["type"], second["cards"]) == ("game", first["cards"])
+
+
+@pytest.mark.parametrize("host_reloads", [True, False])
+def test_a_player_who_reloads_sees_their_own_character(client, host_reloads):
+    code, *ids = make_room(client)
+    with (
+        client.websocket_connect(f"/ws/{code}/{ids[0]}") as ann,
+        client.websocket_connect(f"/ws/{code}/{ids[1]}") as ben,
+    ):
+        while (game := ben.receive_json())["type"] != "game":
+            pass
+        cards = [card["id"] for card in game["cards"]]
+        ann.send_json({"type": "choose", "character_id": cards[0]})
+        ben.receive_json()
+        ben.send_json({"type": "choose", "character_id": cards[1]})
+        ben.receive_json()
+
+        seat = 0 if host_reloads else 1
+        with client.websocket_connect(f"/ws/{code}/{ids[seat]}") as reloaded:
+            reloaded.receive_json()  # presence
+            game = reloaded.receive_json()
+
+    assert game["your_character"] == cards[seat]
+    assert cards[1 - seat] not in (game["your_character"], game["their_character"])
+
+
+@pytest.mark.parametrize("text", ["", "   ", None])
+def test_an_empty_question_or_chat_message_goes_nowhere(client, text):
+    with game_started(client) as (asker, answerer, *_):
+        asker.send_json({"type": "chat", "text": text})
+        asker.send_json({"type": "ask", "text": text})
+        reply = asker.receive_json()
+        asker.send_json({"type": "ask", "text": "Hat?"})
+        next_for_answerer = answerer.receive_json()
+
+    assert reply == {"type": "error", "message": "Type a question first"}
+    assert next_for_answerer["question"] == "Hat?"
+
+
+def test_a_code_in_small_letters_leads_to_the_same_room(client):
+    code, ann_id, ben_id = make_room(client)
+    with (
+        client.websocket_connect(f"/ws/{code}/{ann_id}") as ann,
+        client.websocket_connect(f"/ws/{code.lower()}/{ben_id}"),
+    ):
+        ann.receive_json()
+
+        assert ann.receive_json() == presence(ann_online=True, ben_online=True)
 
 
 def test_a_rematch_waits_for_a_player_who_lost_their_connection(client):
