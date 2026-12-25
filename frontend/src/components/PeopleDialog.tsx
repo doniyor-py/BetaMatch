@@ -41,6 +41,10 @@ export function PeopleDialog({ people, choice, onChange, onClose }: Props) {
         placeholder="A name, country or job"
         aria-label="Search people"
         onChange={(event) => setSearch(event.target.value)}
+        onKeyDown={(event) => {
+          // Safari's search box keeps Escape for itself, even when it's empty.
+          if (event.key === "Escape" && !search) event.currentTarget.closest("dialog")?.close();
+        }}
       />
       <div className="chips" role="group" aria-label="Known for">
         {(Object.keys(FIELDS) as Category[]).map((id) => (

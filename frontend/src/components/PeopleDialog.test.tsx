@@ -53,6 +53,20 @@ describe("PeopleDialog", () => {
     expect(status()).toBe(`${PEOPLE.length} in the game`);
   });
 
+  it("closes on Escape in the empty search box, but not while there's text to clear", () => {
+    render(<TestDialog />);
+    const box = screen.getByRole("searchbox");
+    const dialog = screen.getByRole<HTMLDialogElement>("dialog");
+    fireEvent.change(box, { target: { value: "le" } });
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(dialog.open).toBe(true);
+
+    fireEvent.change(box, { target: { value: "" } });
+    fireEvent.keyDown(box, { key: "Escape" });
+
+    expect(dialog.open).toBe(false);
+  });
+
   it("finds people by name, country or job, however it's typed", () => {
     render(<TestDialog />);
 
