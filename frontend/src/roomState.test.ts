@@ -10,6 +10,14 @@ const rematch = view({ cards: [LENA, HIRO], phase: "choosing", your_character: n
 const kinds = (state: RoomState) => state.thread.map((item) => item.kind);
 
 describe("roomReducer", () => {
+  it("says only once who won, also after a reconnect", () => {
+    const over = { type: "game", ...game, phase: "over", you_won: true } as const;
+
+    const state = roomReducer(roomReducer(initialRoomState, over), over);
+
+    expect(kinds(state)).toEqual(["result"]);
+  });
+
   it("replaces the player list on presence", () => {
     const players = [
       { name: "Ann", online: true, left: false },

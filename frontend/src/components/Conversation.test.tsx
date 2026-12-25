@@ -39,6 +39,21 @@ function type(text: string) {
 }
 
 describe("Conversation", () => {
+  it("shows the player's own question while it waits for an answer", () => {
+    renderConversation(view({ phase: "answering", question: "Hat?" }));
+
+    expect(screen.getByRole("listitem").textContent).toBe("Ann Hat?Waiting…");
+  });
+
+  it("scrolls to the newest line", () => {
+    vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(500);
+
+    renderConversation(view(), [{ id: 1, kind: "chat", from: "Ben", seat: 1, text: "hi" }]);
+
+    expect(screen.getByRole("list").scrollTop).toBe(500);
+    vi.restoreAllMocks();
+  });
+
   it("sends chat when it isn't the player's turn to ask", () => {
     const send = renderConversation(view({ your_turn: false }));
 

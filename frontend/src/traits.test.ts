@@ -37,6 +37,14 @@ function answered(question: string, answer: boolean | null, guess: string | null
 const names = (people: Person[]) => people.map((p) => p.name);
 
 describe("traitOf", () => {
+  it("is unsure whether an actor sings, or someone else from film and TV acts", () => {
+    const star = person("Star", { category: "screen", about: "American actress" });
+    const host = person("Host", { category: "screen", about: "American comedian" });
+
+    expect(traitOf("Is she a singer?", [star])!.test(star)).toBeNull();
+    expect(traitOf("Is she an actress?", [host])!.test(host)).toBeNull();
+  });
+
   it.each([
     // The suggested questions, and the ways people type them.
     ["Is this person a woman?", [false, true, false]],
