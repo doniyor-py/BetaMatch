@@ -506,6 +506,11 @@ legend {
   letter-spacing: 0.15em;
 }
 
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
 .join-row input::placeholder {
   font-family: system-ui, sans-serif;
   letter-spacing: normal;
@@ -1707,5 +1712,42 @@ button.no {
 
   .card-name {
     --min-size: 10.5px;
+  }
+}
+
+/* Zoomed in very far, a screen has room for a few lines: leave them to the board. */
+@media (max-height: 300px) {
+  .room > .banner {
+    position: static;
+  }
+
+  .action-bar {
+    gap: 0.3rem 0.6rem;
+    padding-block: 0.4rem;
+  }
+
+  .action-bar :is(.avatar, small) {
+    display: none;
+  }
+
+  .action-bar .close {
+    top: 0.3rem;
+  }
+}
+
+/* High contrast swaps every background for one color: show on and off in another way. */
+@media (forced-colors: active) {
+  .switch input {
+    appearance: auto;
+  }
+
+  .switch input::before {
+    display: none;
+  }
+
+  button[aria-pressed="true"]:not(.down) {
+    forced-color-adjust: none;
+    background: SelectedItem;
+    color: SelectedItemText;
   }
 }
