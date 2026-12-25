@@ -1768,6 +1768,11 @@ button.no {
   }
 }
 
+/* About as tall as the choices that take its place, so the buttons don't jump. */
+.people-loading {
+  min-height: 30rem;
+}
+
 /* A phone held sideways is too low for a list that scrolls by itself, so the
    whole dialog scrolls. */
 @media (max-height: 500px) {

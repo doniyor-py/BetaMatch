@@ -219,7 +219,7 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
                   </button>
                 </p>
               ) : (
-                <p className="muted">Loading the people…</p>
+                <p className="muted people-loading">Loading the people…</p>
               )}
               <button type="submit" className="primary" disabled={busy || !canCreate}>
                 Create a room
