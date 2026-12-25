@@ -1,6 +1,6 @@
 """Build the deck of famous people from Wikidata and Wikimedia Commons.
 
-    python3 scripts/build_deck.py                    # look up new people only
+    python3 scripts/build_deck.py                    # look up new people and photos
     python3 scripts/build_deck.py --refresh "Adele"  # look these people up again
     python3 scripts/build_deck.py --refresh          # look everyone up again
 

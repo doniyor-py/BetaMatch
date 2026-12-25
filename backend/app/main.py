@@ -54,7 +54,7 @@ connections = ConnectionManager()
 
 # Serve the built React app at "/". Frontend routes are low priority: the API
 # and socket routes below are always matched first. check_dir=False lets the
-# API start before the frontend is built; "/" answers 404 until it is.
+# API start before the frontend is built; until then "/" is a server error.
 app.frontend("/", directory=FRONTEND_DIR, check_dir=False)
 
 # How long browsers may keep a file without asking for it again, by path.

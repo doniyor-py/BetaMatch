@@ -1,7 +1,7 @@
 """Live WebSocket connections, grouped by room.
 
 This module only deals with sockets. It knows room codes and player IDs, but
-nothing about names or game rules (that's rooms.py).
+nothing about names or game rules (that's rooms.py and game.py).
 """
 
 from typing import Any
