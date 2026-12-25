@@ -106,14 +106,24 @@ export function useRoomSocket(ticket: Ticket) {
       }
     }
 
+    // Chrome keeps a page that was left, socket and all, in case the player presses
+    // Back. The other player should see that nobody is there.
+    function hangUp() {
+      socket?.close();
+    }
+
     open();
     const pingTimer = setInterval(checkConnection, PING_EVERY_MS);
     document.addEventListener("visibilitychange", wakeUp);
+    window.addEventListener("pagehide", hangUp);
+    window.addEventListener("pageshow", wakeUp);
     window.addEventListener("online", wakeUp);
     window.addEventListener("storage", wakeUp);
     return () => {
       stopped = true;
       document.removeEventListener("visibilitychange", wakeUp);
+      window.removeEventListener("pagehide", hangUp);
+      window.removeEventListener("pageshow", wakeUp);
       window.removeEventListener("online", wakeUp);
       window.removeEventListener("storage", wakeUp);
       clearInterval(pingTimer);

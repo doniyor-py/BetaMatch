@@ -132,6 +132,18 @@ describe("useRoomSocket", () => {
     expect(latestSocket().sent).toEqual([{ type: "ping" }]);
   });
 
+  it("hangs up when the player leaves the page, and connects again if they go back", () => {
+    renderHook(() => useRoomSocket(ticket));
+    act(() => latestSocket().serverAccepts());
+    const left = latestSocket();
+
+    act(() => window.dispatchEvent(new Event("pagehide")));
+    expect(left.readyState).toBe(FakeSocket.CLOSED);
+
+    act(() => window.dispatchEvent(new Event("pageshow")));
+    expect(latestSocket()).not.toBe(left);
+  });
+
   it("hands the game over to another tab of the same player", () => {
     const { result } = renderHook(() => useRoomSocket(ticket));
     act(() => latestSocket().serverAccepts());
