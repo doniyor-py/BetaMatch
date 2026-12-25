@@ -67,6 +67,18 @@ describe("Room", () => {
     expect(toMove()).toContain("Ben");
   });
 
+  it("tells screen readers what to do, from the start of the game", () => {
+    const { socket } = renderRoom(BOTH);
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("");
+
+    act(() => socket.serverSends(GAME));
+    expect(status.textContent).toBe("Your turn");
+
+    act(() => socket.serverSends({ type: "game", ...view({ your_turn: false }) }));
+    expect(status.textContent).toBe("Waiting for Ben");
+  });
+
   it("says that a player who lost their connection may be back", () => {
     renderRoom(presence({ online: false }), GAME);
 

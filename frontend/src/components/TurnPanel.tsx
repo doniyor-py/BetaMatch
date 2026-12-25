@@ -28,7 +28,7 @@ export function TurnPanel({ ref, ...props }: TurnProps & { ref?: Ref<HTMLElement
   const state = game.phase === "over" ? ending : toMove(game).you && "to-move";
 
   return (
-    <section ref={ref} className={state ? `card turn ${state}` : "card turn"} aria-live="polite">
+    <section ref={ref} className={state ? `card turn ${state}` : "card turn"}>
       {mine && (
         <div className="secret">
           <CardFace card={mine} />

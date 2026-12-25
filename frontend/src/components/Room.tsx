@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-import { tabTitle } from "../tabTitle";
+import { statusFor, tabTitle } from "../tabTitle";
 import { toMove } from "../turns";
 import type { Ticket } from "../types";
 import { useFlippedCards } from "../useFlippedCards";
@@ -22,6 +22,7 @@ export function Room({ ticket, onLeave }: Props) {
   const me = room.players[ticket.seat];
   const opponent = room.players[ticket.seat === 0 ? 1 : 0];
   const board = useFlippedCards(ticket.playerId, room.game?.cards);
+  const friend = opponent?.name ?? "Your friend";
   const score = room.game?.score;
   // Nothing to brag about before somebody has won a game.
   const showScore = score !== undefined && score.you + score.them > 0;
@@ -84,7 +85,7 @@ export function Room({ ticket, onLeave }: Props) {
   return (
     <div className="room">
       <header className="topbar">
-        <span className="brand small">BetaMatch</span>
+        <h1 className="brand small">BetaMatch</h1>
         <span className="room-code">
           Room <strong className="code">{ticket.code}</strong>
         </span>
@@ -142,12 +143,17 @@ export function Room({ ticket, onLeave }: Props) {
         )
       )}
 
-      <div className="layout">
+      {/* For screen readers. Always there, because they only speak when text changes. */}
+      <p className="sr-only" role="status">
+        {room.game && (statusFor(room.game, friend) ?? `Waiting for ${friend}`)}
+      </p>
+
+      <main className="layout">
         <div className="play">
           {room.game ? (
             <Game
               game={room.game}
-              opponent={opponent?.name ?? "Your friend"}
+              opponent={friend}
               board={board}
               error={room.error}
               send={room.send}
@@ -167,7 +173,7 @@ export function Room({ ticket, onLeave }: Props) {
             send={room.send}
           />
         </aside>
-      </div>
+      </main>
 
       <PhotoCredits />
     </div>
