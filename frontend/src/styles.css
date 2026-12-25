@@ -1054,6 +1054,11 @@ progress::-moz-progress-bar {
 
 /* Turn panel */
 
+.turn,
+.action-bar {
+  overflow-wrap: anywhere; /* a question can be one long link */
+}
+
 .turn {
   display: flex;
   flex-wrap: wrap;
