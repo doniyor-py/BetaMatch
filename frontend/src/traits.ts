@@ -216,3 +216,9 @@ export function ruledOut({ question, answer, guess }: AnsweredQuestion, cards: P
   const trait = answer === null ? null : traitOf(question, cards);
   return trait ? cards.filter((card) => trait.test(card) === !answer) : [];
 }
+
+/** The cards that all the answers together leave, whether or not they're still up. */
+export function stillPossible(cards: Person[], history: AnsweredQuestion[]): Person[] {
+  const out = new Set(history.filter((q) => q.you_asked).flatMap((q) => ruledOut(q, cards)));
+  return cards.filter((card) => !out.has(card));
+}

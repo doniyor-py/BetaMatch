@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { ASK_BUTTON_ID, QUESTION_BOX_ID } from "../questionBox";
 import type { ThreadItem } from "../roomState";
-import { suggestQuestions, type Trait } from "../traits";
+import { stillPossible, suggestQuestions, type Trait } from "../traits";
 import type { ClientMessage, GameView, Seat } from "../types";
 import { AnswerPill } from "./TurnPanel";
 
@@ -54,7 +54,7 @@ export function Conversation({
   const canAsk = game?.phase === "asking" && game.your_turn;
   const ideas = canAsk
     ? suggestQuestions(
-        game.cards.filter((card) => !flipped.has(card.id)),
+        stillPossible(game.cards, game.history).filter((card) => !flipped.has(card.id)),
         game.history,
       )
     : [];

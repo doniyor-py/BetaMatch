@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { matches, searchWords } from "../people";
-import { ruledOut } from "../traits";
+import { stillPossible } from "../traits";
 import type { ClientMessage, GameView, Person } from "../types";
 import type { FlippedCards } from "../useFlippedCards";
 import { useInView } from "../useInView";
@@ -92,9 +92,9 @@ export function Game({ game, opponent, opponentLeft, board, error, send }: Props
     setPickedId(cards[Math.floor(Math.random() * cards.length)].id);
   }
 
-  // What this player's latest answer rules out, minus what is down already.
-  const lastAnswer = game.history.filter((question) => question.you_asked).at(-1);
-  const isOut = lastAnswer ? ruledOut(lastAnswer, stillUp) : [];
+  // What the answers so far rule out, minus what is down already.
+  const possible = new Set(stillPossible(cards, game.history));
+  const isOut = stillUp.filter((card) => !possible.has(card));
   const flipOffer = game.phase !== "over" && (isOut.length > 0 || undo) && (
     <div className="flip-offer">
       {isOut.length > 0 && (
@@ -103,7 +103,7 @@ export function Game({ game, opponent, opponentLeft, board, error, send }: Props
           className="primary"
           onClick={() => flipDown(isOut.map((card) => card.id))}
         >
-          Flip down the {isOut.length === 1 ? "face" : `${isOut.length} faces`} it rules out
+          Flip down the {isOut.length === 1 ? "face" : `${isOut.length} faces`} your answers ruled out
         </button>
       )}
       {undo && (

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { person } from "./test-helpers";
-import { ruledOut, suggestQuestions, traitOf } from "./traits";
+import { ruledOut, stillPossible, suggestQuestions, traitOf } from "./traits";
 import type { AnsweredQuestion, Person } from "./types";
 
 const messi = person("Messi", {
@@ -115,6 +115,15 @@ describe("suggestQuestions", () => {
 
   it("has nothing to suggest when all faces are alike", () => {
     expect(ask([], [person("A"), person("B")])).toEqual([]);
+  });
+});
+
+describe("stillPossible", () => {
+  it("puts all of this player's answers together", () => {
+    const theirs = { ...answered("Is it a woman?", true), you_asked: false };
+    const history = [answered("Is it an actor?", true), answered("messi?", false, "messi"), theirs];
+
+    expect(names(stillPossible(CARDS, history))).toEqual(["Adele"]);
   });
 });
 
