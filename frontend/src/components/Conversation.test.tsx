@@ -118,7 +118,7 @@ describe("Conversation", () => {
       { id: 2, kind: "question", you_asked: true, question: "Glasses?", answer: false, guess: null },
       { id: 3, kind: "question", you_asked: true, question: "Rich?", answer: null, guess: null },
       { id: 4, kind: "question", you_asked: false, question: "Is it Hiro?", answer: true, guess: "hiro" },
-      { id: 5, kind: "result", you_won: false },
+      { id: 5, kind: "result", you_won: false, they_hid: "Lena" },
     ]);
 
     const lines = screen.getAllByRole("listitem").map((line) => line.textContent);

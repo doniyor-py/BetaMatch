@@ -118,7 +118,13 @@ function Line({ item, me, them }: { item: ThreadItem; me: Speaker; them: Speaker
     case "new_game":
       return <li className="marker">New game</li>;
     case "result":
-      return <li className="marker">{item.you_won ? "You won!" : `${them.name} won`}</li>;
+      // The panel says it too, but only until somebody starts the next game.
+      return (
+        <li className="marker">
+          {item.you_won ? "You won!" : `${them.name} won.`}
+          {item.they_hid && ` ${them.name} was hiding ${item.they_hid}.`}
+        </li>
+      );
   }
 }
 

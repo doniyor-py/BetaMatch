@@ -9,7 +9,7 @@ export type ThreadItem =
   | { id: number; kind: "chat"; from: string; seat: Seat; text: string }
   | ({ id: number; kind: "question" } & AnsweredQuestion)
   | { id: number; kind: "new_game" }
-  | { id: number; kind: "result"; you_won: boolean };
+  | { id: number; kind: "result"; you_won: boolean; they_hid: string | undefined };
 
 // A ThreadItem before it gets its id. The conditional type applies Omit to
 // each kind separately; Omit on the whole union would merge them into one shape.
@@ -72,7 +72,11 @@ export function roomReducer(state: RoomState, action: RoomAction): RoomState {
       if (isNewGame) {
         // The old game ended while this player's phone was locked.
         if (previous.phase !== "over") {
-          items.push({ kind: "result", you_won: action.score.you > previous.score.you });
+          items.push({
+            kind: "result",
+            you_won: action.score.you > previous.score.you,
+            they_hid: undefined, // too late to find out
+          });
         }
         // The old game's lines stay, under a divider.
         items.push({ kind: "new_game" });
@@ -81,7 +85,8 @@ export function roomReducer(state: RoomState, action: RoomAction): RoomState {
         items.push({ kind: "question", ...question });
       }
       if (action.phase === "over" && (isNewGame || previous?.phase !== "over")) {
-        items.push({ kind: "result", you_won: action.you_won === true });
+        const theirs = action.cards.find((card) => card.id === action.their_character);
+        items.push({ kind: "result", you_won: action.you_won === true, they_hid: theirs?.name });
       }
       return {
         ...state,
