@@ -36,6 +36,16 @@ def test_browsers_are_told_how_long_to_keep_files(client, path, rule):
     assert response.headers["cache-control"] == rule
 
 
+def test_other_websites_cannot_show_the_game_inside_their_page(client):
+    for path in ("/", "/people", "/faces/nobody.jpg"):
+        headers = client.get(path).headers
+        assert "frame-ancestors 'none'" in headers["content-security-policy"]
+        assert headers["x-content-type-options"] == "nosniff"
+
+    # The API docs need scripts from elsewhere.
+    assert "content-security-policy" not in client.get("/docs").headers
+
+
 def test_a_missing_photo_is_not_remembered(client):
     response = client.get("/faces/nobody.jpg")
 

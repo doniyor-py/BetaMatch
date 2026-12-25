@@ -1,10 +1,63 @@
 # BetaMatch
 
-A real-time guessing game for two players. You both see the same board of
-famous people, and each of you secretly picks one. Take turns asking yes/no
-questions, flip down the faces each answer rules out, and be the first to guess
-who the other player is hiding. To guess, ask "Is it Adele?" or pick a face: a
-right guess wins, a wrong one ends your turn.
+A real-time guessing game for two players, with 843 famous people.
+
+**Play it at [betamatch.onrender.com](https://betamatch.onrender.com).** After a
+quiet spell the server needs about a minute to wake up.
+
+![The board in the middle of a game, with the conversation next to it](docs/game.jpg)
+
+You both see the same board of famous people, and each of you secretly picks
+one. Take turns asking yes/no questions, flip down the faces each answer rules
+out, and be the first to guess who the other player is hiding. To guess, ask
+"Is it Adele?" or pick a face: a right guess wins, a wrong one ends your turn.
+
+It works on phones too, in light and dark mode, and with just a keyboard:
+
+<img src="docs/phone.jpg" width="260" alt="The same game on a phone">
+
+## What's interesting in the code
+
+- **The server decides everything.** The browser only sends moves. Each player
+  gets their own view of the game, and the other player's character isn't in it
+  until the game is over, so there is nothing to find in the developer tools.
+- **Lost connections are normal.** Phones drop them all the time. The page
+  notices, even when the socket still looks open, reconnects by itself and gets
+  the game back where it was.
+- **Asking about a name is a guess.** The server recognises "is it mbappe" as
+  Mbappé. With two Ronaldos on the board, "Is it Ronaldo?" stays a question.
+- **Suggested questions** are the ones that come closest to splitting the faces
+  that are still up in half. One click flips down every face the answers so far
+  rule out.
+- **The rules don't know about the web.** `game.py` and `rooms.py` are plain
+  Python, so they are tested without a server.
+- **A script builds the deck** from Wikidata and Wikimedia Commons. It only keeps
+  photos with a free licence, each with its credit.
+
+## How a move travels
+
+```mermaid
+sequenceDiagram
+    participant A as Ann's browser
+    participant S as Server
+    participant B as Ben's browser
+    A->>S: ask "Is this person from Japan?"
+    Note over S: game.py checks that it's Ann's turn
+    S->>A: Ann's view of the game
+    S->>B: Ben's view, with the question
+    B->>S: answer "no"
+    Note over S: game.py saves the answer, Ben asks next
+    S->>A: Ann's new view
+    S->>B: Ben's new view
+```
+
+- `backend/`: FastAPI. Rooms are created and joined over HTTP; questions,
+  answers, guesses and chat travel over one WebSocket per player.
+- `frontend/`: React and TypeScript, built with Vite. FastAPI serves the built
+  app, so in normal use everything runs from a single server.
+
+Rooms live in the server's memory. There is no database, and only one server
+process.
 
 ## The people
 
@@ -28,80 +81,73 @@ free licences: CC0, public domain, CC BY, CC BY-SA and the UK's Open Government
 Licence 3. **Photo credits**, in the lobby and in every room, lists each photo's
 author and licence with a link to its Commons page.
 
-## How it's built
-
-- `backend/`: FastAPI. Rooms are created and joined over HTTP; questions,
-  answers, guesses and chat travel over one WebSocket per player. The game
-  rules are plain Python in `app/game.py`, and the server is the only source
-  of truth.
-- `frontend/`: React + TypeScript, built with Vite. FastAPI serves the built
-  app, so in normal use everything runs from a single server.
-
 ## Run it
 
-One-time setup (Python 3.12+ and Node 20+):
+You need Python 3.12 or newer, and Node 22.22.2+, 24.15+ or 26+. Every block
+below starts in the project's folder. On Windows, write `python` instead of
+`python3`, and `.venv\Scripts\` instead of `.venv/bin/`.
+
+Set it up once:
+
+```bash
+git clone https://github.com/doniyor-py/BetaMatch.git
+cd BetaMatch
+```
 
 ```bash
 cd backend
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 cd ../frontend
-npm install
+npm ci
+npm run build
 ```
 
-Build the frontend, then start the server:
+Start the server:
 
 ```bash
-cd frontend && npm run build
-cd ../backend && .venv/bin/uvicorn app.main:app --port 8000
+cd backend
+.venv/bin/uvicorn app.main:app --port 8000
 ```
 
-Open http://localhost:8000, create a room, and open the invite link in a second
-tab (each tab is its own player).
+Open http://localhost:8000 and create a room. To try both sides yourself, open
+the invite link in a second tab and choose **Join as a second player**.
 
 ### Working on the frontend
 
-Run the API and the Vite dev server side by side for instant reloads. Vite
-serves the page on port 5173 and forwards API and socket calls to port 8000.
+Vite shows every change at once. It serves the page on port 5173 and forwards
+API and socket calls to port 8000, so this takes two terminals:
 
 ```bash
-cd backend && .venv/bin/uvicorn app.main:app --reload
-cd frontend && npm run dev
+cd backend
+.venv/bin/uvicorn app.main:app --reload
+```
+
+```bash
+cd frontend
+npm run dev
+```
+
+Then open http://localhost:5173. For the server on port 8000, run
+`npm run build` again after a change.
+
+### Tests
+
+More than 500, and none of them needs a network connection:
+
+```bash
+cd backend
+.venv/bin/pytest
+cd ../frontend
+npm test
 ```
 
 ### Adding people
 
-`scripts/people.csv` has one line per person:
+The list is in `scripts/people.csv`, and [scripts/README.md](scripts/README.md)
+explains how to change it.
 
-| Column | What goes in it |
-| --- | --- |
-| `name` | The full name |
-| `card_name` | A shorter name, only if the full one is too long for a card |
-| `category` | `sport`, `music`, `screen`, `science`, `arts` or `history` |
-| `country`, `continent` | Where the host's choice looks for them |
-| `enwiki` | The title of their English Wikipedia article |
-| `photo` | A file on Commons, only if the main photo on Wikidata isn't a good one |
-| `crop` | The square to cut out of it: left, top and size, in % of the width |
-| `about` | Who they are, only if Wikidata's description isn't a good one |
-
-After changing it, run this on a Mac (it crops with `sips`, which is part of
-macOS):
-
-```bash
-python3 scripts/build_deck.py
-```
-
-The script takes the facts from Wikidata, checks each photo's licence on
-Commons, saves the photo in `frontend/public/faces` and writes
-`backend/app/people.json`. It leaves out anyone without a freely licensed photo
-and ends with a report of who was skipped and why. It needs nothing installed
-and waits between requests.
-
-Only people who are new or have a different `photo` are looked up. For the rest,
-for example after changing a `crop`, add `--refresh "Adele"`, or `--refresh` on
-its own to look everyone up again.
-
-## Play with friends
+## Play with friends on your own server
 
 **Same Wi-Fi:** start the server so other devices can reach it, then send
 friends `http://<your-computer's-IP>:8000` (on macOS, `ipconfig getifaddr en0`
@@ -112,7 +158,7 @@ cd backend && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
 **Anywhere:** keep the server running and open a temporary public tunnel, for
-example with [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/)
+example with [cloudflared](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
 (`brew install cloudflared`). It prints an `https://…trycloudflare.com` link to
 share; the page switches to a secure socket (`wss://`) by itself.
 
@@ -120,9 +166,9 @@ share; the page switches to a secure socket (`wss://`) by itself.
 cloudflared tunnel --url http://localhost:8000
 ```
 
-Rooms live in memory, so restarting the server ends every game. A room nobody
-has been connected to for 30 minutes is removed, and the server holds at most
-1000 rooms at once.
+Rooms live in memory, so restarting the server ends every game. A room closes
+when both players leave it, or after 30 minutes with nobody connected. The
+server holds at most 1000 rooms at once.
 
 ## Deploy
 
@@ -136,13 +182,14 @@ describes the service for [Render](https://render.com)'s free plan.
 3. Wait for the first build. Render shows the app's address, something like
    `https://betamatch.onrender.com`: that's the link to share.
 
-Every new commit on `main`, such as a merged pull request, deploys by itself.
-Nothing runs the tests first, so run them before you merge.
+Every commit on `main` that changes the app deploys by itself; changes to the
+README, docs, tests or scripts don't. Nothing runs the tests first, so run them
+before you merge.
 
 On the free plan:
 
-- The server sleeps after 15 minutes with no visitors. The next visit wakes it,
-  which takes about a minute.
+- The server sleeps after 15 minutes without any traffic. The next visit wakes
+  it, which takes about a minute.
 - Sleeping, redeploying or a restart ends every game in progress. Players see a
   notice and go back to the lobby.
 - Keep it to one instance: a second one wouldn't know the first one's rooms.
@@ -155,9 +202,7 @@ docker build -t betamatch .
 docker run -p 8000:8000 betamatch
 ```
 
-## Tests
+## Photos
 
-```bash
-cd backend && .venv/bin/pytest
-cd frontend && npm test
-```
+The photos keep their own licences. **Photo credits**, in the game, names every
+author and links to the original. They were cropped and resized to fit the cards.

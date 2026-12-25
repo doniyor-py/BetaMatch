@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { startQuestion } from "../questionBox";
 import type { ThreadItem } from "../roomState";
 import { person, view } from "../test-helpers";
 import type { GameView } from "../types";
@@ -12,7 +13,7 @@ function renderConversation(
   flipped: string[] = [],
 ) {
   const send = vi.fn(() => true);
-  render(
+  const conversation = (game: GameView | null, thread: ThreadItem[]) => (
     <Conversation
       thread={thread}
       game={game}
@@ -20,17 +21,39 @@ function renderConversation(
       myName="Ann"
       mySeat={0}
       opponent="Ben"
+      opponentLeft={false}
       send={send}
-    />,
+    />
   );
+  const { rerender } = render(conversation(game, thread));
+  updateGame = (next) => rerender(conversation(next, thread));
+  updateThread = (next) => rerender(conversation(game, next));
   return send;
 }
+/** What the server sends next. */
+let updateGame: (game: GameView) => void;
+let updateThread: (thread: ThreadItem[]) => void;
 
 function type(text: string) {
   fireEvent.change(screen.getByRole("textbox"), { target: { value: text } });
 }
 
 describe("Conversation", () => {
+  it("shows the player's own question while it waits for an answer", () => {
+    renderConversation(view({ phase: "answering", question: "Hat?" }));
+
+    expect(screen.getByRole("listitem").textContent).toBe("Ann Hat?Waiting…");
+  });
+
+  it("scrolls to the newest line", () => {
+    vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(500);
+
+    renderConversation(view(), [{ id: 1, kind: "chat", from: "Ben", seat: 1, text: "hi" }]);
+
+    expect(screen.getByRole("list").scrollTop).toBe(500);
+    vi.restoreAllMocks();
+  });
+
   it("sends chat when it isn't the player's turn to ask", () => {
     const send = renderConversation(view({ your_turn: false }));
 
@@ -70,13 +93,75 @@ describe("Conversation", () => {
     expect(send).toHaveBeenCalledWith({ type: "chat", text: "thinking…" });
   });
 
+  it("doesn't turn a half-written chat message into a question", () => {
+    const send = renderConversation(view({ your_turn: false }));
+    type("haha good one");
+
+    updateGame(view());
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(send).toHaveBeenCalledWith({ type: "chat", text: "haha good one" });
+  });
+
+  it("puts the cursor in the box when the player's turn starts, unless they're typing elsewhere", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    const search = document.body.appendChild(document.createElement("input"));
+    renderConversation(view({ your_turn: false }));
+    const box = screen.getByRole("textbox", { name: "Chat message" });
+
+    updateGame(view());
+    expect(document.activeElement).toBe(box);
+
+    updateGame(view({ your_turn: false }));
+    search.focus();
+    updateGame(view());
+    expect(document.activeElement).toBe(search);
+    search.remove();
+    vi.unstubAllGlobals();
+  });
+
+  it("is ready for a question when the player asks for that elsewhere", () => {
+    renderConversation(view());
+    fireEvent.click(screen.getByRole("button", { name: "Chat" }));
+
+    act(startQuestion);
+
+    expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Your question" }));
+  });
+
+  it("shows a chat message on top while the conversation is off screen", () => {
+    let scrolledTo = (_isIntersecting: boolean) => {};
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(report: (entries: { isIntersecting: boolean }[]) => void) {
+          scrolledTo = (isIntersecting) => act(() => report([{ isIntersecting }]));
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    renderConversation(view(), [{ id: 1, kind: "chat", from: "Ben", seat: 1, text: "Hello?" }]);
+    const toast = () => screen.queryByRole("button", { name: "Ben: Hello?" });
+
+    scrolledTo(false);
+    expect(toast()).toBeNull(); // it was on screen before
+
+    updateThread([{ id: 2, kind: "chat", from: "Ben", seat: 1, text: "Hello?" }]);
+    expect(toast()).toBeTruthy();
+
+    scrolledTo(true);
+    expect(toast()).toBeNull();
+    vi.unstubAllGlobals();
+  });
+
   it("shows questions with their answers next to the chat", () => {
     renderConversation(view(), [
       { id: 1, kind: "chat", from: "Ben", seat: 1, text: "hi" },
       { id: 2, kind: "question", you_asked: true, question: "Glasses?", answer: false, guess: null },
       { id: 3, kind: "question", you_asked: true, question: "Rich?", answer: null, guess: null },
       { id: 4, kind: "question", you_asked: false, question: "Is it Hiro?", answer: true, guess: "hiro" },
-      { id: 5, kind: "result", you_won: false },
+      { id: 5, kind: "result", you_won: false, they_hid: "Lena" },
     ]);
 
     const lines = screen.getAllByRole("listitem").map((line) => line.textContent);
@@ -85,7 +170,7 @@ describe("Conversation", () => {
       "Ann Glasses?No",
       "Ann Rich?Not sure",
       "Ben Is it Hiro?Right!",
-      "Ben won",
+      "Ben won. Ben was hiding Lena.",
     ]);
   });
 

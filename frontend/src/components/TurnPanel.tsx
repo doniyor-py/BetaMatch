@@ -1,5 +1,6 @@
 import type { ReactNode, Ref } from "react";
 
+import { startQuestion } from "../questionBox";
 import { traitOf } from "../traits";
 import { toMove } from "../turns";
 import type { AnsweredQuestion, ClientMessage, GameView, Person } from "../types";
@@ -8,9 +9,11 @@ import { PersonFacts } from "./PersonFacts";
 
 type Send = (message: ClientMessage) => void;
 
-interface Props {
+export interface TurnProps {
   game: GameView;
   opponent: string;
+  /** They've left for good, so there are no more moves. */
+  opponentLeft: boolean;
   send: Send;
   /** An offer to flip down the faces that the last answer ruled out. */
   flipOffer: ReactNode;
@@ -18,18 +21,18 @@ interface Props {
   onSurprise: () => void;
   /** Switch the board to guess mode, where a click picks a card. */
   onStartGuess: () => void;
-  ref?: Ref<HTMLElement>;
 }
 
 /** What this player can do right now. Every move goes to the server, which decides what happens. */
-export function TurnPanel({ ref, ...props }: Props) {
-  const { game } = props;
+export function TurnPanel({ ref, ...props }: TurnProps & { ref?: Ref<HTMLElement> }) {
+  const { game, opponentLeft } = props;
   const mine = game.cards.find((card) => card.id === game.your_character);
   const ending = game.you_won ? "won" : "lost";
-  const state = game.phase === "over" ? ending : toMove(game).you && "to-move";
+  const state =
+    game.phase === "over" ? ending : !opponentLeft && toMove(game).you && "to-move";
 
   return (
-    <section ref={ref} className={state ? `card turn ${state}` : "card turn"} aria-live="polite">
+    <section ref={ref} className={state ? `card turn ${state}` : "card turn"}>
       {mine && (
         <div className="secret">
           <CardFace card={mine} />
@@ -50,11 +53,21 @@ function TurnBody({
   game,
   mine,
   opponent,
+  opponentLeft,
   send,
   flipOffer,
   onSurprise,
   onStartGuess,
-}: Props & { mine: Person | undefined }) {
+}: TurnProps & { mine: Person | undefined }) {
+  if (opponentLeft && game.phase !== "over") {
+    return (
+      <>
+        <h2>This game has stopped</h2>
+        <p className="muted">It can't go on without {opponent}.</p>
+      </>
+    );
+  }
+
   if (game.phase === "choosing") {
     if (!mine) {
       return (
@@ -96,11 +109,13 @@ function TurnBody({
             </p>
           </div>
         )}
-        <div>
-          <button type="button" className="primary" onClick={() => send({ type: "rematch" })}>
-            Play again
-          </button>
-        </div>
+        {!opponentLeft && (
+          <div>
+            <button type="button" className="primary" onClick={() => send({ type: "rematch" })}>
+              Play again
+            </button>
+          </div>
+        )}
       </>
     );
   }
@@ -141,6 +156,13 @@ function TurnBody({
     );
   }
 
+  // On a phone the box to write in comes after the panel, for a screen reader even
+  // after the whole board.
+  const askAQuestion = (
+    <button type="button" className="link" onClick={startQuestion}>
+      Ask a yes/no question
+    </button>
+  );
   const makeAGuess = (
     <button type="button" className="link" onClick={onStartGuess}>
       Make a guess
@@ -155,11 +177,11 @@ function TurnBody({
       <LastMove game={game} opponent={opponent} />
       {flipOffer}
       {game.history.length > 0 ? (
-        <p className="muted">Ask a yes/no question, or {makeAGuess}.</p>
+        <p className="muted">{askAQuestion}, or {makeAGuess}.</p>
       ) : (
         <p className="muted">
-          Ask a yes/no question in the conversation. To guess, ask “Is it {example?.name}?” or{" "}
-          {makeAGuess}. A wrong guess ends your turn.
+          {askAQuestion} in the conversation. To guess, ask “Is it {example?.name}?” or {makeAGuess}.
+          A wrong guess ends your turn.
         </p>
       )}
     </>
@@ -201,7 +223,7 @@ export function AnswerPill({ question }: { question: AnsweredQuestion }) {
 }
 
 /** One line about the move just made, so nobody has to look for it in the conversation. */
-export function LastMove({ game, opponent }: Pick<Props, "game" | "opponent">) {
+export function LastMove({ game, opponent }: Pick<TurnProps, "game" | "opponent">) {
   const last = game.history.at(-1);
   if (!last) return null;
   if (last.guess) {

@@ -201,6 +201,12 @@ def test_simultaneous_joins_never_overfill_a_room(monkeypatch):
     assert len(room.players) == MAX_PLAYERS
 
 
+def test_a_huge_request_is_refused(client):
+    response = client.post("/rooms", json={"name": "Ann", "people": ["x" * 100] * 1000})
+
+    assert response.status_code == 413
+
+
 def full_room():
     """A room with Ann and Ben, both online, in their first game."""
     room = Room(code="ABCDEF", deck=Deck(PEOPLE, 50))

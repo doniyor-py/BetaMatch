@@ -126,6 +126,15 @@ def test_answering_passes_the_turn_and_records_the_question():
     ]
 
 
+def test_a_no_passes_the_turn_too():
+    game = new_game(turn="ann")
+
+    game.ask("ann", "Glasses?")
+    game.answer("ben", False)
+
+    assert game.turn == "ben"
+
+
 def test_not_sure_lets_the_same_player_ask_something_else():
     game = new_game(turn="ann")
 
@@ -195,10 +204,32 @@ def test_wrong_guess_passes_the_turn():
 
 @pytest.mark.parametrize(
     "question",
-    ["Is it Lena?", "is it lena", "Lena?", "Is your character Lena?", "Are you Lena?!"],
+    [
+        "Is it Lena?",
+        "is it lena",
+        "Lena?",
+        "Is your character Lena?",
+        "Is this person Lena?",
+        "Are you Lena?!",
+        "Is it Lena? 🤔",
+    ],
 )
 def test_a_question_that_names_a_character_is_a_guess(question):
     assert named_character(question, CARDS) is LENA
+
+
+@pytest.mark.parametrize(
+    ("name", "question"),
+    [
+        ("Son Heung-min", "Is it Son?"),
+        ("Son Heung-min", "Is it Heung-min?"),
+        ("Vinícius Júnior", "Is it Vinicius?"),
+        ("Vinícius Júnior", "Is it Vinicius Jr?"),
+    ],
+)
+def test_a_guess_can_use_the_name_everyone_knows(name, question):
+    someone = person(name)
+    assert named_character(question, [*CARDS, someone]) is someone
 
 
 @pytest.mark.parametrize(
@@ -207,6 +238,22 @@ def test_a_question_that_names_a_character_is_a_guess(question):
 )
 def test_other_questions_are_not_guesses(question):
     assert named_character(question, CARDS) is None
+
+
+@pytest.mark.parametrize(
+    ("name", "question"),
+    [
+        ("Jack Black", "Is he black?"),
+        ("Angus Young", "Is he young?"),
+        ("Stephen King", "King?"),
+        ("Alexander the Great", "Is he great?"),
+        ("Chris Brown", "Is he brown?"),
+    ],
+)
+def test_a_word_that_happens_to_be_a_last_name_is_not_a_guess(name, question):
+    someone = person(name)
+    assert named_character(question, [*CARDS, someone]) is None
+    assert named_character(f"Is it {name}?", [*CARDS, someone]) is someone
 
 
 def test_asking_for_the_right_name_wins_without_an_answer():
@@ -243,6 +290,15 @@ def test_guessing_an_unknown_character_is_rejected():
     with pytest.raises(GameError, match="Unknown character"):
         game.guess("ann", "nobody")
     assert game.phase is Phase.ASKING
+
+
+def test_a_game_cannot_go_on_forever(monkeypatch):
+    monkeypatch.setattr("app.game.MAX_HISTORY", 1)
+    game = new_game(turn="ann")
+    game.guess("ann", "zuri")
+
+    with pytest.raises(GameError, match="enough questions"):
+        game.ask("ben", "Hat?")
 
 
 def test_no_moves_after_the_game_is_over():

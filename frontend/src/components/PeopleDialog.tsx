@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { chosenPeople, include, MIN_PEOPLE, type Choice } from "../choice";
+import { include, MIN_PEOPLE, type Choice } from "../choice";
 import { byGroup, FIELDS, matches, searchWords } from "../people";
 import type { Category, Person } from "../types";
 import { CardFace } from "./CardFace";
@@ -8,7 +8,7 @@ import { CardName } from "./CardName";
 import { Dialog } from "./Dialog";
 
 interface Props {
-  /** Everyone the host can choose from. */
+  /** Everyone the host can choose from: only the best-known, if that's what they want. */
   people: Person[];
   choice: Choice;
   onChange: (choice: Choice) => void;
@@ -31,7 +31,7 @@ export function PeopleDialog({ people, choice, onChange, onClose }: Props) {
   const shown = everyone
     .filter(({ person, words }) => (!field || person.category === field) && matches(words, search))
     .map(({ person }) => person);
-  const count = chosenPeople(people, choice).length;
+  const count = people.filter((person) => !choice.without.has(person.id)).length;
 
   return (
     <Dialog title="Choose people" closeLabel="Done" className="people-dialog" onClose={onClose}>
@@ -41,6 +41,10 @@ export function PeopleDialog({ people, choice, onChange, onClose }: Props) {
         placeholder="A name, country or job"
         aria-label="Search people"
         onChange={(event) => setSearch(event.target.value)}
+        onKeyDown={(event) => {
+          // Safari's search box keeps Escape for itself, even when it's empty.
+          if (event.key === "Escape" && !search) event.currentTarget.closest("dialog")?.close();
+        }}
       />
       <div className="chips" role="group" aria-label="Known for">
         {(Object.keys(FIELDS) as Category[]).map((id) => (

@@ -16,8 +16,8 @@ const PEOPLE = [
   ),
 ];
 
-function TestDialog() {
-  const [choice, setChoice] = useState(EVERYONE);
+function TestDialog({ start = EVERYONE }) {
+  const [choice, setChoice] = useState(start);
   return <PeopleDialog people={PEOPLE} choice={choice} onChange={setChoice} onClose={() => {}} />;
 }
 
@@ -45,6 +45,26 @@ describe("PeopleDialog", () => {
 
     fireEvent.click(kofi);
     expect([kofi.checked, status()]).toEqual([true, "52 in the game"]);
+  });
+
+  it("counts everyone on the list when that is only the best-known people", () => {
+    render(<TestDialog start={{ ...EVERYONE, bestKnownOnly: true }} />);
+
+    expect(status()).toBe(`${PEOPLE.length} in the game`);
+  });
+
+  it("closes on Escape in the empty search box, but not while there's text to clear", () => {
+    render(<TestDialog />);
+    const box = screen.getByRole("searchbox");
+    const dialog = screen.getByRole<HTMLDialogElement>("dialog");
+    fireEvent.change(box, { target: { value: "le" } });
+    fireEvent.keyDown(box, { key: "Escape" });
+    expect(dialog.open).toBe(true);
+
+    fireEvent.change(box, { target: { value: "" } });
+    fireEvent.keyDown(box, { key: "Escape" });
+
+    expect(dialog.open).toBe(false);
   });
 
   it("finds people by name, country or job, however it's typed", () => {

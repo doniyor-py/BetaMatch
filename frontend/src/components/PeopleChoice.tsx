@@ -57,7 +57,7 @@ export function PeopleChoice({ people, choice, onChange }: Props) {
             label="People from Uzbekistan"
             hint={
               uzbekistan.chosen > 0
-                ? `${uzbekistan.chosen} people. Switch off if your friend won't know them.`
+                ? `${uzbekistan.chosen} ${uzbekistan.chosen === 1 ? "person" : "people"}. Switch off if your friend won't know them.`
                 : "Left out of this game."
             }
             checked={uzbekistan.chosen > 0}

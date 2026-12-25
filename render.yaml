@@ -16,5 +16,18 @@ services:
     branch: main
     # Redeploy whenever main gets a new commit, e.g. a merged pull request.
     autoDeployTrigger: commit
+    # But not when only these change: they aren't part of the running app, and
+    # every deploy ends the games in progress.
+    buildFilter:
+      ignoredPaths:
+        - README.md
+        - docs/**
+        - .gitignore
+        - backend/tests/**
+        - backend/pytest.ini
+        - backend/requirements-dev.txt
+        - frontend/src/**/*.test.*
+        - frontend/src/test-*.ts
+        - scripts/**
     # Never scale this past one instance: rooms live in the server's memory,
     # so a second instance would not know about the first one's rooms.

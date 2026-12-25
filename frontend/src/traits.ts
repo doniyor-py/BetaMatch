@@ -87,7 +87,10 @@ function job(name: string, words: RegExp, unsure: Category[], also: string[] = [
 }
 
 const FOOTBALLER: Trait = {
-  ...job("footballer", /footballer/i, [], ["a football player", "a soccer player"]),
+  kind: "job",
+  label: "A footballer?",
+  question: "Is this person a footballer?",
+  also: ["a football player", "a soccer player"],
   // Not "no" for a football manager: many of them used to play.
   test: ({ about }) => (/footballer/i.test(about) ? true : /football/i.test(about) ? null : false),
 };
@@ -212,4 +215,10 @@ export function ruledOut({ question, answer, guess }: AnsweredQuestion, cards: P
   }
   const trait = answer === null ? null : traitOf(question, cards);
   return trait ? cards.filter((card) => trait.test(card) === !answer) : [];
+}
+
+/** The cards that all the answers together leave, whether or not they're still up. */
+export function stillPossible(cards: Person[], history: AnsweredQuestion[]): Person[] {
+  const out = new Set(history.filter((q) => q.you_asked).flatMap((q) => ruledOut(q, cards)));
+  return cards.filter((card) => !out.has(card));
 }

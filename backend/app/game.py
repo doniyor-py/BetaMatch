@@ -14,6 +14,10 @@ from typing import Any, Self
 
 from app.people import Person
 
+# Every move sends the whole history, so it can't grow forever. Far more than a
+# game with 100 faces needs.
+MAX_HISTORY = 500
+
 
 class GameError(Exception):
     """A move that isn't allowed right now. The message is shown to the player."""
@@ -22,11 +26,17 @@ class GameError(Exception):
 # How a question that only names a character can start: "Is it Messi?", "is your
 # character messi", "I think it's Messi", or nothing at all, as in "Messi?".
 _QUESTION_START = re.compile(
-    r"^(?:is (?:it|that|this|he|she|they|(?:your|the) (?:character|person|one|card))"
+    r"^(?:is (?:(?:your|the|this|that) (?:character|person|one|card|guy|girl|player)"
+    r"|it|that|this|he|she|they)"
     r"|are you|(?:i think |maybe )?(?:its|it is|hes|he is|shes|she is))"
     r" (?:called |named )?"
 )
-_NAME_SUFFIXES = {"jr", "sr", "ii", "iii", "viii"}
+_NAME_SUFFIXES = {"jr", "junior", "sr", "ii", "iii", "viii"}
+# Last names that are also something to ask about, like "Is he black?" with Jack
+# Black on the board. On their own these are never a guess, which could cost a turn.
+_ORDINARY_WORDS = {"black", "boy", "brown", "fat", "great", "king", "young"}
+# "Son Heung-min", "Chow Yun-fat": here the last name comes first.
+_LAST_NAME_FIRST = re.compile(r"\w+ \w+-[a-z]+")
 _PLAIN_LETTERS = str.maketrans(
     # Letters that don't split into a plain letter plus an accent.
     {"ø": "o", "ł": "l", "đ": "d", "ı": "i", "æ": "ae", "œ": "oe"}
@@ -62,6 +72,14 @@ def _has_words(card: Person, asked: list[str]) -> bool:
     return any(words[i : i + size] == asked for i in range(len(words)))
 
 
+def _ends_with(card: Person, asked: list[str]) -> bool:
+    """Whether this is a last name, and not a first name on its own."""
+    words = _name_words(card.name)
+    if _LAST_NAME_FIRST.fullmatch(card.name) and words[:1] == asked:
+        return True
+    return words[-len(asked) :] == asked
+
+
 def named_character(question: str, cards: Sequence[Person]) -> Person | None:
     """The card a question asks about by name, if that's all it asks.
 
@@ -70,13 +88,15 @@ def named_character(question: str, cards: Sequence[Person]) -> Person | None:
     else on the board: with two Ronaldos, "Is it Ronaldo?" stays a question for
     the other player. So does anything longer ("Does he play with Messi?").
     """
-    asked = _name_words(_QUESTION_START.sub("", _plain(question).rstrip("?! ")))
-    if not asked:
+    # Without the "?" at the end, or whatever else is there: "Is it Messi?? 🤔"
+    text = re.sub(r"[\W_]+$", "", _plain(question))
+    asked = _name_words(_QUESTION_START.sub("", text))
+    if not asked or " ".join(asked) in _ORDINARY_WORDS:
         return None
     named = [card for card in cards if _is_whole_name(card, asked)]
     if not named:
         named = [card for card in cards if _has_words(card, asked)]
-        if len(named) == 1 and _name_words(named[0].name)[-len(asked) :] != asked:
+        if len(named) == 1 and not _ends_with(named[0], asked):
             return None  # a first name on its own
     return named[0] if len(named) == 1 else None
 
@@ -219,6 +239,8 @@ class Game:
             raise GameError("Wait until both players have chosen a character")
         if player_id != self.turn:
             raise GameError("It's not your turn")
+        if len(self.history) >= MAX_HISTORY:
+            raise GameError("That's enough questions for one game. Start a new room")
         if self.phase is Phase.ANSWERING:
             raise GameError("Wait for your question to be answered")
 

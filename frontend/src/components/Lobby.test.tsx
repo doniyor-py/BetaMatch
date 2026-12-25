@@ -31,6 +31,8 @@ const fetchMock = vi.fn((path: string, init?: RequestInit) => {
   );
 });
 
+const requested = () => fetchMock.mock.calls.map(([path]) => path);
+
 beforeEach(() => {
   server = {
     "GET /people": PEOPLE,
@@ -152,6 +154,14 @@ describe("a host choosing people", () => {
     expect(body.people).not.toContain("ghana-7");
   });
 
+  it("doesn't create the room when they press Enter while searching", async () => {
+    await renderHostLobby();
+    fireEvent.click(screen.getByRole("button", { name: "Choose one by one" }));
+
+    // Enter submits the form a box belongs to, so this one has to be on its own.
+    expect(screen.getByRole<HTMLInputElement>("searchbox").form).toBeNull();
+  });
+
   it("brings a whole continent back with one click after leaving some out", async () => {
     await renderHostLobby();
     fireEvent.click(screen.getByRole("button", { name: "Choose one by one" }));
@@ -211,7 +221,50 @@ describe("a host choosing people", () => {
   });
 });
 
+describe("a player with a room code", () => {
+  it("doesn't create a room as well when they join with Enter", async () => {
+    await renderHostLobby();
+
+    // Without preventDefault the browser submits the form, which creates a room.
+    expect(fireEvent.keyDown(codeBox(), { key: "Enter" })).toBe(false);
+    expect(screen.getByRole("alert").textContent).toBe("Room codes have 6 characters.");
+  });
+
+  const codeBox = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Room code" });
+
+  it("can paste it with spaces and in small letters", async () => {
+    const onEnter = await renderHostLobby();
+
+    fireEvent.change(codeBox(), { target: { value: " abc 234 " } });
+
+    expect(codeBox().value).toBe("ABC234");
+    expect((await postedBy("Join", onEnter)).path).toBe("/rooms/ABC234/join");
+  });
+
+  it("joins once, however often they press Enter", async () => {
+    const onEnter = await renderHostLobby();
+    fireEvent.change(codeBox(), { target: { value: "ABC234" } });
+
+    fireEvent.keyDown(codeBox(), { key: "Enter" });
+    fireEvent.keyDown(codeBox(), { key: "Enter" });
+
+    await waitFor(() => expect(onEnter).toHaveBeenCalled());
+    expect(fetchMock.mock.calls.filter(([path]) => path.endsWith("/join"))).toHaveLength(1);
+  });
+});
+
 describe("an invited player", () => {
+  it("is told why joining failed, and can try again", async () => {
+    server["POST /rooms/ABC234/join"] = 409;
+    renderLobby("ABC234");
+    const join = await screen.findByRole<HTMLButtonElement>("button", { name: "Join the game" });
+
+    fireEvent.click(join);
+
+    expect((await screen.findByRole("alert")).textContent).toBe("That room already has two players.");
+    expect(join.disabled).toBe(false);
+  });
+
   it("sees who invited them and only has to give a name", async () => {
     const onEnter = renderLobby("ABC234");
 
@@ -224,7 +277,7 @@ describe("an invited player", () => {
       path: "/rooms/ABC234/join",
       body: { name: "Ann" },
     });
-    expect(fetchMock).not.toHaveBeenCalledWith("/people", undefined);
+    expect(requested()).not.toContain("/people");
   });
 
   it("can start their own room instead", async () => {
@@ -237,7 +290,7 @@ describe("an invited player", () => {
   });
 
   it.each([
-    ["has closed", 404],
+    ["no room ABC234", 404],
     ["already has two players", { ...ROOM, is_full: true }],
   ])("is told when the room %s, and can start one", async (reason, answer) => {
     server["GET /rooms/ABC234"] = answer;
@@ -256,7 +309,27 @@ describe("an invited player", () => {
   });
 });
 
+describe("a player who is back in the lobby", () => {
+  it("is told why", async () => {
+    render(<Lobby invitedTo="" notice="That room has closed." onEnter={vi.fn()} />);
+
+    expect(screen.getByText("That room has closed.")).toBeTruthy();
+    await screen.findByRole("switch", { name: /Uzbekistan/ });
+  });
+});
+
 describe("a player who closed the tab", () => {
+  it("is told whose game it was, also when they were the one who joined", async () => {
+    localStorage.setItem(
+      "betamatch.last-seat",
+      JSON.stringify({ code: "ABC234", playerId: "p2", seat: 1, tab: "closed" }),
+    );
+    server["GET /rooms/ABC234"] = { ...ROOM, players: ["Ann", "Ben"], is_full: true };
+    renderLobby();
+
+    expect(await screen.findByText("Your game with Ann is still going.")).toBeTruthy();
+  });
+
   const seat = { code: "ABC234", playerId: "p1", seat: 0 };
 
   beforeEach(() => {
@@ -282,11 +355,21 @@ describe("a player who closed the tab", () => {
     expect(screen.queryByText(/already has two players/)).toBeNull();
   });
 
+  it("is sent back to their own room by the link they made for a friend", async () => {
+    server["GET /rooms/ABC234"] = { ...ROOM, players: ["Ann"] };
+    renderLobby("ABC234");
+
+    expect(await screen.findByText(/This link is for your friend/)).toBeTruthy();
+    expect(screen.queryByText(/invited you/)).toBeNull();
+    expect((await screen.findByRole("button", { name: "Go back to it" })).className).toBe("primary");
+    expect(screen.getByRole("button", { name: "Join as a second player" }).className).toBe("");
+  });
+
   it("isn't sent to a room that has closed", async () => {
     server["GET /rooms/ABC234"] = 404;
     await renderHostLobby();
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/rooms/ABC234", undefined));
+    await waitFor(() => expect(requested()).toContain("/rooms/ABC234"));
     expect(screen.queryByRole("button", { name: "Go back to it" })).toBeNull();
   });
 
@@ -295,6 +378,6 @@ describe("a player who closed the tab", () => {
     renderLobby("NEW234");
 
     await screen.findByText(/invited you/);
-    expect(fetchMock).not.toHaveBeenCalledWith("/rooms/ABC234", undefined);
+    expect(requested()).not.toContain("/rooms/ABC234");
   });
 });

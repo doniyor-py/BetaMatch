@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { ApiError, createRoom, getRoom, joinRoom } from "../api";
 import { chosenPeople, loadChoice, MIN_PEOPLE, saveChoice } from "../choice";
@@ -32,6 +32,11 @@ function saveName(name: string): void {
   }
 }
 
+/** Not maxLength: that would cut the end off a code pasted with a space in front. */
+function tidyCode(text: string): string {
+  return text.replace(/\s/g, "").toUpperCase().slice(0, CODE_LENGTH);
+}
+
 interface Props {
   /** Room code from an invite link, or "" if the player came without one. */
   invitedTo: string;
@@ -51,6 +56,7 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
   const [choice, setChoice] = useState(loadChoice);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorRef = useRef<HTMLParagraphElement>(null);
 
   // Find out who sent the link, and whether it still works.
   useEffect(() => {
@@ -75,11 +81,17 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
       (failure: unknown) => {
         // Any other problem, like a bad connection, may be over when they click "Join".
         if (failure instanceof ApiError && failure.status === 404) {
-          giveUp(`Room ${invitedTo} has closed.`);
+          giveUp(`There's no room ${invitedTo} (anymore).`);
         }
       },
     );
   }, [invitedTo]);
+
+  // Easily done: a host taps the link they've just sent to a friend.
+  const isOwnRoom = invitation !== null && loadLastSeat()?.code === invitation.code;
+
+  // On a phone the button can be at the very bottom, and the message under it.
+  useEffect(() => errorRef.current?.scrollIntoView({ block: "nearest" }), [error]);
 
   // Without the list of people the server simply plays with everyone.
   const chosen = people && chosenPeople(people, choice);
@@ -134,7 +146,7 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
   function joinOnEnter(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Enter") {
       event.preventDefault(); // otherwise the form would create a room
-      join();
+      if (!busy) join();
     }
   }
 
@@ -170,7 +182,9 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
           {invited ? (
             <>
               <p>
-                {invitation ? (
+                {isOwnRoom ? (
+                  "This link is for your friend. To try both sides yourself, join as a second player."
+                ) : invitation ? (
                   <>
                     <strong>{invitation.players[0]}</strong> invited you to a game with{" "}
                     {invitation.cards} famous faces.
@@ -181,8 +195,8 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
                   </>
                 )}
               </p>
-              <button type="submit" className="primary" disabled={busy}>
-                Join the game
+              <button type="submit" className={isOwnRoom ? undefined : "primary"} disabled={busy}>
+                {isOwnRoom ? "Join as a second player" : "Join the game"}
               </button>
               <button
                 type="button"
@@ -205,7 +219,7 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
                   </button>
                 </p>
               ) : (
-                <p className="muted">Loading the people…</p>
+                <p className="muted people-loading">Loading the people…</p>
               )}
               <button type="submit" className="primary" disabled={busy || !canCreate}>
                 Create a room
@@ -215,12 +229,11 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
                 <input
                   type="text"
                   value={code}
-                  maxLength={CODE_LENGTH}
                   placeholder="Room code"
                   aria-label="Room code"
                   autoCapitalize="characters"
                   autoComplete="off"
-                  onChange={(event) => setCode(event.target.value.toUpperCase())}
+                  onChange={(event) => setCode(tidyCode(event.target.value))}
                   onKeyDown={joinOnEnter}
                 />
                 <button type="button" disabled={busy} onClick={join}>
@@ -231,7 +244,7 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
           )}
 
           {error && (
-            <p className="error" role="alert">
+            <p ref={errorRef} className="error" role="alert">
               {error}
             </p>
           )}
@@ -250,8 +263,9 @@ export function Lobby({ invitedTo, notice, onEnter }: Props) {
   );
 }
 
-const STARS = 6; // with the hidden card in the middle, that makes a hand of seven
-const STARS_PER_GROUP = 10;
+// With the hidden card in the middle, that makes seven: styles.css fans out that many.
+const FACES_IN_HAND = 6;
+const BEST_PER_GROUP = 10;
 
 /**
  * Some of the best-known people in the game, from each of the groups in turn,
@@ -260,24 +274,24 @@ const STARS_PER_GROUP = 10;
 function HandOfCards({ people }: { people: Person[] }) {
   const [random] = useState(Math.random); // others on every visit, but not on every click
   const groups = byGroup(people).map(([, members]) =>
-    [...members].sort((a, b) => b.fame - a.fame).slice(0, STARS_PER_GROUP),
+    [...members].sort((a, b) => b.fame - a.fame).slice(0, BEST_PER_GROUP),
   );
-  const stars = new Set<Person>();
-  for (let i = 0; i < STARS && groups.length > 0; i++) {
+  const hand = new Set<Person>();
+  for (let i = 0; i < FACES_IN_HAND && groups.length > 0; i++) {
     const best = groups[i % groups.length];
     const round = Math.floor(i / groups.length);
-    stars.add(best[(Math.floor(random * best.length) + round) % best.length]);
+    hand.add(best[(Math.floor(random * best.length) + round) % best.length]);
   }
-  const cards = [...stars].map((person) => <CardFace key={person.id} card={person} decorative />);
+  const cards = [...hand].map((person) => <CardFace key={person.id} card={person} decorative />);
   // Blank ones until the people have loaded, and for a friend with an invitation.
-  while (cards.length < STARS) {
+  while (cards.length < FACES_IN_HAND) {
     cards.push(<span key={cards.length} className="avatar" />);
   }
   return (
     <div className="hand" aria-hidden="true">
-      {cards.slice(0, STARS / 2)}
+      {cards.slice(0, FACES_IN_HAND / 2)}
       <span className="avatar hidden-card">?</span>
-      {cards.slice(STARS / 2)}
+      {cards.slice(FACES_IN_HAND / 2)}
     </div>
   );
 }

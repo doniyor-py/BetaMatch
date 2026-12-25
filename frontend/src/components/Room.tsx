@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-import { tabTitle } from "../tabTitle";
+import { statusFor, tabTitle } from "../tabTitle";
 import { toMove } from "../turns";
 import type { Ticket } from "../types";
 import { useFlippedCards } from "../useFlippedCards";
@@ -22,10 +22,12 @@ export function Room({ ticket, onLeave }: Props) {
   const me = room.players[ticket.seat];
   const opponent = room.players[ticket.seat === 0 ? 1 : 0];
   const board = useFlippedCards(ticket.playerId, room.game?.cards);
+  const friend = opponent?.name ?? "Your friend";
+  const friendLeft = opponent?.left === true;
   const score = room.game?.score;
   // Nothing to brag about before somebody has won a game.
   const showScore = score !== undefined && score.you + score.them > 0;
-  const moves = room.game && toMove(room.game);
+  const moves = room.game && !friendLeft ? toMove(room.game) : null;
 
   useEffect(() => {
     if (room.status === "gone") {
@@ -43,7 +45,7 @@ export function Room({ ticket, onLeave }: Props) {
 
   // Say in the tab's title when the game needs this player.
   const isElsewhere = room.status === "elsewhere";
-  const gameHere = isElsewhere ? null : room.game;
+  const gameHere = isElsewhere || friendLeft ? null : room.game;
   const opponentName = opponent?.name;
   useEffect(() => {
     document.title = tabTitle(gameHere, opponentName);
@@ -70,10 +72,12 @@ export function Room({ ticket, onLeave }: Props) {
   }
 
   function leave() {
-    if (
-      opponent?.left || // nothing left to lose
-      window.confirm("Leave this room? You won't be able to come back to this game.")
-    ) {
+    const warning =
+      room.status === "online"
+        ? "Leave this room? You won't be able to come back to this game."
+        : "There's no connection, so nobody will be told that you left. Leave anyway?";
+    // Once the other player has left there's nothing to lose.
+    if (friendLeft || window.confirm(warning)) {
       room.send({ type: "leave" });
       onLeave();
     }
@@ -82,7 +86,7 @@ export function Room({ ticket, onLeave }: Props) {
   return (
     <div className="room">
       <header className="topbar">
-        <span className="brand small">BetaMatch</span>
+        <h1 className="brand small">BetaMatch</h1>
         <span className="room-code">
           Room <strong className="code">{ticket.code}</strong>
         </span>
@@ -123,29 +127,36 @@ export function Room({ ticket, onLeave }: Props) {
           Connection lost. Reconnecting…
         </p>
       )}
-      {opponent?.left ? (
+      {friendLeft ? (
         <p className="banner" role="status">
-          {opponent.name} has left the game.{" "}
+          {friend} has left the game.{" "}
           <button type="button" className="link" onClick={leave}>
-            Start a new room
+            Back to the start
           </button>
         </p>
       ) : (
         room.game &&
         opponent &&
-        !opponent.online && (
+        !opponent.online &&
+        room.status !== "reconnecting" && ( // one problem at a time: this one may be old news
           <p className="banner" role="status">
             {opponent.name} is offline. The game carries on when they're back.
           </p>
         )
       )}
 
-      <div className="layout">
+      {/* For screen readers. Always there, because they only speak when text changes. */}
+      <p className="sr-only" role="status">
+        {room.game && !friendLeft && (statusFor(room.game, friend) ?? `Waiting for ${friend}`)}
+      </p>
+
+      <main className="layout">
         <div className="play">
           {room.game ? (
             <Game
               game={room.game}
-              opponent={opponent?.name ?? "Your friend"}
+              opponent={friend}
+              opponentLeft={friendLeft}
               board={board}
               error={room.error}
               send={room.send}
@@ -162,10 +173,11 @@ export function Room({ ticket, onLeave }: Props) {
             myName={me?.name ?? "You"}
             mySeat={ticket.seat}
             opponent={opponent?.name}
+            opponentLeft={friendLeft}
             send={room.send}
           />
         </aside>
-      </div>
+      </main>
 
       <PhotoCredits />
     </div>

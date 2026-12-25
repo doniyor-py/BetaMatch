@@ -1,17 +1,5 @@
-import type { ReactNode } from "react";
-
-import type { ClientMessage, GameView } from "../types";
-import { QUESTION_BOX_ID } from "./Conversation";
-import { AnswerButtons, LastMove } from "./TurnPanel";
-
-interface Props {
-  game: GameView;
-  opponent: string;
-  send: (message: ClientMessage) => void;
-  flipOffer: ReactNode;
-  onSurprise: () => void;
-  onStartGuess: () => void;
-}
+import { startQuestion } from "../questionBox";
+import { AnswerButtons, LastMove, type TurnProps } from "./TurnPanel";
 
 /** The turn panel in short, for a player who has scrolled down to the board. */
 export function TurnReminder({
@@ -21,7 +9,7 @@ export function TurnReminder({
   flipOffer,
   onSurprise,
   onStartGuess,
-}: Props) {
+}: Omit<TurnProps, "opponentLeft">) {
   switch (game.phase) {
     case "choosing":
       if (game.your_character) {
@@ -41,6 +29,9 @@ export function TurnReminder({
       if (!game.your_turn) {
         return game.history.length > 0 ? (
           <>
+            <p>
+              <strong>{opponent}'s turn</strong>
+            </p>
             <LastMove game={game} opponent={opponent} />
             {flipOffer}
           </>
@@ -55,11 +46,7 @@ export function TurnReminder({
           </p>
           {flipOffer}
           <div className="actions">
-            <button
-              type="button"
-              className="primary"
-              onClick={() => document.getElementById(QUESTION_BOX_ID)?.focus()}
-            >
+            <button type="button" className="primary" onClick={startQuestion}>
               Ask a question
             </button>
             <button type="button" onClick={onStartGuess}>

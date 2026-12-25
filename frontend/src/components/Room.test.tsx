@@ -40,6 +40,50 @@ const players = () =>
   [...screen.getByRole("list", { name: "Players" }).children].map((player) => player.textContent);
 
 describe("Room", () => {
+  it("knows who is who for the friend who joined", () => {
+    render(<Room ticket={{ code: "ABC234", playerId: "p2", seat: 1 }} onLeave={vi.fn()} />);
+    const question = { question: "Hat?", answer: true, guess: null };
+    const history = [
+      { ...question, you_asked: true },
+      { ...question, you_asked: false },
+    ];
+    const socket = FakeSocket.instances[0];
+    act(() => {
+      socket.serverAccepts();
+      socket.serverSends(BOTH);
+      socket.serverSends({ type: "game", ...view({ your_turn: false, history }) });
+    });
+
+    expect(players()).toEqual(["Ann online", "Ben (you) online"]);
+    expect(document.querySelector(".players .to-move")?.textContent).toContain("Ann");
+    expect(screen.getByText("Waiting for Ann")).toBeTruthy();
+    const names = [...document.querySelectorAll(".thread .who")];
+    expect(names.map((name) => [name.textContent, name.className])).toEqual([
+      ["Ben", "who seat-1"],
+      ["Ann", "who seat-0"],
+    ]);
+  });
+
+  it("shows why a move was turned down, for a few seconds", () => {
+    vi.useFakeTimers();
+    renderRoom(BOTH, GAME, { type: "error", message: "It's not your turn" });
+    expect(screen.getByRole("alert").textContent).toBe("It's not your turn");
+
+    act(() => vi.advanceTimersByTime(4000));
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it("says so while the connection is lost", () => {
+    const { socket } = renderRoom(BOTH, GAME);
+    expect(screen.queryByText(/Reconnecting/)).toBeNull();
+
+    act(() => socket.serverCloses(1006));
+
+    expect(screen.getByText(/Reconnecting/)).toBeTruthy();
+  });
+
   it("shows the link to send while the host is alone", () => {
     renderRoom({ type: "presence", players: [{ name: "Ann", online: true, left: false }] });
 
@@ -67,18 +111,32 @@ describe("Room", () => {
     expect(toMove()).toContain("Ben");
   });
 
+  it("tells screen readers what to do, from the start of the game", () => {
+    const { socket } = renderRoom(BOTH);
+    const status = screen.getByRole("status");
+    expect(status.textContent).toBe("");
+
+    act(() => socket.serverSends(GAME));
+    expect(status.textContent).toBe("Your turn");
+
+    act(() => socket.serverSends({ type: "game", ...view({ your_turn: false }) }));
+    expect(status.textContent).toBe("Waiting for Ben");
+  });
+
   it("says that a player who lost their connection may be back", () => {
     renderRoom(presence({ online: false }), GAME);
 
     expect(screen.getByText(/Ben is offline/)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Start a new room" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Back to the start" })).toBeNull();
   });
 
   it("offers a way out when the other player has left for good", () => {
     const { onLeave } = renderRoom(presence({ online: false, left: true }), GAME);
 
     expect(screen.getByText(/Ben has left the game/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Start a new room" }));
+    expect(screen.queryByRole("textbox")).toBeNull(); // nobody to write to
+    expect(document.title).toBe("BetaMatch"); // and not "Your turn"
+    fireEvent.click(screen.getByRole("button", { name: "Back to the start" }));
 
     expect(onLeave).toHaveBeenCalledOnce();
   });
@@ -96,6 +154,18 @@ describe("Room", () => {
     fireEvent.click(leave);
     expect(onLeave).toHaveBeenCalledOnce();
     expect(socket.sent).toEqual([{ type: "leave" }]);
+  });
+
+  it("warns that nobody will hear them leave without a connection", () => {
+    const confirm = vi.fn().mockReturnValue(false);
+    vi.stubGlobal("confirm", confirm);
+    const { onLeave, socket } = renderRoom(BOTH, GAME);
+    act(() => socket.serverCloses(1006));
+
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining("nobody will be told"));
+    expect(onLeave).not.toHaveBeenCalled();
   });
 
   it("sends the player back to the lobby when the room is gone", () => {

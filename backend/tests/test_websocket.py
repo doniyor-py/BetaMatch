@@ -3,6 +3,7 @@ from contextlib import contextmanager
 
 import pytest
 from fastapi import WebSocketDisconnect
+from starlette.websockets import WebSocketDisconnected
 
 from app.connections import ConnectionManager
 from app.main import MAX_CHAT_LENGTH
@@ -72,6 +73,15 @@ def test_leaving_tells_the_other_player_not_to_wait(client):
         # He had the game open in a second tab, and goes on there after all.
         with client.websocket_connect(f"/ws/{code}/{ben_id}"):
             assert ann.receive_json() == presence(ann_online=True, ben_online=True)
+
+
+def test_the_page_can_check_that_its_connection_still_works(client):
+    code, ann_id, _ = make_room(client)
+
+    with client.websocket_connect(f"/ws/{code}/{ann_id}") as ann:
+        ann.receive_json()
+        ann.send_json({"type": "ping"})
+        assert ann.receive_json() == {"type": "pong"}
 
 
 @contextmanager
@@ -169,6 +179,43 @@ def test_broadcast_skips_a_socket_that_already_closed():
     asyncio.run(scenario())
 
     assert still_here.sent == [{"type": "chat", "text": "hi"}]
+
+
+def test_an_old_connection_that_closes_late_leaves_the_new_one_alone():
+    connections = ConnectionManager()
+    before_reload, after_reload = FakeSocket(), FakeSocket()
+
+    async def scenario():
+        await connections.connect("ROOM01", "ann", before_reload)
+        await connections.connect("ROOM01", "ann", after_reload)
+        connections.disconnect("ROOM01", "ann", before_reload)
+        await connections.send_to("ROOM01", "ann", {"type": "pong"})
+
+    asyncio.run(scenario())
+
+    assert connections.connected_ids("ROOM01") == {"ann"}
+    assert after_reload.sent == [{"type": "pong"}]
+
+
+@pytest.mark.parametrize("error", [WebSocketDisconnect(code=1006), WebSocketDisconnected()])
+def test_a_socket_that_fails_does_not_stop_a_move(error):
+    connections = ConnectionManager()
+    dropped = FakeSocket()
+
+    async def fail(message):
+        raise error
+
+    dropped.send_json = fail
+
+    async def scenario():
+        await connections.connect("ROOM01", "ann", dropped)
+        await connections.send_to("ROOM01", "ann", {"type": "pong"})
+
+    asyncio.run(scenario())  # no exception
+
+
+def test_a_message_for_a_player_who_is_offline_is_dropped():
+    asyncio.run(ConnectionManager().send_to("ROOM01", "ann", {"type": "pong"}))
 
 
 @contextmanager
@@ -310,6 +357,26 @@ def test_move_out_of_turn_sends_an_error_only_to_that_player(client):
     assert next_for_asker["question"] == "Glasses?"
 
 
+@pytest.mark.parametrize("nonsense", ["hello", "[]", '{"type": []}', "[" * 100_000])
+def test_messages_that_make_no_sense_are_skipped(client, nonsense):
+    code, ann_id, _ = make_room(client)
+
+    with client.websocket_connect(f"/ws/{code}/{ann_id}") as ann:
+        ann.receive_json()
+        ann.send_text(nonsense)
+        ann.send_bytes(b"\x00")
+        ann.send_json({"type": "ping"})
+        assert ann.receive_json() == {"type": "pong"}
+
+
+def test_half_an_emoji_does_not_break_the_room(client):
+    with game_started(client) as (asker, answerer, _, _):
+        asker.send_text('{"type": "ask", "text": "Hat \\ud83e?"}')
+
+        assert asker.receive_json()["question"] == "Hat ?"
+        assert answerer.receive_json()["question"] == "Hat ?"
+
+
 def test_right_guess_ends_the_game_for_both(client):
     with game_started(client) as (asker, answerer, _, answerer_game):
         secret = answerer_game["your_character"]
@@ -352,6 +419,82 @@ def test_rematch_starts_a_new_game_for_both(client):
         {"you": 1, "them": 0},
         {"you": 0, "them": 1},
     ]
+
+
+def test_both_players_may_ask_for_a_rematch(client):
+    with game_started(client) as (asker, answerer, _, answerer_game):
+        asker.send_json({"type": "guess", "character_id": answerer_game["your_character"]})
+        asker.receive_json()
+        answerer.receive_json()
+        asker.send_json({"type": "rematch"})
+        first = asker.receive_json()
+        answerer.receive_json()
+        answerer.send_json({"type": "rematch"})
+        second = asker.receive_json()
+
+    # The same new game, and no complaint that it isn't finished yet.
+    assert (second["type"], second["cards"]) == ("game", first["cards"])
+
+
+@pytest.mark.parametrize("host_reloads", [True, False])
+def test_a_player_who_reloads_sees_their_own_character(client, host_reloads):
+    code, *ids = make_room(client)
+    with (
+        client.websocket_connect(f"/ws/{code}/{ids[0]}") as ann,
+        client.websocket_connect(f"/ws/{code}/{ids[1]}") as ben,
+    ):
+        while (game := ben.receive_json())["type"] != "game":
+            pass
+        cards = [card["id"] for card in game["cards"]]
+        ann.send_json({"type": "choose", "character_id": cards[0]})
+        ben.receive_json()
+        ben.send_json({"type": "choose", "character_id": cards[1]})
+        ben.receive_json()
+
+        seat = 0 if host_reloads else 1
+        with client.websocket_connect(f"/ws/{code}/{ids[seat]}") as reloaded:
+            reloaded.receive_json()  # presence
+            game = reloaded.receive_json()
+
+    assert game["your_character"] == cards[seat]
+    assert cards[1 - seat] not in (game["your_character"], game["their_character"])
+
+
+@pytest.mark.parametrize("text", ["", "   ", None])
+def test_an_empty_question_or_chat_message_goes_nowhere(client, text):
+    with game_started(client) as (asker, answerer, *_):
+        asker.send_json({"type": "chat", "text": text})
+        asker.send_json({"type": "ask", "text": text})
+        reply = asker.receive_json()
+        asker.send_json({"type": "ask", "text": "Hat?"})
+        next_for_answerer = answerer.receive_json()
+
+    assert reply == {"type": "error", "message": "Type a question first"}
+    assert next_for_answerer["question"] == "Hat?"
+
+
+def test_a_code_in_small_letters_leads_to_the_same_room(client):
+    code, ann_id, ben_id = make_room(client)
+    with (
+        client.websocket_connect(f"/ws/{code}/{ann_id}") as ann,
+        client.websocket_connect(f"/ws/{code.lower()}/{ben_id}"),
+    ):
+        ann.receive_json()
+
+        assert ann.receive_json() == presence(ann_online=True, ben_online=True)
+
+
+def test_a_rematch_waits_for_a_player_who_lost_their_connection(client):
+    with game_started(client) as (asker, answerer, _, answerer_game):
+        asker.send_json({"type": "guess", "character_id": answerer_game["your_character"]})
+        asker.receive_json()
+        answerer.receive_json()
+        answerer.close()
+        asker.receive_json()  # presence: the answerer is offline
+        asker.send_json({"type": "rematch"})
+        error = asker.receive_json()
+
+    assert (error["type"], "offline" in error["message"]) == ("error", True)
 
 
 def test_a_game_uses_only_the_people_the_host_chose(client):

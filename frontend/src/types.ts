@@ -1,5 +1,5 @@
 // The shapes the FastAPI backend sends and accepts. Keep these in step with
-// backend/app/people.py, main.py (HTTP + socket messages) and Room.view_for in rooms.py.
+// backend/app/people.py, main.py (HTTP + socket messages) and view_for in game.py and rooms.py.
 
 export type Category = "sport" | "music" | "screen" | "science" | "arts" | "history";
 
@@ -94,7 +94,8 @@ export type ServerMessage =
   | { type: "presence"; players: PresencePlayer[] }
   | { type: "chat"; from: string; seat: Seat; text: string }
   | ({ type: "game" } & GameView)
-  | { type: "error"; message: string };
+  | { type: "error"; message: string }
+  | { type: "pong" };
 
 export type ClientMessage =
   | { type: "chat"; text: string }
@@ -103,4 +104,5 @@ export type ClientMessage =
   | { type: "answer"; answer: boolean | null }
   | { type: "guess"; character_id: string }
   | { type: "rematch" }
+  | { type: "ping" }
   | { type: "leave" };

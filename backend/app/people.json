@@ -1106,7 +1106,7 @@
     "category": "screen",
     "country": "United Kingdom",
     "continent": "Europe",
-    "about": "American-English actor",
+    "about": "English actor",
     "gender": "man",
     "born": 1974,
     "died": null,
@@ -1986,7 +1986,7 @@
     "category": "music",
     "country": "Sweden",
     "continent": "Europe",
-    "about": "Swedish R&B singer, songwriter and music producer",
+    "about": "Swedish-Lebanese singer of Islamic songs",
     "gender": "man",
     "born": 1981,
     "died": null,
@@ -2346,7 +2346,7 @@
     "category": "sport",
     "country": "Spain",
     "continent": "Europe",
-    "about": "Spanish football manager and player",
+    "about": "Spanish football manager and former footballer",
     "gender": "man",
     "born": 1971,
     "died": null,
@@ -2546,7 +2546,7 @@
     "category": "sport",
     "country": "Italy",
     "continent": "Europe",
-    "about": "Former Italian footballer",
+    "about": "Italian footballer",
     "gender": "man",
     "born": 1978,
     "died": null,
@@ -3506,7 +3506,7 @@
     "category": "science",
     "country": "Austria",
     "continent": "Europe",
-    "about": "Austrian psychiatrist and founder of psychoanalysis",
+    "about": "Austrian neurologist and founder of psychoanalysis",
     "gender": "man",
     "born": 1856,
     "died": 1939,
@@ -4846,7 +4846,7 @@
     "category": "music",
     "country": "Japan",
     "continent": "Asia",
-    "about": "Japanese artist and activist based in the United States",
+    "about": "Japanese artist and singer",
     "gender": "woman",
     "born": 1933,
     "died": null,
@@ -5088,7 +5088,7 @@
     "continent": "Asia",
     "about": "Indian actress",
     "gender": "woman",
-    "born": 1987,
+    "born": 1986,
     "died": null,
     "fame": 89,
     "image": "/faces/deepika-padukone.jpg",
@@ -5353,10 +5353,10 @@
     "fame": 96,
     "image": "/faces/ravi-shankar.jpg",
     "credit": {
-      "author": "Markgoff2972",
-      "license": "CC BY-SA 4.0",
-      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Ravi_Shankar.jpg"
+      "author": "Ramesh Lalwani",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Pandit_Ravi_Shankar.jpg"
     }
   },
   {
@@ -5613,10 +5613,10 @@
     "fame": 60,
     "image": "/faces/nusrat-fateh-ali-khan.jpg",
     "credit": {
-      "author": "Attersaab",
-      "license": "CC BY-SA 4.0",
-      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Nusrat_Fateh_Ali_Khan.jpg"
+      "author": "Thomas Rome",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Nusrat_Fateh_Ali_Khan_(1948-1997).jpg"
     }
   },
   {
@@ -5673,7 +5673,7 @@
     "fame": 150,
     "image": "/faces/benazir-bhutto.jpg",
     "credit": {
-      "author": "Unknown author",
+      "author": "Oliver Mark",
       "license": "CC BY-SA 4.0",
       "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
       "source": "https://commons.wikimedia.org/wiki/File:Oliver_Mark_-_Benazir_Bhutto,_Dubai_2006_(cropped).jpg"
@@ -5990,7 +5990,7 @@
     "gender": "man",
     "born": 1494,
     "died": 1566,
-    "fame": 154,
+    "fame": 155,
     "image": "/faces/suleiman-the-magnificent.jpg",
     "credit": {
       "author": "16th century artist",
@@ -6273,10 +6273,10 @@
     "fame": 23,
     "image": "/faces/merab-dvalishvili.jpg",
     "credit": {
-      "author": "Onlyfans",
-      "license": "CC BY 3.0",
-      "license_url": "https://creativecommons.org/licenses/by/3.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Merab_Dvalishvili_2022.png"
+      "author": "Margo Martin",
+      "license": "Public domain",
+      "license_url": null,
+      "source": "https://commons.wikimedia.org/wiki/File:Merab_Dvalishvili_at_UFC_316_(cropped).jpg"
     }
   },
   {
@@ -6709,7 +6709,7 @@
     "about": "Founder of the Mughal Empire, born in Andijan",
     "gender": "man",
     "born": 1483,
-    "died": 1531,
+    "died": 1530,
     "fame": 109,
     "image": "/faces/babur.jpg",
     "credit": {
@@ -7093,10 +7093,10 @@
     "fame": 35,
     "image": "/faces/oksana-chusovitina.jpg",
     "credit": {
-      "author": "Zelda F. Scott",
-      "license": "CC BY-SA 3.0",
-      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Oksana_Chusovitina_(vault)_04-2011.JPG"
+      "author": "Anvar Ilyasov",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Oksana_Chusovitina_Islamic_Solidarity_Games_2021.jpg"
     }
   },
   {
@@ -7593,7 +7593,7 @@
     "fame": 12,
     "image": "/faces/nasiba-abdullaeva.jpg",
     "credit": {
-      "author": "Unknown author",
+      "author": "President.az",
       "license": "CC BY 4.0",
       "license_url": "https://creativecommons.org/licenses/by/4.0",
       "source": "https://commons.wikimedia.org/wiki/File:N%C9%99sib%C9%99_Abullayeva_(cropped).jpg"
@@ -8028,7 +8028,7 @@
     "continent": "Africa",
     "about": "Egyptian actor",
     "gender": "man",
-    "born": 1945,
+    "born": 1940,
     "died": null,
     "fame": 26,
     "image": "/faces/adel-emam.jpg",
@@ -8353,10 +8353,10 @@
     "fame": 35,
     "image": "/faces/ayra-starr.jpg",
     "credit": {
-      "author": "Capital FM Kenya",
+      "author": "Ultima Studios Nigeria",
       "license": "CC BY 3.0",
       "license_url": "https://creativecommons.org/licenses/by/3.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Ayra_Starr_performing_in_2023_at_Shoke_Shoke_Festival.jpg"
+      "source": "https://commons.wikimedia.org/wiki/File:Ayra_Starr_during_a_radio_interview_at_Ultima_Studios_in_Lekki,_Lagos_where_she_spoke_about_her_song_%22Commas%22._She_is_wearing_a_Honda%E2%80%93Supreme_top_(cropped).jpg"
     }
   },
   {
@@ -8773,10 +8773,10 @@
     "fame": 59,
     "image": "/faces/youssou-n-dour.jpg",
     "credit": {
-      "author": "Kotoviski photograph by Henryk Kotowski",
-      "license": "CC BY-SA 3.0",
-      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
-      "source": "https://commons.wikimedia.org/wiki/File:YoussouNdour20090913.jpg"
+      "author": "Marc Ras",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Youssou_N%27Dour.jpg"
     }
   },
   {
@@ -9546,7 +9546,7 @@
     "category": "history",
     "country": "Mali",
     "continent": "Africa",
-    "about": "14th-century emperor (mansa) of the Mali Empire",
+    "about": "14th-century emperor of Mali",
     "gender": "man",
     "born": 1280,
     "died": 1337,
@@ -9606,7 +9606,7 @@
     "category": "sport",
     "country": "Botswana",
     "continent": "Africa",
-    "about": "Botswana sprinter",
+    "about": "Botswanan sprinter",
     "gender": "man",
     "born": 2003,
     "died": null,
@@ -9746,7 +9746,7 @@
     "category": "sport",
     "country": "South Africa",
     "continent": "Africa",
-    "about": "South African rugby union footballer",
+    "about": "South African rugby player",
     "gender": "man",
     "born": 1991,
     "died": null,
@@ -9826,7 +9826,7 @@
     "category": "sport",
     "country": "South Africa",
     "continent": "Africa",
-    "about": "South African rugby union footballer",
+    "about": "South African rugby player",
     "gender": "man",
     "born": 1983,
     "died": null,
@@ -10354,9 +10354,9 @@
     "image": "/faces/bruno-mars.jpg",
     "credit": {
       "author": "slgckgc",
-      "license": "CC BY 4.0",
-      "license_url": "https://creativecommons.org/licenses/by/4.0",
-      "source": "https://commons.wikimedia.org/wiki/File:BrunoMars24KMagicWorldTourLive_(cropped).jpg"
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Bruno_Mars_-_24K_Magic_Tour_(37320927992).jpg"
     }
   },
   {
@@ -12066,7 +12066,7 @@
     "category": "screen",
     "country": "United States",
     "continent": "North America",
-    "about": "American streamer and youtuber",
+    "about": "American streamer and YouTuber",
     "gender": "man",
     "born": 2005,
     "died": null,
@@ -12613,10 +12613,10 @@
     "fame": 210,
     "image": "/faces/ernest-hemingway.jpg",
     "credit": {
-      "author": "Lloyd Arnold",
+      "author": "Hans Malmberg",
       "license": "Public domain",
       "license_url": null,
-      "source": "https://commons.wikimedia.org/wiki/File:ErnestHemingway.jpg"
+      "source": "https://commons.wikimedia.org/wiki/File:Ernest-Hemingway-1954-in-Cuba.jpg"
     }
   },
   {
@@ -13048,7 +13048,7 @@
     "continent": "North America",
     "about": "Mexican racing driver",
     "gender": "man",
-    "born": 1989,
+    "born": 1990,
     "died": null,
     "fame": 62,
     "image": "/faces/sergio-perez.jpg",
@@ -13213,10 +13213,10 @@
     "fame": 29,
     "image": "/faces/brian-lara.jpg",
     "credit": {
-      "author": "p_a_h",
-      "license": "CC BY 2.0",
-      "license_url": "https://creativecommons.org/licenses/by/2.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Lord%27s_Bicentenary_Anniversary_Match_-_Brian_Lara_(cropped).jpg"
+      "author": "Bollywood Hungama",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Brian_Lara_at_2012_Mumbai_Marathon_pre_bash.jpg"
     }
   },
   {
@@ -13308,7 +13308,7 @@
     "continent": "North America",
     "about": "Cuban singer",
     "gender": "woman",
-    "born": 1924,
+    "born": 1925,
     "died": 2003,
     "fame": 59,
     "image": "/faces/celia-cruz.jpg",
@@ -16213,10 +16213,10 @@
     "fame": 53,
     "image": "/faces/oscar-piastri.jpg",
     "credit": {
-      "author": "Unknown author",
-      "license": "CC BY-SA 4.0",
-      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Oscar_Piastri_2025_(cropped).jpg"
+      "author": "Liauzh",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:2026_Chinese_GP_-_Oscar_Piastri_(cropped)_(cropped).jpg"
     }
   },
   {
@@ -16826,7 +16826,7 @@
     "category": "sport",
     "country": "Fiji",
     "continent": "Oceania",
-    "about": "Fijian rugby union footballer and coach",
+    "about": "Fijian rugby player and coach",
     "gender": "man",
     "born": 1968,
     "died": null,

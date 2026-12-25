@@ -22,7 +22,7 @@ function keepInView(face: HTMLElement) {
 
 export function Board({ cards, flipped, picking, picked, revealed, onCardClick }: Props) {
   return (
-    <ul className={picking ? "board picking" : "board"} aria-label="Characters">
+    <ul className="board" aria-label="Characters">
       {cards.map((card) => {
         const down = flipped.has(card.id);
         const classes = [
@@ -38,7 +38,8 @@ export function Board({ cards, flipped, picking, picked, revealed, onCardClick }
             <button
               type="button"
               className={classes}
-              aria-label={card.name}
+              // While picking, "pressed" means picked, so say the other thing in words.
+              aria-label={picking && down ? `${card.name}, flipped down` : card.name}
               aria-pressed={picking ? picked === card.id : down}
               // With a mouse, resting on a face says who it is.
               title={`${card.name}: ${card.about}. ${facts(card)}`}

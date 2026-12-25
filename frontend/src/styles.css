@@ -36,6 +36,7 @@
   color: var(--ink);
   background: var(--bg);
   line-height: 1.45;
+  -webkit-text-size-adjust: 100%; /* iPhones enlarge text when held sideways */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -148,8 +149,10 @@ button.primary {
   color: var(--accent-ink);
 }
 
-button.primary:hover:not(:disabled) {
-  background: var(--accent-strong);
+@media (hover: hover) {
+  button.primary:hover:not(:disabled) {
+    background: var(--accent-strong);
+  }
 }
 
 /* Flat: an edge in the same grey as the face doesn't show. */
@@ -392,6 +395,7 @@ fieldset {
 }
 
 legend {
+  white-space: nowrap; /* Safari would put every word on its own line */
   margin-bottom: 0.35rem;
   padding: 0;
   font-weight: 600;
@@ -504,6 +508,11 @@ legend {
 .join-row input {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: 0.15em;
+}
+
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
 }
 
 .join-row input::placeholder {
@@ -729,6 +738,7 @@ button.link:hover:not(:disabled) {
 }
 
 .code-tiles > [aria-hidden] {
+  align-content: center;
   flex: 0 1 3rem;
   display: grid;
   place-items: center;
@@ -1029,6 +1039,11 @@ progress::-moz-progress-bar {
 }
 
 /* Clear of the banner, whether that is in its own place or stuck to the top. */
+.unread {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .banner ~ .layout .toast {
   top: 11rem;
 }
@@ -1048,6 +1063,11 @@ progress::-moz-progress-bar {
 }
 
 /* Turn panel */
+
+.turn,
+.action-bar {
+  overflow-wrap: anywhere; /* a question can be one long link */
+}
 
 .turn {
   display: flex;
@@ -1405,7 +1425,7 @@ button.no {
 /* The list scrolls and the title with its Close button stays put. */
 .credits ul,
 .people-list {
-  flex: 1;
+  flex: 1 1 auto; /* with a plain 1, Safari makes the credits 0px high */
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -1414,6 +1434,7 @@ button.no {
 }
 
 .credits li {
+  position: relative; /* keeps its hidden text from stretching the dialog */
   display: grid;
   padding: 0.5rem 0;
   border-top: 2px solid var(--line);
@@ -1707,5 +1728,56 @@ button.no {
 
   .card-name {
     --min-size: 10.5px;
+  }
+}
+
+/* Zoomed in very far, a screen has room for a few lines: leave them to the board. */
+@media (max-height: 300px) {
+  .room > .banner {
+    position: static;
+  }
+
+  .action-bar {
+    gap: 0.3rem 0.6rem;
+    padding-block: 0.4rem;
+  }
+
+  .action-bar :is(.avatar, small) {
+    display: none;
+  }
+
+  .action-bar .close {
+    top: 0.3rem;
+  }
+}
+
+/* High contrast swaps every background for one color: show on and off in another way. */
+@media (forced-colors: active) {
+  .switch input {
+    appearance: auto;
+  }
+
+  .switch input::before {
+    display: none;
+  }
+
+  button[aria-pressed="true"]:not(.down) {
+    forced-color-adjust: none;
+    background: SelectedItem;
+    color: SelectedItemText;
+  }
+}
+
+/* About as tall as the choices that take its place, so the buttons don't jump. */
+.people-loading {
+  min-height: 30rem;
+}
+
+/* A phone held sideways is too low for a list that scrolls by itself, so the
+   whole dialog scrolls. */
+@media (max-height: 500px) {
+  .people-list {
+    flex: none;
+    overflow: visible;
   }
 }

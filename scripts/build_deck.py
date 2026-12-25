@@ -1,6 +1,6 @@
 """Build the deck of famous people from Wikidata and Wikimedia Commons.
 
-    python3 scripts/build_deck.py                    # look up new people only
+    python3 scripts/build_deck.py                    # look up new people and photos
     python3 scripts/build_deck.py --refresh "Adele"  # look these people up again
     python3 scripts/build_deck.py --refresh          # look everyone up again
 
@@ -276,7 +276,7 @@ def find_photos(names: list[str], width: int) -> dict[str, dict]:
             action="query",
             prop="imageinfo",
             iiprop="url|extmetadata",
-            iiextmetadatafilter="Artist|LicenseShortName|LicenseUrl",
+            iiextmetadatafilter="Artist|Attribution|LicenseShortName|LicenseUrl",
             iiurlwidth=width,
             redirects=1,  # a file that was renamed leaves a redirect behind
             titles="|".join(f"File:{name}" for name in batch),
@@ -301,8 +301,12 @@ def read_credit(page: dict) -> dict:
     license_name = metadata.get("LicenseShortName")
     if not is_free_license(license_name):
         raise SkipPerson(f"licence not free: {license_name or 'none given'}")
+    author = strip_html(metadata.get("Artist", ""))
+    if author in ("", "Unknown author"):
+        # Some pages only say how to credit the photo.
+        author = strip_html(metadata.get("Attribution", "")).removeprefix("© ")
     return {
-        "author": strip_html(metadata.get("Artist", "")) or "Unknown author",
+        "author": author or "Unknown author",
         "license": license_name,
         "license_url": metadata.get("LicenseUrl") or None,
         "source": info["descriptionurl"],
@@ -357,6 +361,10 @@ def read_people() -> list[dict]:
             person["crop"] = read_crop(person["crop"])
         except ValueError:
             sys.exit(f"{name}: the crop must be three numbers, left top size")
+        for year in ("born", "died"):
+            if not re.fullmatch(r"(-?\d+)?", person[year]):
+                sys.exit(f"{name}: {year} must be a year")
+            person[year] = int(person[year]) if person[year] else None
         seen.add(person["id"])
     return people
 
@@ -387,8 +395,8 @@ def make_entry(person: dict, facts: dict, credit: dict) -> dict:
         "continent": person["continent"],
         "about": person["about"] or facts["about"],
         "gender": facts["gender"],
-        "born": facts["born"],
-        "died": facts["died"],
+        "born": person["born"] or facts["born"],
+        "died": person["died"] or facts["died"],
         "fame": facts["fame"],
         "image": f"/faces/{person['id']}.jpg",
         "credit": credit,
@@ -488,7 +496,6 @@ def main() -> None:
             # The facts are still good, but the CSV may say something new.
             deck[person["id"]] = make_entry(person, entry, entry["credit"])
 
-    skipped: list[tuple[str, str]] = []
     try:
         skipped = look_up(to_look_up, deck)
     finally:

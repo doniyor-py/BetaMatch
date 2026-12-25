@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { LENA, person, view } from "../test-helpers";
+import { HIRO, LENA, person, view } from "../test-helpers";
 import type { AnsweredQuestion, GameView } from "../types";
 import { useFlippedCards } from "../useFlippedCards";
 import { Game } from "./Game";
@@ -13,7 +13,16 @@ const PEOPLE = [
 
 function TestGame({ game, send }: { game: GameView; send: () => void }) {
   const board = useFlippedCards("p1", game.cards);
-  return <Game game={game} opponent="Ben" board={board} error={null} send={send} />;
+  return (
+    <Game
+      game={game}
+      opponent="Ben"
+      opponentLeft={false}
+      board={board}
+      error={null}
+      send={send}
+    />
+  );
 }
 
 function renderGame(game: GameView) {
@@ -123,6 +132,29 @@ describe("the board", () => {
     expect(isDown("Hiro")).toBe(true);
   });
 
+  it("takes a player with a keyboard to a picked face's buttons, and back", () => {
+    renderGame(view());
+    click("Who is it?");
+    face("Lena").focus();
+
+    fireEvent.click(face("Lena"));
+    expect(document.activeElement).toBe(screen.getByRole("group", { name: "Lena" }));
+
+    screen.getByRole("button", { name: "Close" }).focus();
+    click("Close");
+    expect(document.activeElement).toBe(face("Lena"));
+  });
+
+  it("tells screen readers which faces are down while picking", () => {
+    renderGame(view());
+    fireEvent.click(face("Hiro"));
+
+    click("Who is it?");
+
+    expect(face("Hiro, flipped down")).toBeTruthy();
+    expect(face("Lena")).toBeTruthy();
+  });
+
   it("finds someone by name, country or job", () => {
     renderGame(view({ cards: PEOPLE }));
 
@@ -142,6 +174,18 @@ describe("the board", () => {
 
     expect(facesOnBoard()).toEqual(["Hiro", "Lena"]);
     expect(searchBox().value).toBe("");
+  });
+
+  it("starts the next game with nobody picked", () => {
+    const { rerender } = render(<TestGame game={view()} send={vi.fn()} />);
+    click("Who is it?");
+    fireEvent.click(face("Lena"));
+
+    // The same people again, in another order.
+    const next = view({ cards: [LENA, HIRO], phase: "choosing", your_character: null });
+    rerender(<TestGame game={next} send={vi.fn()} />);
+
+    expect(screen.queryByRole("button", { name: "Hide Lena" })).toBeNull();
   });
 
   it("can hide the faces that are down", () => {
@@ -184,6 +228,21 @@ describe("the board", () => {
 });
 
 describe("guessing", () => {
+  it("is only possible on the player's own turn", () => {
+    const send = vi.fn();
+    const { rerender } = render(<TestGame game={view()} send={send} />);
+    click("Make a guess");
+    fireEvent.click(face("Lena"));
+
+    // They ask a question first, so they have to wait for the answer.
+    rerender(<TestGame game={view({ phase: "answering", question: "Hat?" })} send={send} />);
+    expect(screen.queryByRole("button", { name: "Guess Lena" })).toBeNull();
+
+    click("Who is it?");
+    fireEvent.click(face("Lena"));
+    expect(screen.queryByRole("button", { name: "Guess Lena" })).toBeNull();
+  });
+
   it("guesses the picked card in guess mode", () => {
     const send = renderGame(view());
 
@@ -217,12 +276,25 @@ describe("flipping down everyone an answer rules out", () => {
   it("does it in one click, and can undo it", () => {
     renderGame(afterAsking("Is it a man?", true));
 
-    click("Flip down the 3 faces it rules out");
+    click("Flip down the 3 faces your answers ruled out");
     expect(cards.map((card) => isDown(card.name))).toEqual([true, true, false, true]);
-    expect(screen.queryByRole("button", { name: /it rules out/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /your answers ruled out/ })).toBeNull();
 
     click("Undo flip");
     expect(cards.some((card) => isDown(card.name))).toBe(false);
+  });
+
+  it("goes by all the answers to the player's own questions, and only those", () => {
+    const history: AnsweredQuestion[] = [
+      { you_asked: true, question: "Is it a man?", answer: false, guess: null },
+      { you_asked: true, question: "Is it Ann?", answer: false, guess: "ann" },
+      { you_asked: false, question: "Is it a woman?", answer: false, guess: null },
+    ];
+    renderGame(view({ cards, history }));
+
+    click(/your answers ruled out/);
+
+    expect(cards.map((card) => isDown(card.name))).toEqual([true, false, true, false]);
   });
 
   it("only counts faces that are still up", () => {
@@ -231,7 +303,7 @@ describe("flipping down everyone an answer rules out", () => {
     fireEvent.click(face("Ann"));
     fireEvent.click(face("Bea"));
 
-    expect(screen.getByRole("button", { name: "Flip down the face it rules out" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Flip down the face your answers ruled out" })).toBeTruthy();
   });
 
   it.each([
@@ -241,7 +313,7 @@ describe("flipping down everyone an answer rules out", () => {
   ])("offers nothing when %s", (_, game) => {
     renderGame(game);
 
-    expect(screen.queryByRole("button", { name: /it rules out/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /your answers ruled out/ })).toBeNull();
   });
 });
 

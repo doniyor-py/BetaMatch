@@ -11,6 +11,9 @@ export class ApiError extends Error {
   }
 }
 
+// Longer than a sleeping server on a free plan takes to wake up.
+const GIVE_UP_AFTER_MS = 70_000;
+
 const FRIENDLY_MESSAGES: Record<number, string> = {
   404: "There's no room with that code.",
   409: "That room already has two players.",
@@ -31,9 +34,9 @@ async function messageFor(response: Response): Promise<string> {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(path, init);
+    response = await fetch(path, { ...init, signal: AbortSignal.timeout(GIVE_UP_AFTER_MS) });
   } catch {
-    // fetch only rejects when no response came back at all.
+    // fetch only rejects when no response came back at all, or not in time.
     throw new ApiError("Can't reach the server. Check your connection and try again.");
   }
   if (!response.ok) {

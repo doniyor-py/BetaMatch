@@ -15,7 +15,7 @@ from fastapi import (
 from pydantic import BaseModel, Field, StringConstraints
 
 from app.connections import ConnectionManager
-from app.game import GameError
+from app.game import GameError, Phase
 from app.people import (
     MAX_CARDS,
     MIN_CARDS,
@@ -44,13 +44,17 @@ FRONTEND_DIR = Path(
     )
 )
 
-app = FastAPI(title="BetaMatch API")
+# The longest request is a room with everyone in the deck: about 15 KB of ids. A
+# limit keeps a huge one from using up the server's memory, and with it every room.
+MAX_BODY_BYTES = 64 * 1024
+
+app = FastAPI(title="BetaMatch API", max_body_size=MAX_BODY_BYTES)
 manager = RoomManager()
 connections = ConnectionManager()
 
 # Serve the built React app at "/". Frontend routes are low priority: the API
 # and socket routes below are always matched first. check_dir=False lets the
-# API start before the frontend is built; "/" answers 404 until it is.
+# API start before the frontend is built; until then "/" is a server error.
 app.frontend("/", directory=FRONTEND_DIR, check_dir=False)
 
 # How long browsers may keep a file without asking for it again, by path.
@@ -62,8 +66,22 @@ CACHE_RULES = {
 }
 
 
+# What browsers may do with the page. Everything it needs comes from this server
+# (and its icon from the page itself), so nothing else is allowed in, and no
+# other website can show the game inside its own page.
+SECURITY_HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; object-src 'none';"
+    " base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "same-origin",
+    "Strict-Transport-Security": "max-age=31536000",
+}
+# FastAPI's own page about the API loads its scripts from another website.
+API_DOCS = ("/docs", "/redoc")
+
+
 @app.middleware("http")
-async def add_cache_header(
+async def add_headers(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
     response = await call_next(request)
@@ -75,6 +93,8 @@ async def add_cache_header(
             if request.url.path.startswith(start):
                 rule = long_rule
         response.headers["Cache-Control"] = rule
+    if not request.url.path.startswith(API_DOCS):
+        response.headers.update(SECURITY_HEADERS)
     return response
 
 
@@ -192,6 +212,14 @@ async def send_game_state(room: Room) -> None:
         await connections.send_to(room.code, p.id, game_message(room, p.id))
 
 
+def clean_text(typed: Any, max_length: int) -> str:
+    """What a player typed, or "" if there's nothing to pass on."""
+    if not isinstance(typed, str):
+        return ""
+    # JSON can carry half of an emoji. Sending that on would fail every time.
+    return typed.encode("utf-8", "ignore").decode().strip()[:max_length]
+
+
 async def play_move(room: Room, player: Player, message: dict[str, Any]) -> None:
     """Check the message's shape, apply the move, then send both players the
     new state. Raises GameError if the move isn't allowed."""
@@ -202,24 +230,29 @@ async def play_move(room: Room, player: Player, message: dict[str, Any]) -> None
     if move == "choose":
         game.choose(player.id, str(message.get("character_id")))
     elif move == "ask":
-        text = message.get("text")
-        if not isinstance(text, str) or not text.strip():
+        text = clean_text(message.get("text"), MAX_QUESTION_LENGTH)
+        if not text:
             raise GameError("Type a question first")
-        game.ask(player.id, text.strip()[:MAX_QUESTION_LENGTH])
+        game.ask(player.id, text)
     elif move == "answer":
-        answer = message.get("answer", "missing")
-        if answer is not None and not isinstance(answer, bool):
+        answer = message.get("answer")  # None means "not sure"
+        if "answer" not in message or not isinstance(answer, bool | None):
             raise GameError("Answer yes, no or not sure")
         game.answer(player.id, answer)
     elif move == "guess":
         game.guess(player.id, str(message.get("character_id")))
-    elif move == "rematch":
+    elif move == "rematch" and game.phase is Phase.OVER:
+        # Without the other player there, they'd never see how the last game ended.
+        if not everyone_online(room):
+            raise GameError("Your friend is offline. Play again when they're back")
         room.start_game()
+    # If both press "Play again", the second one finds the new game already dealt.
     await send_game_state(room)
 
 
-async def relay_chat(room: Room, sender: Player, text: Any) -> None:
-    if not isinstance(text, str) or not text.strip():
+async def relay_chat(room: Room, sender: Player, typed: Any) -> None:
+    text = clean_text(typed, MAX_CHAT_LENGTH)
+    if not text:
         return
     await connections.broadcast(
         room.code,
@@ -229,9 +262,21 @@ async def relay_chat(room: Room, sender: Player, text: Any) -> None:
             # The sender's seat (0 = host), so pages can color each player's
             # name and tell lines apart even if both picked the same name.
             "seat": room.players.index(sender),
-            "text": text.strip()[:MAX_CHAT_LENGTH],
+            "text": text,
         },
     )
+
+
+async def next_message(websocket: WebSocket) -> dict[str, Any]:
+    """The next message with a type. The page sends nothing else, so whatever
+    isn't JSON or has no type is skipped."""
+    while True:
+        try:
+            message = await websocket.receive_json()
+        except (KeyError, ValueError, RecursionError):
+            continue
+        if isinstance(message, dict) and isinstance(message.get("type"), str):
+            return message
 
 
 async def reject(websocket: WebSocket, close_code: int) -> None:
@@ -265,12 +310,13 @@ async def room_socket(websocket: WebSocket, code: str, player_id: str) -> None:
             # A player coming back (e.g. after a reload) gets the game where it was.
             await connections.send_to(room.code, player.id, game_message(room, player.id))
         while True:
-            message = await websocket.receive_json()
-            if not isinstance(message, dict):
-                continue
-            kind = message.get("type")
+            message = await next_message(websocket)
+            kind = message["type"]
             if kind == "chat":
                 await relay_chat(room, player, message.get("text"))
+            elif kind == "ping":
+                # The page wants to know if this connection still works.
+                await connections.send_to(room.code, player.id, {"type": "pong"})
             elif kind == "leave":
                 # Tell the others now. Their page hangs up as well, but the proxy
                 # in front of a hosted server can pass that on 10 seconds late.

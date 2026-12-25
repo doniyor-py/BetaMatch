@@ -32,5 +32,6 @@ USER betamatch
 # instance would not see the first one's rooms.
 # `exec` makes uvicorn the main process, so it gets the stop signal and shuts
 # down cleanly. --forwarded-allow-ips trusts the host's proxy to say the
-# visitor came over https.
-CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --forwarded-allow-ips '*'"]
+# visitor came over https. --ws-max-size is in bytes: players send short
+# messages, and uvicorn would accept 16 MB, enough to run out of memory.
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --forwarded-allow-ips '*' --ws-max-size 8192"]

@@ -9,7 +9,7 @@ export type ThreadItem =
   | { id: number; kind: "chat"; from: string; seat: Seat; text: string }
   | ({ id: number; kind: "question" } & AnsweredQuestion)
   | { id: number; kind: "new_game" }
-  | { id: number; kind: "result"; you_won: boolean };
+  | { id: number; kind: "result"; you_won: boolean; they_hid: string | undefined };
 
 // A ThreadItem before it gets its id. The conditional type applies Omit to
 // each kind separately; Omit on the whole union would merge them into one shape.
@@ -38,6 +38,9 @@ export const MAX_THREAD_ITEMS = 200;
 
 export type RoomAction = ServerMessage | { type: "dismiss_error" };
 
+/** Every game is dealt in its own order, so the cards tell two games apart. */
+const dealt = (game: GameView) => game.cards.map((card) => card.id).join();
+
 function append(thread: ThreadItem[], items: NewItem[]): ThreadItem[] {
   if (items.length === 0) return thread;
   let id = thread.at(-1)?.id ?? 0;
@@ -64,18 +67,26 @@ export function roomReducer(state: RoomState, action: RoomAction): RoomState {
       };
     case "game": {
       const previous = state.game;
+      const isNewGame = previous !== null && dealt(previous) !== dealt(action);
       const items: NewItem[] = [];
-      let shown = state.questionsShown;
-      // A rematch: the old game's lines stay, under a divider.
-      if (previous?.phase === "over" && action.phase !== "over") {
+      if (isNewGame) {
+        // The old game ended while this player's phone was locked.
+        if (previous.phase !== "over") {
+          items.push({
+            kind: "result",
+            you_won: action.score.you > previous.score.you,
+            they_hid: undefined, // too late to find out
+          });
+        }
+        // The old game's lines stay, under a divider.
         items.push({ kind: "new_game" });
-        shown = 0;
       }
-      for (const question of action.history.slice(shown)) {
+      for (const question of action.history.slice(isNewGame ? 0 : state.questionsShown)) {
         items.push({ kind: "question", ...question });
       }
-      if (action.phase === "over" && previous?.phase !== "over") {
-        items.push({ kind: "result", you_won: action.you_won === true });
+      if (action.phase === "over" && (isNewGame || previous?.phase !== "over")) {
+        const theirs = action.cards.find((card) => card.id === action.their_character);
+        items.push({ kind: "result", you_won: action.you_won === true, they_hid: theirs?.name });
       }
       return {
         ...state,

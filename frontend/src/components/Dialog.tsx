@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 interface Props {
   title: string;
@@ -13,6 +14,9 @@ interface Props {
  * A modal and not a page of its own, so whatever is underneath, like a
  * connected room, stays as it is. The browser's <dialog> keeps the focus
  * inside and closes on Escape.
+ *
+ * It goes into <body>, wherever it's opened from: inside the lobby's form,
+ * Enter in a search box would submit the form and create the room.
  */
 export function Dialog({ title, closeLabel = "Close", className = "", onClose, children }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -26,7 +30,7 @@ export function Dialog({ title, closeLabel = "Close", className = "", onClose, c
     }
   }, []);
 
-  return (
+  return createPortal(
     <dialog
       ref={dialogRef}
       className={`dialog ${className}`}
@@ -40,6 +44,7 @@ export function Dialog({ title, closeLabel = "Close", className = "", onClose, c
         </button>
       </header>
       {children}
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }
