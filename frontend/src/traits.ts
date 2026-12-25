@@ -87,7 +87,10 @@ function job(name: string, words: RegExp, unsure: Category[], also: string[] = [
 }
 
 const FOOTBALLER: Trait = {
-  ...job("footballer", /footballer/i, [], ["a football player", "a soccer player"]),
+  kind: "job",
+  label: "A footballer?",
+  question: "Is this person a footballer?",
+  also: ["a football player", "a soccer player"],
   // Not "no" for a football manager: many of them used to play.
   test: ({ about }) => (/footballer/i.test(about) ? true : /football/i.test(about) ? null : false),
 };
