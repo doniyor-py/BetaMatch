@@ -29,6 +29,9 @@ export function TurnReminder({
       if (!game.your_turn) {
         return game.history.length > 0 ? (
           <>
+            <p>
+              <strong>{opponent}'s turn</strong>
+            </p>
             <LastMove game={game} opponent={opponent} />
             {flipOffer}
           </>
