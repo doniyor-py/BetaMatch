@@ -1419,6 +1419,7 @@ button.no {
 }
 
 .credits li {
+  position: relative; /* keeps its hidden text from stretching the dialog */
   display: grid;
   padding: 0.5rem 0;
   border-top: 2px solid var(--line);
