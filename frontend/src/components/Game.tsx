@@ -5,6 +5,7 @@ import { ruledOut } from "../traits";
 import type { ClientMessage, GameView, Person } from "../types";
 import type { FlippedCards } from "../useFlippedCards";
 import { useInView } from "../useInView";
+import { useSteadyScroll } from "../useSteadyScroll";
 import { Board } from "./Board";
 import { CardFace } from "./CardFace";
 import { Confetti } from "./Confetti";
@@ -40,6 +41,7 @@ export function Game({ game, opponent, opponentLeft, board, error, send }: Props
   const panelRef = useRef<HTMLElement>(null);
   const panelInView = useInView(panelRef);
   const toolsRef = useRef<HTMLDivElement>(null);
+  useSteadyScroll(toolsRef);
 
   // A click on a card flips it, except while you choose your own character,
   // guess theirs, or just want to see who someone is.
