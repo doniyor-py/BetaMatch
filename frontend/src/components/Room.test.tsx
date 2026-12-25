@@ -40,6 +40,50 @@ const players = () =>
   [...screen.getByRole("list", { name: "Players" }).children].map((player) => player.textContent);
 
 describe("Room", () => {
+  it("knows who is who for the friend who joined", () => {
+    render(<Room ticket={{ code: "ABC234", playerId: "p2", seat: 1 }} onLeave={vi.fn()} />);
+    const question = { question: "Hat?", answer: true, guess: null };
+    const history = [
+      { ...question, you_asked: true },
+      { ...question, you_asked: false },
+    ];
+    const socket = FakeSocket.instances[0];
+    act(() => {
+      socket.serverAccepts();
+      socket.serverSends(BOTH);
+      socket.serverSends({ type: "game", ...view({ your_turn: false, history }) });
+    });
+
+    expect(players()).toEqual(["Ann online", "Ben (you) online"]);
+    expect(document.querySelector(".players .to-move")?.textContent).toContain("Ann");
+    expect(screen.getByText("Waiting for Ann")).toBeTruthy();
+    const names = [...document.querySelectorAll(".thread .who")];
+    expect(names.map((name) => [name.textContent, name.className])).toEqual([
+      ["Ben", "who seat-1"],
+      ["Ann", "who seat-0"],
+    ]);
+  });
+
+  it("shows why a move was turned down, for a few seconds", () => {
+    vi.useFakeTimers();
+    renderRoom(BOTH, GAME, { type: "error", message: "It's not your turn" });
+    expect(screen.getByRole("alert").textContent).toBe("It's not your turn");
+
+    act(() => vi.advanceTimersByTime(4000));
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it("says so while the connection is lost", () => {
+    const { socket } = renderRoom(BOTH, GAME);
+    expect(screen.queryByText(/Reconnecting/)).toBeNull();
+
+    act(() => socket.serverCloses(1006));
+
+    expect(screen.getByText(/Reconnecting/)).toBeTruthy();
+  });
+
   it("shows the link to send while the host is alone", () => {
     renderRoom({ type: "presence", players: [{ name: "Ann", online: true, left: false }] });
 
