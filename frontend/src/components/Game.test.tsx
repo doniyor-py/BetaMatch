@@ -261,9 +261,9 @@ describe("flipping down everyone an answer rules out", () => {
   it("does it in one click, and can undo it", () => {
     renderGame(afterAsking("Is it a man?", true));
 
-    click("Flip down the 3 faces it rules out");
+    click("Flip down the 3 faces your answers ruled out");
     expect(cards.map((card) => isDown(card.name))).toEqual([true, true, false, true]);
-    expect(screen.queryByRole("button", { name: /it rules out/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /your answers ruled out/ })).toBeNull();
 
     click("Undo flip");
     expect(cards.some((card) => isDown(card.name))).toBe(false);
@@ -275,7 +275,7 @@ describe("flipping down everyone an answer rules out", () => {
     fireEvent.click(face("Ann"));
     fireEvent.click(face("Bea"));
 
-    expect(screen.getByRole("button", { name: "Flip down the face it rules out" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Flip down the face your answers ruled out" })).toBeTruthy();
   });
 
   it.each([
@@ -285,7 +285,7 @@ describe("flipping down everyone an answer rules out", () => {
   ])("offers nothing when %s", (_, game) => {
     renderGame(game);
 
-    expect(screen.queryByRole("button", { name: /it rules out/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /your answers ruled out/ })).toBeNull();
   });
 });
 

@@ -155,7 +155,7 @@ describe("Conversation", () => {
       "Ann Glasses?No",
       "Ann Rich?Not sure",
       "Ben Is it Hiro?Right!",
-      "Ben won",
+      "Ben won. Ben was hiding Lena.",
     ]);
   });
 
